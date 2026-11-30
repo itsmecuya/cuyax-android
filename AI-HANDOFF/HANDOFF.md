@@ -1,6 +1,6 @@
 # CUYAX Handoff Summary
 
-## Current State (`RECOVERY-003` — Local Workspace Pending Sync & Gradle Verification)
+## Current State (`RECOVERY-004` — RECOVERY-003 Synced; CI Failure Under Diagnosis)
 
 - **Repository & Active Branch:** `https://github.com/itsme-cuya/cuyax-android`, branch `main` (restored Android source commit `e29b3fab55e146699d2eeef0bc2f7cc2bb23c342`, incorporating `PlatformScraper.kt` fix `71a219f42d272798afa650d181131fe4f196dae5`). Archived web branches: `main-web-archive-2026-12-01` and `main-web-attempt-2026-12-01`. Preserved recovery branch: `android-recovery`.
 - **Namespace / Package ID (`app/build.gradle.kts`):** `namespace = "com.cuyax.app"`, `defaultConfig.applicationId = "com.cuyax.app"`, `minSdk = 26`, `targetSdk = 35`, `versionCode = 1`, `versionName = "0.1.0-alpha"`, Java `17`.
@@ -10,12 +10,12 @@
 - **Current Build / Test / Lint Verification Status (`NOT VERIFIED / NOT RUN` on current HEAD + local edits):**
   - This AI Studio workspace container currently runs Node/Bun only (no JDK, no Gradle binary, no Android SDK, no ADB, and no `.git` metadata).
   - Gradle configuration, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, `:app:assembleRelease`, and physical-device tests are **NOT RUN** on commit `e29b3fab55e146699d2eeef0bc2f7cc2bb23c342` or local `RECOVERY-003` edits. Do not cite pre-recovery `37/37` test runs or historical APKs as proof for current `main`.
-  - Local edits made in `RECOVERY-003` remain **unsynchronized** in this AI Studio workspace because `.git` is absent.
+  - The reported `RECOVERY-003` changes are now synchronized to GitHub `main` at commit `29c0c3029da0b58a45074b48ba65a784fbedb809`.
 - **Gradle & Wrapper Status:**
   - `gradle/libs.versions.toml`: AGP `8.7.3`, Kotlin `2.0.21`, KSP `2.0.21-1.0.27`, Compose BOM `2024.12.01`, OkHttp `4.12.0`, Jsoup `1.18.3`, WorkManager `2.10.0`, Room `2.6.1`, DataStore `1.1.1`.
   - Confirmed absent: `./gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.properties`. Do not invoke `./gradlew` unless generated locally via `gradle wrapper --gradle-version 9.3.1` and committed cleanly.
 - **GitHub Actions Workflows:**
-  - `.github/workflows/android-ci.yml` (`CUYAX CI`): Repaired in `RECOVERY-003` by removing the broken Node `web-companion-verify` job and configuring `android-test` with Temurin JDK 17 + `gradle/actions/setup-gradle@v4` (`9.3.1`) running `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` (pending GitHub Actions execution after sync).
+  - `.github/workflows/android-ci.yml` (`CUYAX CI`): Repaired in `RECOVERY-003` by removing the broken Node `web-companion-verify` job and configuring `android-test` with Temurin JDK 17 + `gradle/actions/setup-gradle@v4` (`9.3.1`) running `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` (push-triggered run `46539089912` completed with failure; root cause not confirmed).
   - `.github/workflows/android-debug-apk.yml` (`CUYAX Android Debug APK`): Manual `workflow_dispatch` workflow uploading `CUYAX-debug-APK` (pending execution on current `main`).
   - `.github/workflows/android-release-apk.yml` (`CUYAX Android Signed Release Build`): Manual `workflow_dispatch` workflow requiring GitHub Secrets `CUYAX_RELEASE_KEYSTORE_BASE64`, `CUYAX_RELEASE_STORE_PASSWORD`, `CUYAX_RELEASE_KEY_ALIAS`, `CUYAX_RELEASE_KEY_PASSWORD` (never falls back to debug signing).
 - **Historical Baseline Completed (`TASK-001`..`TASK-005` Audit — Pre-Recovery Baseline):**
@@ -29,10 +29,10 @@
 - **Static Lint Fix Applied in `RECOVERY-003` (`DownloadNotifications.kt`):**
   - Inlined `Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED` directly inside `postCompletionNotification` and `updateProgressNotificationIfAllowed` to resolve the Android Lint `[MissingPermission]` checks on `NotificationManagerCompat.notify(...)`. Requires `:app:lintDebug` confirmation.
 
-## Next Recommended Action (`RECOVERY-004` / Owner Sync & Verification)
+## Next Recommended Action (`RECOVERY-005` / CI Diagnosis & Toolchain Validation)
 
-1. Sinkronkan/ekspor perubahan lokal dari workspace AI Studio ini ke branch `main` repository `https://github.com/itsme-cuya/cuyax-android` (termasuk `DownloadNotifications.kt`, `.github/workflows/android-ci.yml`, `.gitignore`, dan folder `AI-HANDOFF/`).
-2. Jalankan workflow **CUYAX CI** (`.github/workflows/android-ci.yml`) atau **CUYAX Android Debug APK** (`.github/workflows/android-debug-apk.yml`) di `https://github.com/itsme-cuya/cuyax-android/actions` untuk memverifikasi `:app:testDebugUnitTest`, `:app:lintDebug`, dan `:app:assembleDebug` secara nyata pada commit terbaru.
-3. Opsional (jika ingin menjalankan `./gradlew` langsung): jalankan `gradle wrapper --gradle-version 9.3.1` di environment yang memiliki Gradle 9.3.1 terpasang dan commit file wrapper ke `main`.
+1. Diagnose failed GitHub Actions run `https://github.com/itsme-cuya/cuyax-android/actions/runs/46539089912`. The connected GitHub interface did not provide job logs (404); do not guess the failure cause.
+2. Validate toolchain compatibility before rerunning CI: project uses AGP `8.7.3`; official Android docs list Gradle `8.9` as the minimum for AGP `8.7`, while current workflow selects Gradle `9.3.1`. Confirm Kotlin/KSP compatibility and use job logs to identify the actual failure.
+3. After the failure cause and toolchain are resolved, rerun CI and verify unit tests, lint, and debug assembly. Do not treat a failed run as a passing build. Optional (if a wrapper is later generated): jalankan `gradle wrapper --gradle-version 9.3.1` di environment yang memiliki Gradle 9.3.1 terpasang dan commit file wrapper ke `main`.
 4. Setelah build & lint hijau, lanjutkan `TASK-004B` (uji tautan TikTok publik pada perangkat fisik Redmi Note 8 Pro Android 13) dan tugas roadmap berikutnya (`TASK-005` WorkManager/Room multi-slot, `TASK-006` local-first tools).
 
