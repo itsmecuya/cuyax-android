@@ -33,3 +33,5 @@
 - Toolchain compatibility item to investigate: project catalog uses AGP `8.7.3`, while the workflow provisions Gradle `9.3.1`. Official Android documentation lists Gradle `8.9` as the minimum required version for AGP `8.7`; the current Gradle 9.3.1 pairing has not been validated here. Do not assume this is the exact cause of the failed run without logs.
 - Gradle configuration, unit tests, lint, debug APK build, release build, and physical-device tests remain **NOT VERIFIED / NOT RUN** on this commit. No public release, signing-key change, app-data wipe, or visibility change occurred.
 - Next: RECOVERY-005 — diagnose the failed CI run and validate the Gradle/AGP/Kotlin toolchain before modifying workflow versions.
+
+- Follow-up handoff maintenance commits after the RECOVERY-004 code/config sync: `21fa8d425384b6c15f06a64a2948def3b7f39f4e` (checkpoint), `e92d2ffecd204adffacbf58b18a13b8e7bd8ade3` (checkpoint history), `0969723b1da0bbe48df356ac54741c16c1271a91` (task queue), `5dab25283ec65da5b66c07c321f37b6e979fc639` (handoff), `c7db541ebe995f9d8b9747570caaf39348dd4816` (change history), and `fe151c68572b82b02080b5ecc3aa746731bd0459` (evidence).
