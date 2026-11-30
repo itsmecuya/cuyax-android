@@ -35,3 +35,12 @@
 - Next: RECOVERY-005 — diagnose the failed CI run and validate the Gradle/AGP/Kotlin toolchain before modifying workflow versions.
 
 - Follow-up handoff maintenance commits after the RECOVERY-004 code/config sync: `21fa8d425384b6c15f06a64a2948def3b7f39f4e` (checkpoint), `e92d2ffecd204adffacbf58b18a13b8e7bd8ade3` (checkpoint history), `0969723b1da0bbe48df356ac54741c16c1271a91` (task queue), `5dab25283ec65da5b66c07c321f37b6e979fc639` (handoff), `c7db541ebe995f9d8b9747570caaf39348dd4816` (change history), and `fe151c68572b82b02080b5ecc3aa746731bd0459` (evidence).
+
+
+## RECOVERY-005 — 2026-12-01 — Toolchain compatibility alignment; CI runner still opaque
+
+- Inspected current GitHub Actions run metadata and jobs directly. Runs `46539089912`, `46539392406`, and `46539405253` all report job conclusion `failure`, but the GitHub API returns `steps: null`, `logs_url: null`; downloading job logs fails. These records do not establish that Gradle configuration or compilation actually began.
+- Official compatibility references: Android AGP 8.7 requires Gradle 8.9 or newer; Kotlin Gradle Plugin 2.1.20 fully supports Gradle up to 8.12.1 and AGP up to 8.7.2; KSP `2.1.20-1.0.32` is published and matches Kotlin 2.1.20.
+- Updated `gradle/libs.versions.toml`: AGP `8.7.2`, Kotlin `2.1.20`, KSP `2.1.20-1.0.32` (commit `d24834ea41dc2bb35a188c151f0fb267ce051315`). Updated `.github/workflows/android-ci.yml` Gradle setup to `8.12.1` (commit `e2e76c91e18a92556838a3928cf80548bd1bce6e`).
+- This is a documented compatibility alignment, not a verified build fix. No Gradle configuration, unit tests, lint, or APK assembly has been run successfully yet. The Actions API list did not yet show a run for the latest toolchain commit at inspection time.
+- Next: RECOVERY-006 — confirm Actions runner execution for the new commit and obtain real logs; only then fix concrete failures.
