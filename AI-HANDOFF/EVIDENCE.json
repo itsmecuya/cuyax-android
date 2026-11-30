@@ -130,6 +130,21 @@
         "Physical Android device installation, live external TikTok extraction/streaming, WorkManager foreground notifications, POST_NOTIFICATIONS prompt, and MediaStore.Downloads file output were NOT executed in the container; the user will test the generated debug APK on a physical device.",
         "Workspace container mounts project source without .git metadata, so git branch verification/commits/pushes were not executed inside the container."
       ]
+    },
+    {
+      "taskId": "TASK-004A-B",
+      "timestamp": "2026-11-30",
+      "environment": "AI Studio Android Build Container (no GitHub Actions runner in container)",
+      "status": "CONFIGURED_AND_VALIDATED_LOCALLY",
+      "workflowFile": ".github/workflows/android-debug-apk.yml",
+      "artifactName": "CUYAX-debug-APK",
+      "apkOutputPath": "app/build/outputs/apk/debug/app-debug.apk",
+      "yamlAndSyntaxCheck": "PASS (no tabs, indentation & block-scalar structure verified across 149 lines, embedded Python metadata generator parsed cleanly via python3 ast.parse)",
+      "baselineTestAndBuild": "37/37 unit tests and :app:assembleDebug verified in TASK-004A; no Android Kotlin/Gradle source code modified in TASK-004A-B",
+      "limitations": [
+        "Workflow .github/workflows/android-debug-apk.yml has not yet been executed on GitHub Actions runners (no push performed without user approval).",
+        "Neither ./gradlew nor gradle/wrapper/ exists in the imported workspace (.github/workflows/android-ci.yml also invokes gradle directly), so the workflow executes ./gradlew when present in the repository and falls back to Gradle 9.3.1 via gradle/actions/setup-gradle@v4 otherwise."
+      ]
     }
   ]
 }

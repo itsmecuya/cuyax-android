@@ -28,3 +28,7 @@
 ## 2026-11-30 — TASK-004A (TikTok Android Device Verification — APK Preparation)
 - Built real debug APK via `gradle :app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk` and `.build-outputs/app-debug.apk`, size `19,722,169` bytes, SHA-256 `8d2574c86d51d7f9c89310f0482eb6cb151ff0fe6596ec2850f31ecbb6bc4352`).
 - Re-executed full unit test suite (`gradle :app:testDebugUnitTest --rerun-tasks`) with 37/37 passing tests, verified debug signing (`gradle :app:signingReport`), verified `com.aistudio.cuyax.kzmprt.debug` (`com.cuyax.app` namespace, `versionCode = 1`, `versionName = "0.1.0-alpha"`), and confirmed zero embedded secrets in `app/src`.
+
+## 2026-11-30 — TASK-004A-B (GitHub Actions Android APK Artifact)
+- Added `.github/workflows/android-debug-apk.yml` triggered manually via `workflow_dispatch` to run `:app:testDebugUnitTest` (gating upload on test success), build `:app:assembleDebug`, verify `app/build/outputs/apk/debug/app-debug.apk`, compute size/SHA-256/package ID/version metadata (`build-metadata.json`, `build-metadata.txt`, `$GITHUB_STEP_SUMMARY`), and upload artifact `CUYAX-debug-APK` via `actions/upload-artifact@v4`.
+- Updated `AI-HANDOFF` documentation with GitHub Actions execution and artifact download instructions.
