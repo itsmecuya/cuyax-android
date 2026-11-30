@@ -1,7 +1,7 @@
 {
   "project": "CUYAX",
   "task_id": "RECOVERY-005",
-  "status": "RECOVERY_006_CI_RETRY_QUEUED_WAITING_FOR_HOSTED_RUNNER",
+  "status": "RECOVERY_006_BLOCKED_BEFORE_RUNNER_NO_GRADLE_EXECUTION",
   "updated_at": "2026-12-01",
   "repository": "https://github.com/itsme-cuya/cuyax-android",
   "active_branch": "main",
@@ -98,13 +98,13 @@
       "retry": {
         "originalRunId": 46540305360,
         "originalJobId": 142276930079,
-        "originalRunnerId": 0,
-        "originalRunnerName": "",
-        "originalSteps": [],
-        "retryTriggered": true,
         "retryJobId": 142277626234,
-        "retryStatus": "queued",
-        "retryObservation": "GitHub rerun endpoint accepted retry. New attempt is queued, unlike original job which failed immediately with no runner assigned. Waiting for runner assignment and execution; no user action required yet."
+        "retryStatus": "completed_failure",
+        "retryRunnerId": 0,
+        "retryRunnerName": "",
+        "retrySteps": [],
+        "retryLogs": "404 BlobNotFound",
+        "interpretation": "Retry reproduces immediate failure without runner assignment or step execution. This confirms the workflow is not reaching Gradle; no source/build failure has been demonstrated. Annotation details are not retrievable through the available GitHub connector."
       }
     },
     "gradleConfiguration": "NOT_RUN",
@@ -119,7 +119,7 @@
     "web_archive_branches_preserved": true,
     "secrets_committed": false
   },
-  "next_task": "Poll rerun job 142277626234 until runner is assigned and steps/logs appear. If it executes, diagnose actual Gradle results. If it remains queued or fails before runner assignment, determine repository Actions/hosted runner entitlement and document any owner-only action.",
+  "next_task": "RECOVERY-007: owner-side GitHub Actions check-run annotation/repository Actions settings must be inspected because connected GitHub API exposes no annotation detail and the linked browser is unavailable. Once the runner initialization issue is resolved, continue build/tests. No CUYAX app source change is justified until then.",
   "documentation_followup_commits": {
     "task_queue": "0969723b1da0bbe48df356ac54741c16c1271a91",
     "handoff": "5dab25283ec65da5b66c07c321f37b6e979fc639",
