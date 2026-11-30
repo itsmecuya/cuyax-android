@@ -1,53 +1,49 @@
 {
   "project": "CUYAX",
-  "task_id": "RECOVERY-002",
-  "status": "ANDROID_MAIN_RESTORED_BUILD_NOT_VERIFIED",
+  "task_id": "RECOVERY-003",
+  "status": "LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN",
   "updated_at": "2026-12-01",
   "repository": "https://github.com/itsme-cuya/cuyax-android",
   "active_branch": "main",
-  "source_commit": "e29b3fab55e146699d2eeef0bc2f7cc2bb23c342",
+  "github_head_at_checkpoint": "fc1674ea2891c48e80902cc842181cbe40350e75",
+  "reported_source_baseline": "e29b3fab55e146699d2eeef0bc2f7cc2bb23c342",
   "package_id": "com.cuyax.app",
   "source_of_truth": "GitHub main",
-  "branch_recovery": {
-    "main": "Restored to the Android recovery commit after archiving the unexpected web scaffold.",
-    "android_recovery": "Preserved; contains native Android Kotlin/Jetpack Compose project.",
-    "main_web_archive_2026_12_01": "Preserved older web project history.",
-    "main_web_attempt_2026_12_01": "Preserves unexpected web scaffold commit 582a1c06ba423490fcaac982393dc5d7ed869213."
-  },
-  "verified": {
-    "main_readme_is_native_android": true,
-    "app_gradle_namespace": "com.cuyax.app",
-    "app_gradle_application_id": "com.cuyax.app",
-    "android_recovery_branch_contains_app_build_gradle": true,
-    "platform_scraper_file_exists": true,
-    "source_fix_commit": "71a219f42d272798afa650d181131fe4f196dae5",
-    "android_debug_workflow_exists_on_recovery_branch": true,
-    "android_ci_workflow_exists_on_recovery_branch": true,
-    "gradle_wrapper_properties_found": false,
-    "gradlew_found": false,
-    "gradlew_bat_found": false
-  },
-  "not_verified": {
+  "recovery_003": {
+    "reported_status": "LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN",
+    "workspace": "Google AI Studio workspace reportedly has no .git directory",
+    "synchronized_to_github": false,
+    "local_edits_may_be_lost_if_workspace_is_closed": true,
+    "reported_files": [
+      "app/src/main/java/com/cuyax/app/core/download/DownloadNotifications.kt",
+      ".github/workflows/android-ci.yml",
+      ".gitignore",
+      "AI-HANDOFF/HANDOFF.md",
+      "AI-HANDOFF/PROJECT_STATE.json",
+      "AI-HANDOFF/TASK_QUEUE.md",
+      "AI-HANDOFF/EVIDENCE.json",
+      "AI-HANDOFF/CHANGE_HISTORY.md",
+      "AI-HANDOFF/CHECKPOINTS/CURRENT_CHECKPOINT.json",
+      "AI-HANDOFF/CHECKPOINT_HISTORY.md"
+    ],
+    "tests": "NOT_RUN",
     "gradle_configuration": "NOT_RUN",
-    "unit_tests": "NOT_RUN",
     "lint": "NOT_RUN",
     "debug_apk_build": "NOT_RUN",
     "release_apk_build": "NOT_RUN",
+    "github_actions": "NOT_RUN",
+    "physical_device_test": "NOT_RUN",
     "release_signing_identity": "NOT_VERIFIED",
-    "physical_device_test": "NOT_RUN"
+    "static_checks": "REPORTED_PASS_NOT_INDEPENDENTLY_REPRODUCED"
   },
-  "known_documentation_debt": [
-    "AI-HANDOFF/HANDOFF.md contains stale applicationId com.aistudio.cuyax.kzmprt and must be reconciled with app/build.gradle.kts.",
-    "AI-HANDOFF/PROJECT_STATE.json and TASK_QUEUE.md contain historical completion claims; preserve history but distinguish source evidence from executed build/test evidence.",
-    "The old RECOVERY_AND_UNIVERSAL_RESUME.md still contains outdated instructions that main is web and says to use android-recovery; use MAIN_ONLY_RESUME.md for the current main-only workflow."
-  ],
-  "safety": {
-    "no_source_code_modified_in_recovery": true,
-    "unexpected_web_commit_preserved": true,
-    "no_secrets_added": true,
-    "no_release_key_changed": true,
-    "no_app_data_wiped": true,
-    "no_public_release_created": true
+  "verified_on_github_main": {
+    "download_notifications_file_exists": true,
+    "download_notifications_blob_sha": "0ea746225e5feaaffa35bae89cb26ac4ab07159b",
+    "android_ci_workflow_still_contains_web_companion_job": true,
+    "android_ci_workflow_blob_sha": "2434426792478e5036a8a8b7c00c55476d7e7163",
+    "handoff_still_contains_stale_package_id_claim": true,
+    "handoff_blob_sha": "356cc250c6a4b4282b72185d4046bd91fd19a5d9",
+    "checkpoint_still_at_recovery_002": true
   },
-  "next_task": "RECOVERY-003: inspect and reconcile handoff documentation, then run Gradle configuration/tests/build in a real Android-capable environment or GitHub Actions; do not claim success without logs/artifacts."
+  "next_task": "RECOVERY-004: preserve/export the unsynced AI Studio workspace, then carefully synchronize the reported files to main and independently verify GitHub contents before running Android CI."
 }
