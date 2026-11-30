@@ -2,13 +2,17 @@
 
 Updated: 2026-12-01
 Repository: https://github.com/itsme-cuya/cuyax-android
-Recovery branch: `android-recovery`
+Active branch for Google AI Studio: `main`
+Preserved Android recovery branch: `android-recovery`
+Archived former web branch: `main-web-archive-2026-12-01`
 Android baseline: `ee2a20a2bcb295d09ed3efca3e77224d0291d9f3`
 Source-fix commit: `71a219f42d272798afa650d181131fe4f196dae5`
 
 ## Verified GitHub facts
 
-- The repository default branch `main` currently points to a React + TypeScript + Vite + Express web-project commit (`428c10c180c0882338a63682a8e14a037d9c7975`). Do not import this branch as the Android app and do not merge Android recovery into `main`.
+- The repository default branch `main` now points to the recovered native Android project at `e29b3fab55e146699d2eeef0bc2f7cc2bb23c342` so Google AI Studio can import it using its main-only workflow.
+- The former web-project main head (`428c10c180c0882338a63682a8e14a037d9c7975`) was preserved in branch `main-web-archive-2026-12-01` before main was redirected. Do not delete that archive branch.
+- The `android-recovery` branch is also preserved. The active AI Studio work target is now `main`.
 - The Android source was recovered from the existing Git history at commit `ee2a20a2bcb295d09ed3efca3e77224d0291d9f3`.
 - A separate branch named `android-recovery` was created from that exact Android commit. It is intentionally separate from `main`.
 - The branch contains Android `app/`, `gradle/`, root Gradle Kotlin scripts, `.github/`, and `AI-HANDOFF/`.
@@ -40,10 +44,11 @@ You are resuming the existing CUYAX Android project. Your job is to recover the 
 ### 1. Load the only correct source
 
 - Repository: `https://github.com/itsme-cuya/cuyax-android`
-- Import/check out branch: `android-recovery`
+- Import/check out the repository default branch: `main` (Google AI Studio currently only exposes main).
 - Expected Android baseline: `ee2a20a2bcb295d09ed3efca3e77224d0291d9f3`
-- Expected latest recovery fix commit: `71a219f42d272798afa650d181131fe4f196dae5`
-- Do NOT use `main` as the Android source. `main` currently contains the web-project rewrite.
+- Expected starting HEAD at handoff: `e29b3fab55e146699d2eeef0bc2f7cc2bb23c342` (the branch may advance after this checkpoint).
+- Source-fix commit already included: `71a219f42d272798afa650d181131fe4f196dae5`.
+- `main` is now the active Android source. The former web project is preserved in `main-web-archive-2026-12-01`.
 - Do NOT create another web/React/Vite project. This is a native Android Kotlin/Jetpack Compose app.
 - First prove the imported workspace is the Android repository: inspect `.git`, current branch, HEAD SHA, `app/`, `settings.gradle.kts`, `build.gradle.kts`, `app/build.gradle.kts`, and `AI-HANDOFF/`. If any mismatch occurs, stop and report it; do not generate a replacement project.
 - Do not edit until the correct branch and HEAD are verified.
@@ -59,7 +64,7 @@ You are resuming the existing CUYAX Android project. Your job is to recover the 
 - Do not uninstall the app, clear its data, wipe user data, or destroy existing sessions on the test phone. Preserve app data.
 - Never create, replace, rotate, or regenerate the permanent release signing key. Use only the owner's existing verified key. If it is unavailable, stop the signed release step and give exact owner-only instructions; continue independent safe tasks.
 - Do not publish to Play Store or create a public release. Do not change repository visibility from PRIVATE.
-- Keep `main` untouched. Work only on `android-recovery` or a new explicitly named feature branch created from it. Do not force-push. Do not merge to main. Push only to the recovery/development branch after tests and a clear diff; never push secrets.
+- Work on `main` because Google AI Studio only supports that branch in this workflow. The previous web project is preserved in `main-web-archive-2026-12-01`; do not delete or overwrite that archive. `android-recovery` also remains preserved. Do not force-push, rewrite history, change repository visibility, or delete branches. Commit/push normal incremental work to `main` after checks and a clear diff; never push secrets.
 - Do not claim physical-device testing unless the owner actually performs it or the device is genuinely accessible and evidence is recorded.
 
 ### 3. Immediate recovery tasks
@@ -91,7 +96,7 @@ You are resuming the existing CUYAX Android project. Your job is to recover the 
 - Never remove functioning behavior to silence tests. Never stub a feature and call it complete.
 - If a platform breaks due upstream changes or restrictions, document it honestly and continue with independent features.
 - When owner action is unavoidable (for example, providing the existing signing key to GitHub Secrets or physically testing the app), give exact UI steps and direct GitHub links, but continue all unrelated tasks.
-- Do not stop merely because one AI model quota is exhausted. Before stopping, commit/push the current safe checkpoint to `android-recovery`, update the checkpoint files, and leave a single concise handoff report. If push is unavailable, clearly say the changes remain local and cannot be recovered by another account until synchronized.
+- Do not stop merely because one AI model quota is exhausted. Before stopping, commit/push the current safe checkpoint to `main`, update the checkpoint files, and leave a single concise handoff report. If push is unavailable, clearly say the changes remain local and cannot be recovered by another account until synchronized.
 - At every account switch, this same prompt must be sufficient. Recover all context from the branch and checkpoint files; do not ask the owner to re-explain the project.
 
 ### 6. Final reporting format
@@ -108,4 +113,4 @@ At every checkpoint report:
 - blockers and exact owner action (if any)
 - next task
 
-Begin now with immediate recovery task 1. Do not ask for permission to perform safe source recovery, audits, tests, documentation corrections, or development-branch checkpoints. Do not publish or merge to main.
+Begin now with immediate recovery task 1. Do not ask for permission to perform safe source recovery, audits, tests, documentation corrections, or incremental commits to main. Do not publish a public release.
