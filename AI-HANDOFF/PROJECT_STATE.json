@@ -2,8 +2,8 @@
   "projectName": "CUYAX",
   "packageId": "com.cuyax.app",
   "tagline": "DOWNLOAD ANYTHING.",
-  "currentPhase": "PHASE_2",
-  "lastCompletedTask": "TASK-002",
+  "currentPhase": "PHASE_4",
+  "lastCompletedTask": "TASK-004A",
   "versionName": "0.1.0-alpha",
   "versionCode": 1,
   "zeroCostCompliant": true,
@@ -14,12 +14,14 @@
     "notes": "Imported and continued via AI Studio Build; no push/publish performed without user approval."
   },
   "implementedScreens": ["Home", "Downloads", "Tools", "Gallery", "Settings"],
-  "implementedScrapers": [],
+  "implementedScrapers": ["tiktok (EXPERIMENTAL)"],
   "implementedTools": [],
   "implementedCoreCapabilities": [
     "DataStore Preferences",
     "Adaptive NavigationBar / NavigationRail",
     "Battery Saver Power Monitoring & Queue Ordering",
-    "Direct HTTP/HTTPS Downloader (OkHttp Streaming, HEAD/Range Probe, 206 Resume, WorkManager Foreground Notifications, MediaStore Downloads)"
+    "Direct HTTP/HTTPS Downloader (OkHttp Streaming, HEAD/Range Probe, 206 Resume, WorkManager Foreground Notifications, MediaStore Downloads)",
+    "Modular Scraper Framework Foundation (ScraperRegistry, PlatformStatus, ScraperHttpClient, ExtractionEngine, DirectDownloadEnqueueBridge, 15 NOT_IMPLEMENTED Target Platform Adapters)",
+    "TikTok Public Scraper Adapter (TikTokUrlParser, TikTokRedirectResolver, TikTokJsonReader, TikTokMetadataParser, TikTokScraper — EXPERIMENTAL pending live external TikTok verification)"
   ]
 }

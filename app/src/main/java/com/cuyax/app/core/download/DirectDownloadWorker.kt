@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import com.cuyax.app.CuyaxApplication
 import com.cuyax.app.core.database.HistoryAttemptStatus
 import com.cuyax.app.core.model.MediaFormatSupport
+import com.cuyax.app.scraper.platform.tiktok.TikTokScraper
 import kotlinx.coroutines.flow.first
 
 class DirectDownloadWorker(
@@ -82,11 +83,13 @@ class DirectDownloadWorker(
             )
         }
 
+        val extraHeaders = TikTokScraper.cdnRequestHeadersForUrl(entry.sourceUrl)
         val transferResult = client.downloadToFile(
             rawUrl = entry.sourceUrl,
             destinationPartFile = partFile,
             expectedETag = entry.eTag,
             supportsRangeHint = entry.supportsRange,
+            requestHeaders = extraHeaders,
             isCancelled = { isStopped }
         ) { downloaded, total, supportsRange, eTag, mimeType ->
             val currentDbStatus = dao.getById(entry.id)?.status

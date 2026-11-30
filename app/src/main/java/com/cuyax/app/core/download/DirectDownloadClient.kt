@@ -17,7 +17,10 @@ import kotlin.coroutines.coroutineContext
 class DirectDownloadClient(
     private val httpClient: OkHttpClient = defaultOkHttpClient()
 ) {
-    suspend fun probe(rawUrl: String): ProbeOutcome = withContext(Dispatchers.IO) {
+    suspend fun probe(
+        rawUrl: String,
+        requestHeaders: Map<String, String> = emptyMap()
+    ): ProbeOutcome = withContext(Dispatchers.IO) {
         val inspection = UrlDetector.inspect(rawUrl)
         val normalizedUrl = inspection.normalizedUrl
         if (!inspection.isValid || normalizedUrl == null) {
@@ -28,12 +31,16 @@ class DirectDownloadClient(
         }
 
         val headResult = runCatching {
-            val headReq = Request.Builder()
+            val headBuilder = Request.Builder()
                 .url(normalizedUrl)
                 .head()
-                .header("User-Agent", USER_AGENT)
-                .build()
-            httpClient.newCall(headReq).execute().use { response ->
+                .header("User-Agent", requestHeaders["User-Agent"] ?: USER_AGENT)
+            requestHeaders.forEach { (k, v) ->
+                if (!k.equals("User-Agent", ignoreCase = true) && v.isNotBlank()) {
+                    headBuilder.header(k, v)
+                }
+            }
+            httpClient.newCall(headBuilder.build()).execute().use { response ->
                 parseProbeResponse(normalizedUrl, response, isRangeProbe = false)
             }
         }
@@ -45,13 +52,17 @@ class DirectDownloadClient(
 
         // Fall back to a minimal 1-byte Range GET probe when HEAD is unsupported or lacks Content-Length.
         return@withContext runCatching {
-            val getReq = Request.Builder()
+            val getBuilder = Request.Builder()
                 .url(normalizedUrl)
                 .get()
-                .header("User-Agent", USER_AGENT)
+                .header("User-Agent", requestHeaders["User-Agent"] ?: USER_AGENT)
                 .header("Range", "bytes=0-0")
-                .build()
-            httpClient.newCall(getReq).execute().use { response ->
+            requestHeaders.forEach { (k, v) ->
+                if (!k.equals("User-Agent", ignoreCase = true) && v.isNotBlank()) {
+                    getBuilder.header(k, v)
+                }
+            }
+            httpClient.newCall(getBuilder.build()).execute().use { response ->
                 parseProbeResponse(normalizedUrl, response, isRangeProbe = true)
             }
         }.getOrElse { error ->
@@ -70,6 +81,7 @@ class DirectDownloadClient(
         destinationPartFile: File,
         expectedETag: String? = null,
         supportsRangeHint: Boolean = false,
+        requestHeaders: Map<String, String> = emptyMap(),
         isCancelled: () -> Boolean = { false },
         onProgress: suspend (
             bytesDownloaded: Long,
@@ -94,6 +106,7 @@ class DirectDownloadClient(
             destinationPartFile = destinationPartFile,
             expectedETag = expectedETag,
             supportsRangeHint = supportsRangeHint,
+            requestHeaders = requestHeaders,
             allowFreshRetryOn416 = true,
             isCancelled = isCancelled,
             onProgress = onProgress
@@ -105,6 +118,7 @@ class DirectDownloadClient(
         destinationPartFile: File,
         expectedETag: String?,
         supportsRangeHint: Boolean,
+        requestHeaders: Map<String, String>,
         allowFreshRetryOn416: Boolean,
         isCancelled: () -> Boolean,
         onProgress: suspend (Long, Long, Boolean, String?, String?) -> Unit
@@ -128,7 +142,12 @@ class DirectDownloadClient(
         val requestBuilder = Request.Builder()
             .url(url)
             .get()
-            .header("User-Agent", USER_AGENT)
+            .header("User-Agent", requestHeaders["User-Agent"] ?: USER_AGENT)
+        requestHeaders.forEach { (k, v) ->
+            if (!k.equals("User-Agent", ignoreCase = true) && v.isNotBlank()) {
+                requestBuilder.header(k, v)
+            }
+        }
         if (attemptResume) {
             requestBuilder.header("Range", "bytes=$existingBytes-")
             if (!expectedETag.isNullOrBlank()) {
@@ -165,6 +184,7 @@ class DirectDownloadClient(
                             destinationPartFile = destinationPartFile,
                             expectedETag = null,
                             supportsRangeHint = false,
+                            requestHeaders = requestHeaders,
                             allowFreshRetryOn416 = false,
                             isCancelled = isCancelled,
                             onProgress = onProgress

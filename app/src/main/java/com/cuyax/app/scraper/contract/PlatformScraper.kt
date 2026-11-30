@@ -3,6 +3,7 @@ package com.cuyax.app.scraper.contract
 import com.cuyax.app.core.model.CuyaxCatalog
 import java.net.URI
 import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
 
 enum class MediaKind {
     VIDEO,
@@ -10,6 +11,47 @@ enum class MediaKind {
     AUDIO,
     DOCUMENT
 }
+
+enum class PlatformStatus {
+    AVAILABLE,
+    PARTIAL,
+    UNAVAILABLE,
+    EXPERIMENTAL,
+    NOT_IMPLEMENTED
+}
+
+enum class ExtractionProcessStatus {
+    IDLE,
+    VALIDATING_URL,
+    SELECTING_SCRAPER,
+    EXTRACTING,
+    MEDIA_READY,
+    DIRECT_URL_READY,
+    EMPTY_RESULT,
+    NOT_IMPLEMENTED,
+    FAILED
+}
+
+data class ScraperCapabilities(
+    val supportsVideo: Boolean = true,
+    val supportsAudio: Boolean = false,
+    val supportsImage: Boolean = false,
+    val supportsCollection: Boolean = false,
+    val supportsQualitySelection: Boolean = false,
+    val publicAccessOnly: Boolean = true,
+    val drmProtectedNeverBypassed: Boolean = true
+)
+
+data class ScraperDescriptor(
+    val platformId: String,
+    val platformName: String,
+    val supportedDomains: List<String>,
+    val status: PlatformStatus,
+    val plannedPhase: String,
+    val capabilities: ScraperCapabilities = ScraperCapabilities(),
+    val notesEn: String,
+    val notesId: String
+)
 
 data class MediaVariant(
     val id: String,
@@ -31,10 +73,27 @@ data class AudioMetadata(
 )
 
 sealed interface ExtractionError {
-    data class InvalidUrl(val rawUrl: String) : ExtractionError
+    data class InvalidUrl(
+        val rawUrl: String,
+        val errorKey: UrlValidationError? = null
+    ) : ExtractionError
+
     data class UnsupportedPlatform(val host: String) : ExtractionError
+
+    data class NoMatchingScraper(
+        val host: String,
+        val detectedPlatformId: String? = null,
+        val plannedPhase: String? = null
+    ) : ExtractionError
+
     data class NotYetImplemented(val platformId: String, val plannedPhase: String) : ExtractionError
+
     data class NetworkFailure(val message: String, val statusCode: Int? = null) : ExtractionError
+
+    data class Timeout(val message: String) : ExtractionError
+
+    data class EmptyResult(val platformId: String, val reason: String) : ExtractionError
+
     data class RestrictedContent(val reason: String) : ExtractionError
 }
 
@@ -60,12 +119,20 @@ enum class ScraperHealthStatus {
     NOT_IMPLEMENTED,
     HEALTHY,
     DEGRADED,
+    EXPERIMENTAL,
     UNAVAILABLE
 }
 
 data class ScraperHealth(
     val platformId: String,
     val status: ScraperHealthStatus,
+    val platformStatus: PlatformStatus = when (status) {
+        ScraperHealthStatus.HEALTHY -> PlatformStatus.AVAILABLE
+        ScraperHealthStatus.DEGRADED -> PlatformStatus.PARTIAL
+        ScraperHealthStatus.EXPERIMENTAL -> PlatformStatus.EXPERIMENTAL
+        ScraperHealthStatus.UNAVAILABLE -> PlatformStatus.UNAVAILABLE
+        ScraperHealthStatus.NOT_IMPLEMENTED -> PlatformStatus.NOT_IMPLEMENTED
+    },
     val note: String
 )
 
@@ -73,6 +140,25 @@ interface PlatformScraper {
     val platformId: String
     val displayName: String
     val isImplemented: Boolean
+    val supportedDomains: List<String> get() = emptyList()
+    val status: PlatformStatus
+        get() = if (isImplemented) PlatformStatus.AVAILABLE else PlatformStatus.NOT_IMPLEMENTED
+    val plannedPhase: String get() = "Phase 4"
+    val capabilities: ScraperCapabilities get() = ScraperCapabilities()
+    val notesEn: String get() = ""
+    val notesId: String get() = ""
+
+    fun descriptor(): ScraperDescriptor = ScraperDescriptor(
+        platformId = platformId,
+        platformName = displayName,
+        supportedDomains = supportedDomains,
+        status = status,
+        plannedPhase = plannedPhase,
+        capabilities = capabilities,
+        notesEn = notesEn,
+        notesId = notesId
+    )
+
     fun canHandle(url: String): Boolean
     suspend fun extract(url: String): ExtractionResult
     fun health(): ScraperHealth
@@ -92,13 +178,31 @@ data class UrlDetectionOutcome(
     val host: String?,
     val isDirectMedia: Boolean = false,
     val scraperImplemented: Boolean = false,
+    val platformStatus: PlatformStatus = PlatformStatus.NOT_IMPLEMENTED,
     val plannedPhase: String? = null,
     val errorKey: UrlValidationError? = null,
     val errorMessage: String? = null
 )
 
 object UrlDetector {
-    fun inspect(rawInput: String): UrlDetectionOutcome {
+    fun extractNormalizedHost(rawUrl: String): String? {
+        val parsed = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return null
+        val host = parsed.host?.lowercase(Locale.ROOT)?.removePrefix("www.")
+        return host?.takeIf { it.isNotBlank() }
+    }
+
+    fun matchesAnyDomain(url: String, domains: List<String>): Boolean {
+        val host = extractNormalizedHost(url) ?: return false
+        return domains.any { rawDomain ->
+            val domain = rawDomain.lowercase(Locale.ROOT).removePrefix("www.")
+            host == domain || host.endsWith(".$domain")
+        }
+    }
+
+    fun inspect(
+        rawInput: String,
+        descriptors: List<ScraperDescriptor> = emptyList()
+    ): UrlDetectionOutcome {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty()) {
             return UrlDetectionOutcome(
@@ -151,20 +255,43 @@ object UrlDetector {
             )
         }
 
-        val matched = CuyaxCatalog.targetPlatforms.firstOrNull { platform ->
-            platform.hostPatterns.any { domain -> host == domain || host.endsWith(".$domain") }
+        val matchedDescriptor = descriptors.firstOrNull { descriptor ->
+            descriptor.supportedDomains.any { rawDomain ->
+                val domain = rawDomain.lowercase(Locale.ROOT).removePrefix("www.")
+                host == domain || host.endsWith(".$domain")
+            }
         }
-
-        if (matched != null) {
+        if (matchedDescriptor != null) {
+            val implemented = matchedDescriptor.status == PlatformStatus.AVAILABLE ||
+                matchedDescriptor.status == PlatformStatus.PARTIAL ||
+                matchedDescriptor.status == PlatformStatus.EXPERIMENTAL
             return UrlDetectionOutcome(
                 normalizedUrl = parsed.toString(),
                 isValid = true,
-                detectedPlatformId = matched.id,
-                detectedPlatformName = matched.name,
+                detectedPlatformId = matchedDescriptor.platformId,
+                detectedPlatformName = matchedDescriptor.platformName,
+                host = host,
+                isDirectMedia = false,
+                scraperImplemented = implemented,
+                platformStatus = matchedDescriptor.status,
+                plannedPhase = matchedDescriptor.plannedPhase
+            )
+        }
+
+        val matchedRoadmap = CuyaxCatalog.targetPlatforms.firstOrNull { platform ->
+            platform.hostPatterns.any { domain -> host == domain || host.endsWith(".$domain") }
+        }
+        if (matchedRoadmap != null) {
+            return UrlDetectionOutcome(
+                normalizedUrl = parsed.toString(),
+                isValid = true,
+                detectedPlatformId = matchedRoadmap.id,
+                detectedPlatformName = matchedRoadmap.name,
                 host = host,
                 isDirectMedia = false,
                 scraperImplemented = false,
-                plannedPhase = matched.plannedPhase
+                platformStatus = PlatformStatus.NOT_IMPLEMENTED,
+                plannedPhase = matchedRoadmap.plannedPhase
             )
         }
 
@@ -175,24 +302,63 @@ object UrlDetector {
             detectedPlatformName = "Direct HTTP/HTTPS URL",
             host = host,
             isDirectMedia = true,
-            scraperImplemented = false,
+            scraperImplemented = true,
+            platformStatus = PlatformStatus.AVAILABLE,
             plannedPhase = "Phase 2"
         )
     }
 }
 
 class ScraperRegistry(
-    private val scrapers: List<PlatformScraper> = emptyList()
+    initialScrapers: List<PlatformScraper> = emptyList()
 ) {
-    fun registeredScrapers(): List<PlatformScraper> = scrapers
+    private val registered = CopyOnWriteArrayList<PlatformScraper>().apply {
+        addAll(initialScrapers)
+    }
+
+    fun register(scraper: PlatformScraper) {
+        registered.removeAll { it.platformId == scraper.platformId }
+        registered.add(scraper)
+    }
+
+    fun registerAll(scrapers: Iterable<PlatformScraper>) {
+        scrapers.forEach { register(it) }
+    }
+
+    fun unregister(platformId: String): Boolean {
+        return registered.removeAll { it.platformId == platformId }
+    }
+
+    fun registeredScrapers(): List<PlatformScraper> = registered.toList()
+
+    fun descriptors(): List<ScraperDescriptor> = registered.map { it.descriptor() }
+
+    fun healthReport(): List<ScraperHealth> = registered.map { it.health() }
+
+    fun findScraper(url: String): PlatformScraper? {
+        val detection = UrlDetector.inspect(url, descriptors())
+        val normalizedUrl = detection.normalizedUrl ?: return null
+        return registered.firstOrNull { it.canHandle(normalizedUrl) }
+    }
+
+    fun findDescriptor(platformId: String): ScraperDescriptor? {
+        return registered.firstOrNull { it.platformId == platformId }?.descriptor()
+    }
+
+    fun inspectUrl(url: String): UrlDetectionOutcome {
+        return UrlDetector.inspect(url, descriptors())
+    }
 
     suspend fun dispatch(url: String): ExtractionResult {
-        val detection = UrlDetector.inspect(url)
-        if (!detection.isValid || detection.normalizedUrl == null) {
-            return ExtractionResult.Failure(ExtractionError.InvalidUrl(url))
+        val detection = inspectUrl(url)
+        val normalizedUrl = detection.normalizedUrl
+        if (!detection.isValid || normalizedUrl == null) {
+            return ExtractionResult.Failure(
+                ExtractionError.InvalidUrl(url, detection.errorKey)
+            )
         }
 
-        val scraper = scrapers.firstOrNull { it.canHandle(detection.normalizedUrl) }
+        val scraper = registered.firstOrNull { it.canHandle(normalizedUrl) }
             ?: return ExtractionResult.Failure(
                 ExtractionError.NotYetImplemented(
                     platformId = detection.detectedPlatformId ?: "unknown",
@@ -200,6 +366,15 @@ class ScraperRegistry(
                 )
             )
 
-        return scraper.extract(detection.normalizedUrl)
+        if (!scraper.isImplemented || scraper.status == PlatformStatus.NOT_IMPLEMENTED) {
+            return ExtractionResult.Failure(
+                ExtractionError.NotYetImplemented(
+                    platformId = scraper.platformId,
+                    plannedPhase = scraper.plannedPhase
+                )
+            )
+        }
+
+        return scraper.extract(normalizedUrl)
     }
 }

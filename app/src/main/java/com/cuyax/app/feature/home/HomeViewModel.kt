@@ -10,12 +10,17 @@ import com.cuyax.app.core.download.DirectDownloadScheduler
 import com.cuyax.app.core.download.DirectUrlMetadataParser
 import com.cuyax.app.core.download.DirectUrlProbeResult
 import com.cuyax.app.core.download.ProbeOutcome
-import com.cuyax.app.core.model.CuyaxCatalog
 import com.cuyax.app.core.model.MediaFormatSupport
-import com.cuyax.app.core.model.PlatformRoadmapItem
 import com.cuyax.app.core.power.DownloadPowerPolicy
+import com.cuyax.app.scraper.contract.ExtractionProcessStatus
+import com.cuyax.app.scraper.contract.ExtractionResult
+import com.cuyax.app.scraper.contract.MediaVariant
+import com.cuyax.app.scraper.contract.ScraperDescriptor
 import com.cuyax.app.scraper.contract.UrlDetectionOutcome
 import com.cuyax.app.scraper.contract.UrlDetector
+import com.cuyax.app.scraper.engine.DirectDownloadQueueOutcome
+import com.cuyax.app.scraper.engine.ExtractionEngineOutcome
+import com.cuyax.app.scraper.platform.TargetPlatformCatalog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,13 +55,17 @@ sealed interface DirectDownloadLaunchState {
 data class HomeUiState(
     val urlInput: String = "",
     val detectionOutcome: UrlDetectionOutcome? = null,
+    val extractionProcessStatus: ExtractionProcessStatus = ExtractionProcessStatus.IDLE,
+    val extractionOutcome: ExtractionEngineOutcome? = null,
     val probeState: DirectProbeUiState = DirectProbeUiState.Idle,
     val highPriorityForNewDownload: Boolean = false,
     val launchState: DirectDownloadLaunchState = DirectDownloadLaunchState.None,
+    val pendingVariantRedownload: Pair<ExtractionResult.Success, MediaVariant>? = null,
+    val variantQueueError: String? = null,
     val attemptLogged: Boolean = false,
     val clipboardNotice: String? = null,
     val recentCompleted: List<DownloadHistoryEntity> = emptyList(),
-    val platforms: List<PlatformRoadmapItem> = CuyaxCatalog.targetPlatforms
+    val platformDescriptors: List<ScraperDescriptor> = TargetPlatformCatalog.descriptors
 )
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -67,47 +76,69 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val storagePublisher = app.storagePublisher
     private val preferencesRepository = app.preferencesRepository
     private val batteryPowerMonitor = app.batteryPowerMonitor
+    private val scraperRegistry = app.scraperRegistry
+    private val extractionEngine = app.extractionEngine
 
-    private val localState = MutableStateFlow(HomeUiState())
+    private val localState = MutableStateFlow(
+        HomeUiState(platformDescriptors = scraperRegistry.descriptors())
+    )
     private var probeJob: Job? = null
+    private var extractJob: Job? = null
 
     val uiState: StateFlow<HomeUiState> = combine(
         localState,
         dao.observeAll()
     ) { state, history ->
         state.copy(
-            recentCompleted = history.filter { it.status == HistoryAttemptStatus.COMPLETED.name }.take(5)
+            recentCompleted = history.filter { it.status == HistoryAttemptStatus.COMPLETED.name }.take(5),
+            platformDescriptors = scraperRegistry.descriptors()
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = HomeUiState()
+        initialValue = HomeUiState(platformDescriptors = scraperRegistry.descriptors())
     )
 
     fun onUrlChanged(value: String) {
         probeJob?.cancel()
+        extractJob?.cancel()
         localState.update {
             it.copy(
                 urlInput = value,
                 clipboardNotice = null,
                 attemptLogged = false,
+                extractionProcessStatus = ExtractionProcessStatus.IDLE,
+                extractionOutcome = null,
                 probeState = DirectProbeUiState.Idle,
-                launchState = DirectDownloadLaunchState.None
+                launchState = DirectDownloadLaunchState.None,
+                pendingVariantRedownload = null,
+                variantQueueError = null
             )
         }
     }
 
     fun analyzeUrl() {
         val current = localState.value.urlInput
-        val outcome = UrlDetector.inspect(current)
         probeJob?.cancel()
+        extractJob?.cancel()
+
+        // Run synchronous URL detection immediately so UI validation & tests observe instant feedback.
+        val quickDetection = scraperRegistry.inspectUrl(current)
         localState.update {
             it.copy(
-                detectionOutcome = outcome,
+                detectionOutcome = quickDetection,
                 attemptLogged = false,
                 clipboardNotice = null,
                 launchState = DirectDownloadLaunchState.None,
-                probeState = if (outcome.isValid && outcome.isDirectMedia) {
+                pendingVariantRedownload = null,
+                variantQueueError = null,
+                extractionOutcome = null,
+                extractionProcessStatus = if (!quickDetection.isValid) {
+                    ExtractionProcessStatus.FAILED
+                } else {
+                    ExtractionProcessStatus.SELECTING_SCRAPER
+                },
+                probeState = if (quickDetection.isValid && quickDetection.isDirectMedia) {
                     DirectProbeUiState.Probing
                 } else {
                     DirectProbeUiState.Idle
@@ -115,9 +146,50 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
 
-        val normalizedUrl = outcome.normalizedUrl
-        if (outcome.isValid && outcome.isDirectMedia && normalizedUrl != null) {
-            launchProbe(normalizedUrl)
+        extractJob = viewModelScope.launch {
+            val outcome = extractionEngine.inspectAndExtract(current) { status ->
+                localState.update { it.copy(extractionProcessStatus = status) }
+            }
+            when (outcome) {
+                is ExtractionEngineOutcome.DirectUrlDetected -> {
+                    localState.update {
+                        it.copy(
+                            detectionOutcome = outcome.detection,
+                            extractionOutcome = outcome,
+                            probeState = DirectProbeUiState.Probing
+                        )
+                    }
+                    outcome.detection.normalizedUrl?.let { launchProbe(it) }
+                }
+
+                is ExtractionEngineOutcome.MediaExtracted -> {
+                    localState.update {
+                        it.copy(
+                            detectionOutcome = outcome.detection,
+                            extractionOutcome = outcome
+                        )
+                    }
+                }
+
+                is ExtractionEngineOutcome.PlatformNotImplemented -> {
+                    localState.update {
+                        it.copy(
+                            detectionOutcome = outcome.detection,
+                            extractionOutcome = outcome
+                        )
+                    }
+                }
+
+                is ExtractionEngineOutcome.Error -> {
+                    localState.update {
+                        it.copy(
+                            detectionOutcome = outcome.detection ?: it.detectionOutcome,
+                            extractionOutcome = outcome,
+                            extractionProcessStatus = outcome.processStatus
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -170,15 +242,85 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearInput() {
         probeJob?.cancel()
+        extractJob?.cancel()
         localState.update {
             it.copy(
                 urlInput = "",
                 detectionOutcome = null,
+                extractionProcessStatus = ExtractionProcessStatus.IDLE,
+                extractionOutcome = null,
                 probeState = DirectProbeUiState.Idle,
                 launchState = DirectDownloadLaunchState.None,
+                pendingVariantRedownload = null,
+                variantQueueError = null,
                 attemptLogged = false,
                 clipboardNotice = null
             )
+        }
+    }
+
+    fun enqueueExtractedVariant(
+        extraction: ExtractionResult.Success,
+        variant: MediaVariant,
+        forceRedownload: Boolean = false
+    ) {
+        val highPriority = localState.value.highPriorityForNewDownload
+        viewModelScope.launch {
+            val outcome = extractionEngine.enqueueExtractedVariant(
+                extraction = extraction,
+                variant = variant,
+                isHighPriority = highPriority,
+                forceRedownload = forceRedownload
+            )
+            when (outcome) {
+                is DirectDownloadQueueOutcome.Queued -> {
+                    localState.update {
+                        it.copy(
+                            pendingVariantRedownload = null,
+                            variantQueueError = null,
+                            launchState = DirectDownloadLaunchState.Queued(
+                                downloadId = outcome.downloadId,
+                                fileName = outcome.fileName,
+                                pausedByBatterySaver = outcome.pausedByBatterySaver
+                            )
+                        )
+                    }
+                }
+                is DirectDownloadQueueOutcome.DuplicateActive -> {
+                    localState.update {
+                        it.copy(
+                            pendingVariantRedownload = null,
+                            launchState = DirectDownloadLaunchState.DuplicateActive(outcome.existing)
+                        )
+                    }
+                }
+                is DirectDownloadQueueOutcome.ConfirmRedownload -> {
+                    localState.update {
+                        it.copy(
+                            pendingVariantRedownload = extraction to variant,
+                            launchState = DirectDownloadLaunchState.ConfirmRedownload(outcome.existing)
+                        )
+                    }
+                }
+                is DirectDownloadQueueOutcome.Rejected -> {
+                    localState.update {
+                        it.copy(variantQueueError = outcome.reason)
+                    }
+                }
+            }
+        }
+    }
+
+    fun confirmRedownloadAction() {
+        val pendingVariant = localState.value.pendingVariantRedownload
+        if (pendingVariant != null) {
+            enqueueExtractedVariant(
+                extraction = pendingVariant.first,
+                variant = pendingVariant.second,
+                forceRedownload = true
+            )
+        } else {
+            startDirectDownload(forceRedownload = true)
         }
     }
 
@@ -202,7 +344,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 val completedDuplicate = DirectDownloadScheduler.findCompletedDuplicate(existingByUrl, normalizedUrl)
                 if (completedDuplicate != null) {
                     localState.update {
-                        it.copy(launchState = DirectDownloadLaunchState.ConfirmRedownload(completedDuplicate))
+                        it.copy(
+                            pendingVariantRedownload = null,
+                            launchState = DirectDownloadLaunchState.ConfirmRedownload(completedDuplicate)
+                        )
                     }
                     return@launch
                 }
@@ -274,6 +419,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
             localState.update {
                 it.copy(
+                    pendingVariantRedownload = null,
                     launchState = DirectDownloadLaunchState.Queued(
                         downloadId = entry.id,
                         fileName = entry.title,
@@ -289,7 +435,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissLaunchState() {
-        localState.update { it.copy(launchState = DirectDownloadLaunchState.None) }
+        localState.update {
+            it.copy(
+                launchState = DirectDownloadLaunchState.None,
+                pendingVariantRedownload = null
+            )
+        }
     }
 
     fun logInspectionAttempt() {
@@ -318,8 +469,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             status = HistoryAttemptStatus.FAILED.name,
             attemptedAtEpochMs = System.currentTimeMillis(),
             sizeLabel = "—",
-            noteEn = "Extractor pending ${outcome.plannedPhase ?: "Phase 4"}",
-            noteId = "Ekstraktor menunggu ${outcome.plannedPhase ?: "Fase 4"}"
+            noteEn = "Extractor status: ${outcome.platformStatus.name} (${outcome.plannedPhase ?: "Phase 4"})",
+            noteId = "Status ekstraktor: ${outcome.platformStatus.name} (${outcome.plannedPhase ?: "Fase 4"})"
         )
 
         viewModelScope.launch {

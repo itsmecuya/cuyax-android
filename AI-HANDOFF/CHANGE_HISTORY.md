@@ -8,11 +8,23 @@
 - Added `docs/`, `config/`, `.github/workflows/android-ci.yml`, and `AI-HANDOFF/` governance files.
 
 ## 2026-11-30 — TASK-002 (Direct URL Downloader)
-- Implemented real HTTP/HTTPS direct downloader engine in `app/src/main/java/com/cuyax/app/core/download/`:
-  - `DirectUrlMetadata.kt`: Probe metadata models, sealed `ProbeOutcome`/`TransferResult`, RFC 5987 `Content-Disposition` & `Content-Range` parser, filename sanitization, and MIME fallback extensions.
-  - `DirectDownloadClient.kt`: `OkHttpClient` `HEAD` probe with `GET Range: bytes=0-0` fallback and `8 KiB` chunked disk streaming with throttled progress callbacks, `206` HTTP Range + `If-Range` resume, `416` handling, non-Range reset, truncated connection detection, and cooperative cancellation.
-  - `DownloadStoragePublisher.kt`: Staging `.part` directory, `MediaStore.Downloads` (`IS_PENDING`) publishing on API 29+, legacy `Downloads/CUYAX` + `MediaScannerConnection` + `FileProvider` URI generation on API 26–28, and `ACTION_VIEW` file launcher.
-  - `DownloadNotifications.kt`, `DirectDownloadWorker.kt`, `DirectDownloadScheduler.kt`, `DownloadCancelReceiver.kt`: `WorkManager` foreground transfer service (`FOREGROUND_SERVICE_TYPE_DATA_SYNC`), cancel broadcast receiver, duplicate detection helpers, and bilingual notifications gated by `POST_NOTIFICATIONS`.
-- Upgraded Room `CuyaxDatabase` to v3 (`MIGRATION_2_3`) with `DOWNLOADING` and `CANCELLED` statuses, byte progress, `supportsRange`, `eTag`, `mimeType`, `partFileName`, `localUriString`, and `workRequestId`.
-- Integrated direct URL probing, priority chip, active duplicate banner, and completed re-download confirmation dialog into `HomeScreen` / `HomeViewModel` / `HomeDirectDownloadPanel`, and live progress/cancel/retry/open-file controls into `DownloadsScreen` / `DownloadsViewModel` / `DownloadHistoryRow`.
-- Verified compilation (`compile_applet`) and 25 passing JVM unit tests (`gradle :app:testDebugUnitTest --info`), including 11 real TCP localhost HTTP transfer/probe/resume/error/cancel tests in `DirectDownloadClientTest.kt`.
+- Implemented real HTTP/HTTPS direct downloader engine in `app/src/main/java/com/cuyax/app/core/download/` (`DirectUrlMetadata`, `DirectDownloadClient`, `DownloadStoragePublisher`, `DownloadNotifications`, `DirectDownloadWorker`, `DirectDownloadScheduler`, `DownloadCancelReceiver`), upgraded Room `CuyaxDatabase` to v3, integrated into `HomeScreen`/`DownloadsScreen`, and verified with 11 real TCP localhost HTTP download tests.
+
+## 2026-11-30 — TASK-003 (Scraper Framework Foundation)
+- Expanded `app/src/main/java/com/cuyax/app/scraper/contract/PlatformScraper.kt` with `PlatformStatus` (`AVAILABLE`, `PARTIAL`, `UNAVAILABLE`, `EXPERIMENTAL`, `NOT_IMPLEMENTED`), `ExtractionProcessStatus`, `ScraperCapabilities`, `ScraperDescriptor`, typed `ExtractionError` cases (`Timeout`, `EmptyResult`, `NoMatchingScraper`, `RestrictedContent`, `NetworkFailure`, `InvalidUrl`, `NotYetImplemented`, `UnsupportedPlatform`), and dynamic `ScraperRegistry`.
+- Added `app/src/main/java/com/cuyax/app/scraper/http/ScraperHttpClient.kt` for shared OkHttp public GET requests, header profiles, timeout mapping, and HTTP `401`/`403`/`451` restriction detection.
+- Added `app/src/main/java/com/cuyax/app/scraper/platform/TargetPlatformAdapters.kt` registering modular `RoadmapPlatformStubAdapter` definitions for all 16 roadmap platforms (`TikTok`, `Instagram`, `YouTube`, `Facebook`, `X/Twitter`, `Spotify`, `Apple Music`, `Pinterest`, `Threads`, `Reddit`, `Bilibili`, `Pixiv`, `Douyin`, `RedNote/Xiaohongshu`, `Bandcamp`, `TeraBox`) with honest `NOT_IMPLEMENTED` status.
+- Added `app/src/main/java/com/cuyax/app/scraper/engine/ExtractionEngine.kt` with `DirectDownloadEnqueueBridge` / `RoomDirectDownloadBridge` integrating extracted `MediaVariant`s directly into the Room + WorkManager Direct URL Downloader queue.
+- Integrated `ExtractionEngine`, `HomePlatformExtractionPanel`, shared `HomeDownloadLaunchFeedback`, and 5-state `PlatformStatusBadge` into `CuyaxApplication`, `HomeViewModel`, and `HomeScreen`.
+- Added `ScraperFrameworkTest.kt` (7 tests) and verified full APK compilation (`compile_applet`) plus 32/32 passing JVM unit tests (`gradle :app:testDebugUnitTest --info`).
+
+## 2026-11-30 — TASK-004 (TikTok Scraper Integration — EXPERIMENTAL)
+- Added modular TikTok scraper package `app/src/main/java/com/cuyax/app/scraper/platform/tiktok/` (`TikTokUrlParser`, `TikTokJsonReader`, `TikTokRedirectResolver`, `TikTokMetadataParser`, `TikTokScraper`) with strict official-domain validation, hop-bounded redirect host verification, pure-Kotlin RFC-8259 hydration/oEmbed JSON parsing, CAPTCHA challenge detection, and zero fabricated media URLs.
+- Registered `TikTokScraper` (`PlatformStatus.EXPERIMENTAL`) in `TargetPlatformCatalog` while keeping all other 15 roadmap platforms untouched at `PlatformStatus.NOT_IMPLEMENTED`.
+- Extended `DirectDownloadClient` and `DirectDownloadWorker` with safe `requestHeaders` support (`TikTokScraper.cdnRequestHeadersForUrl` supplying `Referer: https://www.tiktok.com/` only for verified TikTok CDN hosts).
+- Updated `HomeExtractionPanel` and `HomeScreen` with thumbnail previews, audio metadata, variant quality/resolution/bitrate cards, High Priority toggle, and `POST_NOTIFICATIONS` permission checks prior to variant queueing.
+- Added `TikTokScraperTest.kt` (5 tests) and updated `ScraperFrameworkTest.kt`; verified `compile_applet` APK compilation and 37/37 passing JVM unit tests (`gradle :app:testDebugUnitTest --info`).
+
+## 2026-11-30 — TASK-004A (TikTok Android Device Verification — APK Preparation)
+- Built real debug APK via `gradle :app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk` and `.build-outputs/app-debug.apk`, size `19,722,169` bytes, SHA-256 `8d2574c86d51d7f9c89310f0482eb6cb151ff0fe6596ec2850f31ecbb6bc4352`).
+- Re-executed full unit test suite (`gradle :app:testDebugUnitTest --rerun-tasks`) with 37/37 passing tests, verified debug signing (`gradle :app:signingReport`), verified `com.aistudio.cuyax.kzmprt.debug` (`com.cuyax.app` namespace, `versionCode = 1`, `versionName = "0.1.0-alpha"`), and confirmed zero embedded secrets in `app/src`.

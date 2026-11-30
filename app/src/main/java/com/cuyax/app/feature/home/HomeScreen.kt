@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ContentPaste
@@ -40,6 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -55,7 +57,8 @@ import com.cuyax.app.R
 import com.cuyax.app.core.designsystem.JetBrainsMonoFontFamily
 import com.cuyax.app.core.designsystem.LocalCuyaxStatusColors
 import com.cuyax.app.core.model.AppLanguage
-import com.cuyax.app.core.model.PlatformSupportStatus
+import com.cuyax.app.scraper.contract.ExtractionResult
+import com.cuyax.app.scraper.contract.MediaVariant
 import com.cuyax.app.scraper.contract.UrlValidationError
 
 @Composable
@@ -70,14 +73,23 @@ fun HomeScreen(
     val context = LocalContext.current
     val isId = language == AppLanguage.INDONESIAN
     val statusColors = LocalCuyaxStatusColors.current
+    var pendingVariantAction by remember {
+        mutableStateOf<Pair<ExtractionResult.Success, MediaVariant>?>(null)
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
-        homeViewModel.startDirectDownload(forceRedownload = false)
+        val pending = pendingVariantAction
+        if (pending != null) {
+            homeViewModel.enqueueExtractedVariant(pending.first, pending.second)
+            pendingVariantAction = null
+        } else {
+            homeViewModel.startDirectDownload(forceRedownload = false)
+        }
     }
 
-    val startDownloadWithPermissionCheck: () -> Unit = {
+    val ensureNotificationsThen: (() -> Unit) -> Unit = { action ->
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 context,
@@ -86,6 +98,13 @@ fun HomeScreen(
         ) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
+            action()
+        }
+    }
+
+    val startDownloadWithPermissionCheck: () -> Unit = {
+        pendingVariantAction = null
+        ensureNotificationsThen {
             homeViewModel.startDirectDownload(forceRedownload = false)
         }
     }
@@ -269,15 +288,22 @@ fun HomeScreen(
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${if (isId) "Platform" else "Platform"}: ${outcome.detectedPlatformName}",
+                                        text = "${outcome.detectedPlatformName}",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
+                                    if (!outcome.isDirectMedia) {
+                                        PlatformStatusBadge(
+                                            status = outcome.platformStatus,
+                                            isIndonesian = isId
+                                        )
+                                    }
                                     Text(
-                                        text = "Host: ${outcome.host}",
+                                        text = outcome.host.orEmpty(),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -288,68 +314,47 @@ fun HomeScreen(
                                     HomeDirectDownloadPanel(
                                         probeState = uiState.probeState,
                                         highPrioritySelected = uiState.highPriorityForNewDownload,
-                                        launchState = uiState.launchState,
                                         isIndonesian = isId,
                                         onToggleHighPriority = homeViewModel::toggleNewDownloadHighPriority,
                                         onRetryProbe = homeViewModel::retryProbe,
-                                        onDownloadNow = startDownloadWithPermissionCheck,
-                                        onOpenDownloads = {
-                                            homeViewModel.dismissLaunchState()
-                                            onOpenDownloads()
-                                        },
-                                        onOpenExistingFile = { existing ->
-                                            homeViewModel.dismissLaunchState()
-                                            if (!homeViewModel.openExistingFile(existing)) {
-                                                onOpenDownloads()
-                                            }
-                                        },
-                                        onConfirmRedownload = {
-                                            homeViewModel.startDirectDownload(forceRedownload = true)
-                                        },
-                                        onDismissLaunchState = homeViewModel::dismissLaunchState
+                                        onDownloadNow = startDownloadWithPermissionCheck
                                     )
                                 } else {
-                                    Text(
-                                        text = if (isId) {
-                                            "Status Scraper: Belum diimplementasikan — Implementasi PlatformScraper modular dijadwalkan pada ${outcome.plannedPhase ?: "Phase 4"}."
-                                        } else {
-                                            "Scraper Status: Not yet implemented — Modular PlatformScraper implementation is scheduled for ${outcome.plannedPhase ?: "Phase 4"}."
-                                        },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    HomePlatformExtractionPanel(
+                                        outcome = outcome,
+                                        processStatus = uiState.extractionProcessStatus,
+                                        extractionOutcome = uiState.extractionOutcome,
+                                        highPrioritySelected = uiState.highPriorityForNewDownload,
+                                        attemptLogged = uiState.attemptLogged,
+                                        variantQueueError = uiState.variantQueueError,
+                                        isIndonesian = isId,
+                                        onToggleHighPriority = homeViewModel::toggleNewDownloadHighPriority,
+                                        onLogAttempt = homeViewModel::logInspectionAttempt,
+                                        onEnqueueVariant = { extraction, variant ->
+                                            pendingVariantAction = extraction to variant
+                                            ensureNotificationsThen {
+                                                pendingVariantAction = null
+                                                homeViewModel.enqueueExtractedVariant(extraction, variant)
+                                            }
+                                        }
                                     )
-
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        OutlinedButton(
-                                            onClick = homeViewModel::logInspectionAttempt,
-                                            shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.testTag("home_log_attempt_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.BookmarkAdd,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(if (isId) "Catat ke Riwayat" else "Log Attempt to History")
-                                        }
-
-                                        if (uiState.attemptLogged) {
-                                            Text(
-                                                text = if (isId) {
-                                                    "Tersimpan ke Riwayat Unduhan."
-                                                } else {
-                                                    "Saved to Download History."
-                                                },
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
                                 }
+                                HomeDownloadLaunchFeedback(
+                                    launchState = uiState.launchState,
+                                    isIndonesian = isId,
+                                    onOpenDownloads = {
+                                        homeViewModel.dismissLaunchState()
+                                        onOpenDownloads()
+                                    },
+                                    onOpenExistingFile = { existing ->
+                                        homeViewModel.dismissLaunchState()
+                                        if (!homeViewModel.openExistingFile(existing)) {
+                                            onOpenDownloads()
+                                        }
+                                    },
+                                    onConfirmRedownload = homeViewModel::confirmRedownloadAction,
+                                    onDismissLaunchState = homeViewModel::dismissLaunchState
+                                )
                             }
                         }
                     }
@@ -459,23 +464,14 @@ fun HomeScreen(
             }
         }
 
-        items(uiState.platforms, key = { it.id }) { platform ->
-            val statusLabel = when (platform.status) {
-                PlatformSupportStatus.SCRAPER_READY -> if (isId) "Siap" else "Ready"
-                PlatformSupportStatus.RESEARCH_REQUIRED -> if (isId) "Perlu Riset" else "Research Required"
-                PlatformSupportStatus.PLANNED -> if (isId) "Direncanakan" else "Planned"
-            }
-            val statusColor = if (platform.status == PlatformSupportStatus.RESEARCH_REQUIRED) {
-                statusColors.warning
-            } else {
-                MaterialTheme.colorScheme.primary
-            }
-
+        items(uiState.platformDescriptors, key = { it.platformId }) { descriptor ->
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("platform_card_${descriptor.platformId}")
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -484,21 +480,25 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = platform.name,
+                            text = descriptor.platformName,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = platform.plannedPhase,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        PlatformStatusBadge(
+                            status = descriptor.status,
+                            isIndonesian = isId
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = if (isId) platform.notesId else platform.notesEn,
+                        text = if (isId) descriptor.notesId else descriptor.notesEn,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ScraperCapabilitiesSummary(
+                        capabilities = descriptor.capabilities,
+                        isIndonesian = isId
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
@@ -508,9 +508,10 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = statusLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = statusColor
+                            text = descriptor.plannedPhase,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = "·",
@@ -518,7 +519,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = platform.hostPatterns.firstOrNull().orEmpty(),
+                            text = descriptor.supportedDomains.joinToString(", "),
                             fontFamily = JetBrainsMonoFontFamily,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

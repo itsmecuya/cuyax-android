@@ -40,15 +40,10 @@ import com.cuyax.app.core.model.MediaFormatSupport
 fun HomeDirectDownloadPanel(
     probeState: DirectProbeUiState,
     highPrioritySelected: Boolean,
-    launchState: DirectDownloadLaunchState,
     isIndonesian: Boolean,
     onToggleHighPriority: () -> Unit,
     onRetryProbe: () -> Unit,
-    onDownloadNow: () -> Unit,
-    onOpenDownloads: () -> Unit,
-    onOpenExistingFile: (com.cuyax.app.core.database.DownloadHistoryEntity) -> Unit,
-    onConfirmRedownload: () -> Unit,
-    onDismissLaunchState: () -> Unit
+    onDownloadNow: () -> Unit
 ) {
     val statusColors = LocalCuyaxStatusColors.current
 
@@ -210,10 +205,23 @@ fun HomeDirectDownloadPanel(
                 Text(if (isIndonesian) "Unduh Sekarang" else "Download Now")
             }
         }
+    }
+}
 
-        when (launchState) {
-            DirectDownloadLaunchState.None -> Unit
-            is DirectDownloadLaunchState.Queued -> {
+@Composable
+fun HomeDownloadLaunchFeedback(
+    launchState: DirectDownloadLaunchState,
+    isIndonesian: Boolean,
+    onOpenDownloads: () -> Unit,
+    onOpenExistingFile: (com.cuyax.app.core.database.DownloadHistoryEntity) -> Unit,
+    onConfirmRedownload: () -> Unit,
+    onDismissLaunchState: () -> Unit
+) {
+    val statusColors = LocalCuyaxStatusColors.current
+
+    when (launchState) {
+        DirectDownloadLaunchState.None -> Unit
+        is DirectDownloadLaunchState.Queued -> {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = if (launchState.pausedByBatterySaver) {
@@ -336,5 +344,4 @@ fun HomeDirectDownloadPanel(
                 )
             }
         }
-    }
 }
