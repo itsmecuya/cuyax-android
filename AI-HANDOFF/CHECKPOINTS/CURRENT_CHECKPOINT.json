@@ -1,0 +1,53 @@
+{
+  "project": "CUYAX",
+  "task_id": "RECOVERY-002",
+  "status": "ANDROID_MAIN_RESTORED_BUILD_NOT_VERIFIED",
+  "updated_at": "2026-12-01",
+  "repository": "https://github.com/itsme-cuya/cuyax-android",
+  "active_branch": "main",
+  "source_commit": "e29b3fab55e146699d2eeef0bc2f7cc2bb23c342",
+  "package_id": "com.cuyax.app",
+  "source_of_truth": "GitHub main",
+  "branch_recovery": {
+    "main": "Restored to the Android recovery commit after archiving the unexpected web scaffold.",
+    "android_recovery": "Preserved; contains native Android Kotlin/Jetpack Compose project.",
+    "main_web_archive_2026_12_01": "Preserved older web project history.",
+    "main_web_attempt_2026_12_01": "Preserves unexpected web scaffold commit 582a1c06ba423490fcaac982393dc5d7ed869213."
+  },
+  "verified": {
+    "main_readme_is_native_android": true,
+    "app_gradle_namespace": "com.cuyax.app",
+    "app_gradle_application_id": "com.cuyax.app",
+    "android_recovery_branch_contains_app_build_gradle": true,
+    "platform_scraper_file_exists": true,
+    "source_fix_commit": "71a219f42d272798afa650d181131fe4f196dae5",
+    "android_debug_workflow_exists_on_recovery_branch": true,
+    "android_ci_workflow_exists_on_recovery_branch": true,
+    "gradle_wrapper_properties_found": false,
+    "gradlew_found": false,
+    "gradlew_bat_found": false
+  },
+  "not_verified": {
+    "gradle_configuration": "NOT_RUN",
+    "unit_tests": "NOT_RUN",
+    "lint": "NOT_RUN",
+    "debug_apk_build": "NOT_RUN",
+    "release_apk_build": "NOT_RUN",
+    "release_signing_identity": "NOT_VERIFIED",
+    "physical_device_test": "NOT_RUN"
+  },
+  "known_documentation_debt": [
+    "AI-HANDOFF/HANDOFF.md contains stale applicationId com.aistudio.cuyax.kzmprt and must be reconciled with app/build.gradle.kts.",
+    "AI-HANDOFF/PROJECT_STATE.json and TASK_QUEUE.md contain historical completion claims; preserve history but distinguish source evidence from executed build/test evidence.",
+    "The old RECOVERY_AND_UNIVERSAL_RESUME.md still contains outdated instructions that main is web and says to use android-recovery; use MAIN_ONLY_RESUME.md for the current main-only workflow."
+  ],
+  "safety": {
+    "no_source_code_modified_in_recovery": true,
+    "unexpected_web_commit_preserved": true,
+    "no_secrets_added": true,
+    "no_release_key_changed": true,
+    "no_app_data_wiped": true,
+    "no_public_release_created": true
+  },
+  "next_task": "RECOVERY-003: inspect and reconcile handoff documentation, then run Gradle configuration/tests/build in a real Android-capable environment or GitHub Actions; do not claim success without logs/artifacts."
+}
