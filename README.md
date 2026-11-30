@@ -2,25 +2,21 @@
 
 **DOWNLOAD ANYTHING.**
 
-Independent, local-first Android Multi-Platform Downloader and Media Utility (`com.cuyax.app`).
+Independent, local-first Android Multi-Platform Downloader and Media Utility (`com.cuyax.app` / `com.aistudio.cuyax.kzmprt`).
 
-## Project Identity & Independence
+## Architecture & Features
 
-- **Application Name:** CUYAX
-- **Package ID:** `com.cuyax.app`
-- **Target SDK / Min SDK:** Compile & Target 35 / Min 26
-- **Source Independence:** Written independently from scratch using Clean Architecture and modular Kotlin/Jetpack Compose patterns. No code, assets, or scrapers are copied from GPL-3.0 reference repositories.
-- **Zero-Cost Policy:** Built strictly with free open-source libraries, local builds, GitHub Free (`cuyax-android` private repository), and zero paid APIs or cloud billing.
+- **Native Kotlin + Jetpack Compose + Material 3:** Adaptive `NavigationBar` / `NavigationRail` shell, Edge-to-Edge layout, Light/Dark/System themes with pink accents, and bundled `Plus Jakarta Sans`, `DM Sans`, and `JetBrains Mono` typography.
+- **Home (`HomeScreen`):** Universal URL intake, clipboard paste, `ACTION_SEND` share intent handling, localized URL validation, modular `PlatformScraper` status inspection, Room attempt logging, completed recents, and a 16-platform roadmap overview.
+- **Downloads (`DownloadsScreen`):** Queue/Active/Completed/Failed tabs with counts, Room-backed persistent attempt history, search, status filter chips, swipe-to-dismiss with undo, multi-select batch Retry/Delete, and JSON backup Export/Import via Storage Access Framework.
+- **Tools (`ToolsScreen`):** Categorized local-first media tool catalog (`Video & Audio`, `Images & Docs`, `Discovery & Links`) with interactive native engine specification dialogs.
+- **Gallery (`GalleryScreen`):** Local media browser with Storage Access Framework document picker, built-in offline 440Hz WAV preview sample, search & sort (`Newest`, `Name`, `Size`), and native `MediaPlayer`/`VideoView` preview with seek bar, mute, playback speed (`1x`–`2x`), and fullscreen video dialog.
+- **Settings (`SettingsScreen`):** Persistent Jetpack DataStore preferences for theme, EN/ID language, target folder, filename template with live output preview, Wi-Fi only toggle, clipboard detection, concurrent download limit, reset, and Android project architecture inspector.
 
 ## Repository Layout
 
-- `app/` — Native Android Kotlin + Jetpack Compose + Material 3 application (`com.cuyax.app`)
-- `src/` — Interactive web preview & shared TypeScript URL detection/verification suite for AI Studio
+- `app/` — Native Android Kotlin + Jetpack Compose application
 - `docs/` — Architecture, roadmap, independence policy, and platform research template
-- `config/` — Remote configuration JSON schema and example (GitHub-hosted, cache-first, non-blocking)
+- `config/` — Remote configuration JSON schema and example
 - `AI-HANDOFF/` — Development governance, state tracking, task queue, and evidence logs
-- `.github/workflows/` — Free GitHub Actions CI for Android unit tests and web checks
-
-## Current Milestone
-
-- **Phase 0 / TASK-001:** Project foundation, CUYAX visual identity, 5-screen Material 3 navigation (Home, Downloads, Tools, Gallery, Settings), Light/Dark themes with pink accents, EN/ID localization, `PlatformScraper` contract, documentation, and `AI-HANDOFF` governance.
+- `.github/workflows/` — GitHub Actions CI for Android unit tests

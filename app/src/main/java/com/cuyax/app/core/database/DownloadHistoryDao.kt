@@ -34,6 +34,12 @@ interface DownloadHistoryDao {
         noteId: String
     )
 
+    @Query("UPDATE download_history SET isHighPriority = :isHighPriority WHERE id = :id")
+    suspend fun updatePriority(id: String, isHighPriority: Boolean)
+
+    @Query("UPDATE download_history SET isHighPriority = :isHighPriority WHERE id IN (:ids)")
+    suspend fun updatePriorityByIds(ids: List<String>, isHighPriority: Boolean)
+
     @Query("DELETE FROM download_history WHERE id = :id")
     suspend fun deleteById(id: String)
 

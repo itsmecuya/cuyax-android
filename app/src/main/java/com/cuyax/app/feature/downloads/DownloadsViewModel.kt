@@ -3,6 +3,7 @@ package com.cuyax.app.feature.downloads
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.Constraints
 import com.cuyax.app.CuyaxApplication
 import com.cuyax.app.core.database.CuyaxDatabase
 import com.cuyax.app.core.database.DownloadHistoryEntity
@@ -11,6 +12,9 @@ import com.cuyax.app.core.database.HistoryAttemptStatus
 import com.cuyax.app.core.model.AppLanguage
 import com.cuyax.app.core.model.DownloadTab
 import com.cuyax.app.core.model.HistoryFilter
+import com.cuyax.app.core.power.BatteryPowerStatus
+import com.cuyax.app.core.power.DownloadPowerPolicy
+import com.cuyax.app.core.power.DownloadQueueOrdering
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,15 +32,50 @@ data class DownloadsUiState(
     val historyFilter: HistoryFilter = HistoryFilter.ALL,
     val searchQuery: String = "",
     val history: List<DownloadHistoryEntity> = emptyList(),
+    val orderedQueue: List<DownloadHistoryEntity> = emptyList(),
     val filteredHistory: List<DownloadHistoryEntity> = emptyList(),
+    val tabCounts: Map<DownloadTab, Int> = emptyMap(),
+    val filterCounts: Map<HistoryFilter, Int> = emptyMap(),
     val isSelectionMode: Boolean = false,
     val selectedIds: Set<String> = emptySet(),
     val transferNotice: TransferNotice? = null,
-    val lastRemovedItem: DownloadHistoryEntity? = null
+    val lastRemovedItem: DownloadHistoryEntity? = null,
+    val batterySaverEnabled: Boolean = true,
+    val powerStatus: BatteryPowerStatus = BatteryPowerStatus(),
+    val isBackgroundDownloadRestricted: Boolean = false,
+    val highPriorityQueueCount: Int = 0,
+    val workConstraints: Constraints = DownloadPowerPolicy.buildWorkConstraints(
+        wifiOnly = false,
+        batterySaverEnabled = true,
+        powerStatus = BatteryPowerStatus()
+    ),
+    val highPriorityWorkConstraints: Constraints = DownloadPowerPolicy.buildWorkConstraints(
+        wifiOnly = false,
+        batterySaverEnabled = true,
+        powerStatus = BatteryPowerStatus(),
+        isHighPriority = true
+    )
+)
+
+private data class QueryTuple(
+    val tab: DownloadTab,
+    val filter: HistoryFilter,
+    val query: String,
+    val history: List<DownloadHistoryEntity>
+)
+
+private data class AuxiliaryTuple(
+    val isSelectionMode: Boolean,
+    val selectedIds: Set<String>,
+    val transferNotice: TransferNotice?,
+    val lastRemovedItem: DownloadHistoryEntity?
 )
 
 class DownloadsViewModel(application: Application) : AndroidViewModel(application) {
-    private val dao = (application as CuyaxApplication).database.downloadHistoryDao()
+    private val app = application as CuyaxApplication
+    private val dao = app.database.downloadHistoryDao()
+    private val preferencesRepository = app.preferencesRepository
+    private val batteryPowerMonitor = app.batteryPowerMonitor
     private val selectedTabFlow = MutableStateFlow(DownloadTab.QUEUE)
     private val historyFilterFlow = MutableStateFlow(HistoryFilter.ALL)
     private val searchQueryFlow = MutableStateFlow("")
@@ -51,29 +90,26 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         searchQueryFlow,
         dao.observeAll()
     ) { tab, filter, query, history ->
-        Triple(tab, filter, Pair(query, history))
+        QueryTuple(tab, filter, query, history)
     }
 
-    private val selectionStateFlow = combine(
+    private val auxiliaryStateFlow = combine(
         isSelectionModeFlow,
         selectedIdsFlow,
         transferNoticeFlow,
         lastRemovedItemFlow
     ) { isSelectionMode, selectedIds, transferNotice, lastRemovedItem ->
-        listOf(isSelectionMode, selectedIds, transferNotice, lastRemovedItem)
+        AuxiliaryTuple(isSelectionMode, selectedIds, transferNotice, lastRemovedItem)
     }
 
-    @Suppress("UNCHECKED_CAST")
     val uiState: StateFlow<DownloadsUiState> = combine(
         queryStateFlow,
-        selectionStateFlow
-    ) { (tab, filter, queryAndHistory), auxiliary ->
-        val isSelectionMode = auxiliary[0] as Boolean
-        val selectedIds = auxiliary[1] as Set<String>
-        val transferNotice = auxiliary[2] as TransferNotice?
-        val lastRemovedItem = auxiliary[3] as DownloadHistoryEntity?
-        val (query, history) = queryAndHistory
-        val trimmedQuery = query.trim()
+        auxiliaryStateFlow,
+        preferencesRepository.preferencesFlow,
+        batteryPowerMonitor.statusFlow
+    ) { queryTuple, aux, prefs, powerStatus ->
+        val trimmedQuery = queryTuple.query.trim()
+        val history = queryTuple.history
         val searched = if (trimmedQuery.isEmpty()) {
             history
         } else {
@@ -82,7 +118,7 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                     item.sourceUrl.contains(trimmedQuery, ignoreCase = true)
             }
         }
-        val filtered = when (filter) {
+        val filtered = when (queryTuple.filter) {
             HistoryFilter.ALL -> searched
             HistoryFilter.COMPLETED -> searched.filter { it.status == HistoryAttemptStatus.COMPLETED.name }
             HistoryFilter.FAILED -> searched.filter { it.status == HistoryAttemptStatus.FAILED.name }
@@ -92,24 +128,78 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                     it.status == HistoryAttemptStatus.ACTIVE.name
             }
         }
+
+        val tabCounts = mapOf(
+            DownloadTab.QUEUE to history.count {
+                it.status == HistoryAttemptStatus.QUEUED.name ||
+                    it.status == HistoryAttemptStatus.RETRYING.name
+            },
+            DownloadTab.ACTIVE to history.count { it.status == HistoryAttemptStatus.ACTIVE.name },
+            DownloadTab.COMPLETED to history.count { it.status == HistoryAttemptStatus.COMPLETED.name },
+            DownloadTab.FAILED to history.count { it.status == HistoryAttemptStatus.FAILED.name }
+        )
+
+        val filterCounts = mapOf(
+            HistoryFilter.ALL to searched.size,
+            HistoryFilter.COMPLETED to searched.count { it.status == HistoryAttemptStatus.COMPLETED.name },
+            HistoryFilter.FAILED to searched.count { it.status == HistoryAttemptStatus.FAILED.name },
+            HistoryFilter.IN_PROGRESS to searched.count {
+                it.status == HistoryAttemptStatus.QUEUED.name ||
+                    it.status == HistoryAttemptStatus.RETRYING.name ||
+                    it.status == HistoryAttemptStatus.ACTIVE.name
+            }
+        )
+
+        val orderedQueue = DownloadQueueOrdering.sortQueue(
+            history.filter { DownloadQueueOrdering.isQueueStatus(it.status) }
+        )
         val validHistoryIds = history.map { it.id }.toSet()
-        val activeSelectionMode = isSelectionMode && history.isNotEmpty()
+        val activeSelectionMode = aux.isSelectionMode && history.isNotEmpty()
+        val restricted = DownloadPowerPolicy.shouldRestrictBackgroundDownloads(
+            batterySaverEnabled = prefs.batterySaverEnabled,
+            powerStatus = powerStatus
+        )
+        val constraints = DownloadPowerPolicy.buildWorkConstraints(
+            wifiOnly = prefs.wifiOnly,
+            batterySaverEnabled = prefs.batterySaverEnabled,
+            powerStatus = powerStatus,
+            isHighPriority = false
+        )
+        val criticalConstraints = DownloadPowerPolicy.buildWorkConstraints(
+            wifiOnly = prefs.wifiOnly,
+            batterySaverEnabled = prefs.batterySaverEnabled,
+            powerStatus = powerStatus,
+            isHighPriority = true
+        )
         DownloadsUiState(
-            selectedTab = tab,
-            historyFilter = filter,
-            searchQuery = query,
+            selectedTab = queryTuple.tab,
+            historyFilter = queryTuple.filter,
+            searchQuery = queryTuple.query,
             history = history,
+            orderedQueue = orderedQueue,
             filteredHistory = filtered,
+            tabCounts = tabCounts,
+            filterCounts = filterCounts,
             isSelectionMode = activeSelectionMode,
-            selectedIds = if (activeSelectionMode) selectedIds.intersect(validHistoryIds) else emptySet(),
-            transferNotice = transferNotice,
-            lastRemovedItem = lastRemovedItem
+            selectedIds = if (activeSelectionMode) aux.selectedIds.intersect(validHistoryIds) else emptySet(),
+            transferNotice = aux.transferNotice,
+            lastRemovedItem = aux.lastRemovedItem,
+            batterySaverEnabled = prefs.batterySaverEnabled,
+            powerStatus = powerStatus,
+            isBackgroundDownloadRestricted = restricted,
+            highPriorityQueueCount = orderedQueue.count { it.isHighPriority },
+            workConstraints = constraints,
+            highPriorityWorkConstraints = criticalConstraints
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DownloadsUiState()
     )
+
+    fun refreshPowerStatus() {
+        batteryPowerMonitor.refresh()
+    }
 
     fun selectTab(tab: DownloadTab) {
         selectedTabFlow.value = tab
@@ -129,11 +219,6 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         if (!next) {
             selectedIdsFlow.value = emptySet()
         }
-    }
-
-    fun exitSelectionMode() {
-        isSelectionModeFlow.value = false
-        selectedIdsFlow.value = emptySet()
     }
 
     fun toggleSelection(id: String) {
@@ -162,17 +247,88 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun retrySelected() {
-        val ids = uiState.value.selectedIds.toList()
-        if (ids.isEmpty()) return
+    fun moveQueueItemUp(id: String) {
+        val reordered = DownloadQueueOrdering.moveItem(
+            orderedQueue = uiState.value.orderedQueue,
+            id = id,
+            direction = -1
+        )
+        if (reordered.isEmpty()) return
         viewModelScope.launch {
-            dao.updateAttemptStatusByIds(
-                ids = ids,
-                status = HistoryAttemptStatus.RETRYING.name,
-                attemptedAtEpochMs = System.currentTimeMillis(),
-                noteEn = "Retrying in queue (transfer execution starts in Phase 5)",
-                noteId = "Mencoba ulang di antrean (transfer dimulai di Fase 5)"
+            dao.upsertAll(reordered)
+        }
+    }
+
+    fun moveQueueItemDown(id: String) {
+        val reordered = DownloadQueueOrdering.moveItem(
+            orderedQueue = uiState.value.orderedQueue,
+            id = id,
+            direction = 1
+        )
+        if (reordered.isEmpty()) return
+        viewModelScope.launch {
+            dao.upsertAll(reordered)
+        }
+    }
+
+    fun toggleHighPriority(id: String) {
+        val snapshot = uiState.value
+        val target = snapshot.history.firstOrNull { it.id == id } ?: return
+        val nextPriority = !target.isHighPriority
+        viewModelScope.launch {
+            dao.upsert(
+                applyPriorityUpdate(
+                    item = target,
+                    isHighPriority = nextPriority,
+                    batterySaverEnabled = snapshot.batterySaverEnabled,
+                    powerStatus = snapshot.powerStatus
+                )
             )
+        }
+    }
+
+    fun setHighPrioritySelected(isHighPriority: Boolean) {
+        val snapshot = uiState.value
+        val selected = snapshot.selectedIds
+        if (selected.isEmpty()) return
+        val updates = snapshot.history
+            .filter { it.id in selected && it.status != HistoryAttemptStatus.COMPLETED.name }
+            .map { item ->
+                applyPriorityUpdate(
+                    item = item,
+                    isHighPriority = isHighPriority,
+                    batterySaverEnabled = snapshot.batterySaverEnabled,
+                    powerStatus = snapshot.powerStatus
+                )
+            }
+        viewModelScope.launch {
+            if (updates.isNotEmpty()) {
+                dao.upsertAll(updates)
+            }
+            selectedIdsFlow.value = emptySet()
+            isSelectionModeFlow.value = false
+        }
+    }
+
+    fun retrySelected() {
+        val snapshot = uiState.value
+        val selected = snapshot.selectedIds
+        if (selected.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val updates = snapshot.history
+            .filter { it.id in selected }
+            .map { item ->
+                applyRetryUpdate(
+                    item = item,
+                    nowEpochMs = now,
+                    batterySaverEnabled = snapshot.batterySaverEnabled,
+                    powerStatus = snapshot.powerStatus
+                )
+            }
+        viewModelScope.launch {
+            if (updates.isNotEmpty()) {
+                dao.upsertAll(updates)
+            }
             selectedIdsFlow.value = emptySet()
             isSelectionModeFlow.value = false
         }
@@ -190,11 +346,97 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun retryAttempt(id: String) {
+        val snapshot = uiState.value
+        val item = snapshot.history.firstOrNull { it.id == id } ?: return
+        val updated = applyRetryUpdate(
+            item = item,
+            nowEpochMs = System.currentTimeMillis(),
+            batterySaverEnabled = snapshot.batterySaverEnabled,
+            powerStatus = snapshot.powerStatus
+        )
         viewModelScope.launch {
-            dao.updateAttemptStatus(
-                id = id,
+            dao.upsert(updated)
+        }
+    }
+
+    private fun applyPriorityUpdate(
+        item: DownloadHistoryEntity,
+        isHighPriority: Boolean,
+        batterySaverEnabled: Boolean,
+        powerStatus: BatteryPowerStatus
+    ): DownloadHistoryEntity {
+        val isQueuedOrRetrying = DownloadQueueOrdering.isQueueStatus(item.status)
+        if (!isQueuedOrRetrying) {
+            return item.copy(isHighPriority = isHighPriority)
+        }
+
+        val restricted = DownloadPowerPolicy.shouldRestrictDownload(
+            batterySaverEnabled = batterySaverEnabled,
+            powerStatus = powerStatus,
+            isHighPriority = isHighPriority
+        )
+        val systemBatterySaverActive = DownloadPowerPolicy.shouldRestrictBackgroundDownloads(
+            batterySaverEnabled = batterySaverEnabled,
+            powerStatus = powerStatus
+        )
+
+        return when {
+            isHighPriority && systemBatterySaverActive -> item.copy(
+                isHighPriority = true,
                 status = HistoryAttemptStatus.RETRYING.name,
-                attemptedAtEpochMs = System.currentTimeMillis(),
+                noteEn = "High priority — bypassing Battery Saver constraints",
+                noteId = "Prioritas tinggi — melewati batas Hemat Baterai"
+            )
+            isHighPriority -> item.copy(
+                isHighPriority = true,
+                noteEn = "Queued with high priority",
+                noteId = "Diantrekan dengan prioritas tinggi"
+            )
+            restricted -> item.copy(
+                isHighPriority = false,
+                status = HistoryAttemptStatus.QUEUED.name,
+                noteEn = "Paused by Battery Saver — waiting for charger or Battery Saver off",
+                noteId = "Dijeda oleh Hemat Baterai — menunggu pengisi daya atau Hemat Baterai mati"
+            )
+            else -> item.copy(
+                isHighPriority = false,
+                noteEn = "Queued for transfer (standard priority)",
+                noteId = "Diantrekan untuk transfer (prioritas normal)"
+            )
+        }
+    }
+
+    private fun applyRetryUpdate(
+        item: DownloadHistoryEntity,
+        nowEpochMs: Long,
+        batterySaverEnabled: Boolean,
+        powerStatus: BatteryPowerStatus
+    ): DownloadHistoryEntity {
+        val restricted = DownloadPowerPolicy.shouldRestrictDownload(
+            batterySaverEnabled = batterySaverEnabled,
+            powerStatus = powerStatus,
+            isHighPriority = item.isHighPriority
+        )
+        val systemBatterySaverActive = DownloadPowerPolicy.shouldRestrictBackgroundDownloads(
+            batterySaverEnabled = batterySaverEnabled,
+            powerStatus = powerStatus
+        )
+        return when {
+            restricted -> item.copy(
+                status = HistoryAttemptStatus.QUEUED.name,
+                attemptedAtEpochMs = nowEpochMs,
+                noteEn = "Paused by Battery Saver — waiting for charger or Battery Saver off",
+                noteId = "Dijeda oleh Hemat Baterai — menunggu pengisi daya atau Hemat Baterai mati"
+            )
+            item.isHighPriority && systemBatterySaverActive -> item.copy(
+                status = HistoryAttemptStatus.RETRYING.name,
+                attemptedAtEpochMs = nowEpochMs,
+                noteEn = "High priority — bypassing Battery Saver constraints",
+                noteId = "Prioritas tinggi — melewati batas Hemat Baterai"
+            )
+            else -> item.copy(
+                status = HistoryAttemptStatus.RETRYING.name,
+                attemptedAtEpochMs = nowEpochMs,
                 noteEn = "Retrying in queue (transfer execution starts in Phase 5)",
                 noteId = "Mencoba ulang di antrean (transfer dimulai di Fase 5)"
             )

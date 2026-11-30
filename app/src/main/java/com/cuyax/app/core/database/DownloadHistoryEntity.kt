@@ -21,5 +21,7 @@ data class DownloadHistoryEntity(
     val attemptedAtEpochMs: Long,
     val sizeLabel: String,
     val noteEn: String,
-    val noteId: String
+    val noteId: String,
+    val isHighPriority: Boolean = false,
+    val queueOrder: Long = attemptedAtEpochMs
 )

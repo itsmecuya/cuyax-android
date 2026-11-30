@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +13,7 @@ import kotlinx.coroutines.launch
 
 @Database(
     entities = [DownloadHistoryEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class CuyaxDatabase : RoomDatabase() {
@@ -21,6 +22,20 @@ abstract class CuyaxDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var instance: CuyaxDatabase? = null
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE download_history ADD COLUMN isHighPriority INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE download_history ADD COLUMN queueOrder INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "UPDATE download_history SET queueOrder = attemptedAtEpochMs WHERE queueOrder = 0"
+                )
+            }
+        }
 
         fun getInstance(context: Context): CuyaxDatabase {
             return instance ?: synchronized(this) {
@@ -34,6 +49,7 @@ abstract class CuyaxDatabase : RoomDatabase() {
                 CuyaxDatabase::class.java,
                 "cuyax_app.db"
             )
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
@@ -51,6 +67,32 @@ abstract class CuyaxDatabase : RoomDatabase() {
             val now = System.currentTimeMillis()
             return listOf(
                 DownloadHistoryEntity(
+                    id = "queue-critical-release",
+                    title = "cuyax_critical_patch_notes.pdf",
+                    sourceUrl = "https://cdn.example.org/docs/cuyax_critical_patch_notes.pdf",
+                    platformName = "Direct HTTP/HTTPS URL",
+                    status = HistoryAttemptStatus.QUEUED.name,
+                    attemptedAtEpochMs = now - 5 * 60 * 1000L,
+                    sizeLabel = "1.8 MB",
+                    noteEn = "Queued for transfer (standard priority)",
+                    noteId = "Diantrekan untuk transfer (prioritas normal)",
+                    isHighPriority = false,
+                    queueOrder = 1L
+                ),
+                DownloadHistoryEntity(
+                    id = "queue-sample-reel",
+                    title = "sample-reel-1080p.mp4",
+                    sourceUrl = "https://cdn.example.org/samples/sample-reel-1080p.mp4",
+                    platformName = "Direct HTTP/HTTPS URL",
+                    status = HistoryAttemptStatus.QUEUED.name,
+                    attemptedAtEpochMs = now - 10 * 60 * 1000L,
+                    sizeLabel = "14.6 MB",
+                    noteEn = "Queued for transfer (standard priority)",
+                    noteId = "Diantrekan untuk transfer (prioritas normal)",
+                    isHighPriority = false,
+                    queueOrder = 2L
+                ),
+                DownloadHistoryEntity(
                     id = "attempt-tiktok-741290",
                     title = "TikTok Public Clip #741290",
                     sourceUrl = "https://www.tiktok.com/@creator/video/741290",
@@ -59,7 +101,9 @@ abstract class CuyaxDatabase : RoomDatabase() {
                     attemptedAtEpochMs = now - 25 * 60 * 1000L,
                     sizeLabel = "—",
                     noteEn = "Extractor pending Phase 4",
-                    noteId = "Ekstraktor menunggu Fase 4"
+                    noteId = "Ekstraktor menunggu Fase 4",
+                    isHighPriority = false,
+                    queueOrder = 3L
                 ),
                 DownloadHistoryEntity(
                     id = "attempt-direct-sample",
@@ -70,7 +114,9 @@ abstract class CuyaxDatabase : RoomDatabase() {
                     attemptedAtEpochMs = now - 2 * 60 * 60 * 1000L,
                     sizeLabel = "—",
                     noteEn = "Direct downloader pending Phase 2",
-                    noteId = "Pengunduh langsung menunggu Fase 2"
+                    noteId = "Pengunduh langsung menunggu Fase 2",
+                    isHighPriority = false,
+                    queueOrder = 4L
                 ),
                 DownloadHistoryEntity(
                     id = "attempt-manifest-export",
@@ -81,7 +127,9 @@ abstract class CuyaxDatabase : RoomDatabase() {
                     attemptedAtEpochMs = now - 24 * 60 * 60 * 1000L,
                     sizeLabel = "4.2 KB",
                     noteEn = "Sample metadata fixture verified",
-                    noteId = "Sampel metadata terverifikasi"
+                    noteId = "Sampel metadata terverifikasi",
+                    isHighPriority = false,
+                    queueOrder = 5L
                 )
             )
         }

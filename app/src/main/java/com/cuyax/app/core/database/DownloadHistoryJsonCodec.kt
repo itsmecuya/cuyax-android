@@ -26,6 +26,8 @@ object DownloadHistoryJsonCodec {
                 put("sizeLabel", entry.sizeLabel)
                 put("noteEn", entry.noteEn)
                 put("noteId", entry.noteId)
+                put("isHighPriority", entry.isHighPriority)
+                put("queueOrder", entry.queueOrder)
             }
             recordsArray.put(obj)
         }
@@ -89,7 +91,9 @@ object DownloadHistoryJsonCodec {
                 noteEn = obj.optString("noteEn", "").trim()
                     .ifEmpty { "Imported from JSON backup" },
                 noteId = obj.optString("noteId", "").trim()
-                    .ifEmpty { "Diimpor dari cadangan JSON" }
+                    .ifEmpty { "Diimpor dari cadangan JSON" },
+                isHighPriority = obj.optBoolean("isHighPriority", false),
+                queueOrder = obj.optLong("queueOrder", epochMs)
             )
         }
 

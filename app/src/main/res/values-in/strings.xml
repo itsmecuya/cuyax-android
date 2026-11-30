@@ -7,11 +7,11 @@
     <string name="nav_tools">Alat</string>
     <string name="nav_gallery">Galeri</string>
     <string name="nav_settings">Pengaturan</string>
-    <string name="url_input_hint">Tempel URL media atau platform</string>
+    <string name="url_input_hint">https://www.tiktok.com/@kreator/video/... atau URL berkas langsung</string>
     <string name="action_paste">Tempel</string>
-    <string name="action_analyze">Analisis URL</string>
+    <string name="action_analyze">Periksa URL</string>
     <string name="action_clear">Hapus</string>
     <string name="recent_downloads_title">Baru Diunduh</string>
-    <string name="recent_downloads_empty">Belum ada unduhan. Unduhan URL langsung hadir di Fase 2.</string>
-    <string name="platform_overview_title">Peta Jalan Platform Target</string>
+    <string name="recent_downloads_empty">Fase 0 membangun navigasi UI dan deteksi URL. Transfer berkas dimulai di Fase 2 (Pengunduh Langsung) dan Fase 5 (Manajer Unduhan).</string>
+    <string name="platform_overview_title">Cakupan Platform Target</string>
 </resources>

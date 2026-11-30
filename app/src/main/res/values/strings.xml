@@ -7,11 +7,11 @@
     <string name="nav_tools">Tools</string>
     <string name="nav_gallery">Gallery</string>
     <string name="nav_settings">Settings</string>
-    <string name="url_input_hint">Paste media or platform URL</string>
+    <string name="url_input_hint">https://www.tiktok.com/@creator/video/... or direct file URL</string>
     <string name="action_paste">Paste</string>
-    <string name="action_analyze">Analyze URL</string>
+    <string name="action_analyze">Inspect URL</string>
     <string name="action_clear">Clear</string>
     <string name="recent_downloads_title">Recently Downloaded</string>
-    <string name="recent_downloads_empty">No downloads yet. Direct URL downloads arrive in Phase 2.</string>
-    <string name="platform_overview_title">Target Platform Roadmap</string>
+    <string name="recent_downloads_empty">Phase 0 establishes UI navigation and URL detection. Actual file transfers begin in Phase 2 (Direct Downloader) and Phase 5 (Download Manager).</string>
+    <string name="platform_overview_title">Target Platform Coverage</string>
 </resources>

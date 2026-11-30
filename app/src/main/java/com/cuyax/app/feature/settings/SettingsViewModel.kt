@@ -1,39 +1,75 @@
 package com.cuyax.app.feature.settings
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.cuyax.app.CuyaxApplication
 import com.cuyax.app.core.model.AppLanguage
 import com.cuyax.app.core.model.ThemeMode
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.cuyax.app.core.power.BatteryPowerStatus
+import com.cuyax.app.core.preferences.CuyaxPreferencesState
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-data class SettingsUiState(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val language: AppLanguage = AppLanguage.ENGLISH,
-    val downloadDirectory: String = "Download/CUYAX",
-    val filenameTemplate: String = "{title}_{quality}.{ext}",
-    val wifiOnly: Boolean = false,
-    val clipboardDetection: Boolean = true
-)
+typealias SettingsUiState = CuyaxPreferencesState
 
-class SettingsViewModel : ViewModel() {
-    private val _uiState = MutableStateFlow(SettingsUiState())
-    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as CuyaxApplication
+    private val repository = app.preferencesRepository
+
+    val uiState: StateFlow<SettingsUiState> = repository.preferencesFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CuyaxPreferencesState()
+    )
+
+    val powerStatus: StateFlow<BatteryPowerStatus> = app.batteryPowerMonitor.statusFlow
 
     fun setThemeMode(mode: ThemeMode) {
-        _uiState.update { it.copy(themeMode = mode) }
+        viewModelScope.launch { repository.setThemeMode(mode) }
+    }
+
+    fun cycleThemeMode() {
+        val entries = ThemeMode.entries
+        val next = entries[(entries.indexOf(uiState.value.themeMode) + 1) % entries.size]
+        setThemeMode(next)
     }
 
     fun setLanguage(language: AppLanguage) {
-        _uiState.update { it.copy(language = language) }
+        viewModelScope.launch { repository.setLanguage(language) }
+    }
+
+    fun setDownloadDirectory(directory: String) {
+        viewModelScope.launch { repository.setDownloadDirectory(directory) }
+    }
+
+    fun setFilenameTemplate(template: String) {
+        viewModelScope.launch { repository.setFilenameTemplate(template) }
     }
 
     fun setWifiOnly(enabled: Boolean) {
-        _uiState.update { it.copy(wifiOnly = enabled) }
+        viewModelScope.launch { repository.setWifiOnly(enabled) }
+    }
+
+    fun setBatterySaverEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setBatterySaverEnabled(enabled) }
     }
 
     fun setClipboardDetection(enabled: Boolean) {
-        _uiState.update { it.copy(clipboardDetection = enabled) }
+        viewModelScope.launch { repository.setClipboardDetection(enabled) }
+    }
+
+    fun setMaxConcurrentDownloads(limit: Int) {
+        viewModelScope.launch { repository.setMaxConcurrentDownloads(limit) }
+    }
+
+    fun refreshPowerStatus() {
+        app.batteryPowerMonitor.refresh()
+    }
+
+    fun resetPreferences() {
+        viewModelScope.launch { repository.resetPreferences() }
     }
 }

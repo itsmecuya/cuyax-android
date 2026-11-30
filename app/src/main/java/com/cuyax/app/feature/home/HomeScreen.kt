@@ -3,22 +3,28 @@ package com.cuyax.app.feature.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +38,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cuyax.app.R
+import com.cuyax.app.core.designsystem.JetBrainsMonoFontFamily
+import com.cuyax.app.core.designsystem.LocalCuyaxStatusColors
 import com.cuyax.app.core.model.AppLanguage
+import com.cuyax.app.core.model.PlatformSupportStatus
+import com.cuyax.app.scraper.contract.UrlValidationError
 
 @Composable
 fun HomeScreen(
@@ -46,6 +59,8 @@ fun HomeScreen(
 ) {
     val uiState by homeViewModel.uiState.collectAsState()
     val clipboardManager = LocalClipboardManager.current
+    val isId = language == AppLanguage.INDONESIAN
+    val statusColors = LocalCuyaxStatusColors.current
 
     LaunchedEffect(initialSharedUrl) {
         if (!initialSharedUrl.isNullOrBlank()) {
@@ -55,44 +70,73 @@ fun HomeScreen(
     }
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = stringResource(R.string.tagline),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.tagline),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = if (isId) "Penerima Media Universal" else "Universal Media Intake",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = if (isId) {
+                        "Validasi tautan, deteksi platform target, dan periksa kesiapan ekstraksi melalui arsitektur scraper modular CUYAX."
+                    } else {
+                        "Validate links, detect target platforms, and inspect extraction readiness across the CUYAX modular scraper architecture."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Text(
+                        text = if (isId) "URL media atau platform" else "Media or platform URL",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
                     OutlinedTextField(
                         value = uiState.urlInput,
                         onValueChange = homeViewModel::onUrlChanged,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.url_input_hint)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_url_input"),
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.url_input_hint),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         trailingIcon = {
                             if (uiState.urlInput.isNotEmpty()) {
-                                IconButton(onClick = homeViewModel::clearInput) {
+                                IconButton(
+                                    onClick = homeViewModel::clearInput,
+                                    modifier = Modifier.testTag("home_clear_button")
+                                ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Clear,
                                         contentDescription = stringResource(R.string.action_clear)
@@ -110,45 +154,158 @@ fun HomeScreen(
                         OutlinedButton(
                             onClick = {
                                 val text = clipboardManager.getText()?.text
-                                if (!text.isNullOrBlank()) {
-                                    homeViewModel.onUrlChanged(text)
+                                val unavailable = if (isId) {
+                                    "Papan klip kosong atau tidak tersedia."
+                                } else {
+                                    "Clipboard is empty or unavailable."
                                 }
+                                homeViewModel.applyClipboardText(text, unavailable)
                             },
-                            modifier = Modifier.weight(1f)
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("home_paste_button")
                         ) {
-                            Icon(Icons.Outlined.ContentPaste, contentDescription = null)
-                            Spacer(modifier = Modifier.padding(4.dp))
+                            Icon(
+                                imageVector = Icons.Outlined.ContentPaste,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.action_paste))
                         }
 
                         Button(
                             onClick = homeViewModel::analyzeUrl,
-                            modifier = Modifier.weight(1.4f)
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1.35f)
+                                .height(48.dp)
+                                .testTag("home_inspect_button")
                         ) {
-                            Icon(Icons.Outlined.Search, contentDescription = null)
-                            Spacer(modifier = Modifier.padding(4.dp))
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.action_analyze))
                         }
                     }
 
+                    uiState.clipboardNotice?.let { notice ->
+                        Text(
+                            text = notice,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
                     uiState.detectionOutcome?.let { outcome ->
                         if (!outcome.isValid) {
-                            Text(
-                                text = outcome.errorMessage ?: "Invalid URL",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        } else {
-                            val pendingNote = if (language == AppLanguage.INDONESIAN) {
-                                "Platform terdeteksi: ${outcome.detectedPlatformName}. Ekstraktor belum aktif (Fondasi Fase 0)."
-                            } else {
-                                "Detected platform: ${outcome.detectedPlatformName}. Extractor pending implementation (Phase 0 foundation)."
+                            val localizedError = when (outcome.errorKey) {
+                                UrlValidationError.EMPTY -> if (isId) {
+                                    "Masukkan URL terlebih dahulu sebelum memeriksa."
+                                } else {
+                                    "Enter a URL before inspecting."
+                                }
+                                UrlValidationError.UNSUPPORTED_SCHEME -> if (isId) {
+                                    "Hanya URL http:// dan https:// yang didukung."
+                                } else {
+                                    "Only http:// and https:// URLs are supported."
+                                }
+                                UrlValidationError.INVALID_FORMAT, null -> if (isId) {
+                                    "Masukkan URL lengkap beserta nama domain (mis. https://example.com/video.mp4)."
+                                } else {
+                                    "Enter a complete URL including domain name (e.g. https://example.com/video.mp4)."
+                                }
                             }
                             Text(
-                                text = pendingNote,
+                                text = localizedError,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.testTag("home_validation_error")
                             )
+                        } else {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.testTag("home_inspection_result")
+                            ) {
+                                Text(
+                                    text = if (isId) "Hasil Inspeksi URL" else "URL Inspection Result",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(
+                                        text = "${if (isId) "Platform" else "Platform"}: ${outcome.detectedPlatformName}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "Host: ${outcome.host}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                val contractNote = if (outcome.isDirectMedia) {
+                                    if (isId) {
+                                        "Status Scraper: Belum diimplementasikan — Pengunduh HTTP/HTTPS langsung dijadwalkan pada Fase 2."
+                                    } else {
+                                        "Scraper Status: Not yet implemented — Core direct HTTP/HTTPS downloader is scheduled for Phase 2."
+                                    }
+                                } else {
+                                    if (isId) {
+                                        "Status Scraper: Belum diimplementasikan — Implementasi PlatformScraper modular dijadwalkan pada ${outcome.plannedPhase ?: "Phase 4"}."
+                                    } else {
+                                        "Scraper Status: Not yet implemented — Modular PlatformScraper implementation is scheduled for ${outcome.plannedPhase ?: "Phase 4"}."
+                                    }
+                                }
+                                Text(
+                                    text = contractNote,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = homeViewModel::logInspectionAttempt,
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.testTag("home_log_attempt_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.BookmarkAdd,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(if (isId) "Catat ke Riwayat" else "Log Attempt to History")
+                                    }
+
+                                    if (uiState.attemptLogged) {
+                                        Text(
+                                            text = if (isId) {
+                                                "Tersimpan ke Riwayat Unduhan."
+                                            } else {
+                                                "Saved to Download History."
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -156,37 +313,121 @@ fun HomeScreen(
         }
 
         item {
-            Text(
-                text = stringResource(R.string.recent_downloads_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.recent_downloads_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
+                    text = stringResource(R.string.recent_downloads_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
+
+                if (uiState.recentCompleted.isEmpty()) {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = if (isId) {
+                                    "Belum ada unduhan selesai"
+                                } else {
+                                    "No completed downloads yet"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.recent_downloads_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        uiState.recentCompleted.forEach { item ->
+                            Card(
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                ),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CheckCircle,
+                                        contentDescription = null,
+                                        tint = statusColors.completed,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${item.platformName} · ${item.sizeLabel}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
         item {
-            Text(
-                text = stringResource(R.string.platform_overview_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.platform_overview_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = if (isId) {
+                        "16 platform peta jalan dipantau dengan status implementasi jujur. Tidak melewati DRM atau dinding login privat."
+                    } else {
+                        "16 roadmap platforms tracked with honest implementation status. No DRM or private login walls are bypassed."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         items(uiState.platforms, key = { it.id }) { platform ->
+            val statusLabel = when (platform.status) {
+                PlatformSupportStatus.SCRAPER_READY -> if (isId) "Siap" else "Ready"
+                PlatformSupportStatus.RESEARCH_REQUIRED -> if (isId) "Perlu Riset" else "Research Required"
+                PlatformSupportStatus.PLANNED -> if (isId) "Direncanakan" else "Planned"
+            }
+            val statusColor = if (platform.status == PlatformSupportStatus.RESEARCH_REQUIRED) {
+                statusColors.warning
+            } else {
+                MaterialTheme.colorScheme.primary
+            }
+
             Card(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
@@ -203,21 +444,47 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = platform.status.name.replace('_', ' '),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            text = platform.plannedPhase,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = platform.notes,
+                        text = if (isId) platform.notesId else platform.notesEn,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = statusLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = statusColor
+                        )
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = platform.hostPatterns.firstOrNull().orEmpty(),
+                            fontFamily = JetBrainsMonoFontFamily,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
 
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }

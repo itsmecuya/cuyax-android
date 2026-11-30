@@ -1,6 +1,8 @@
 package com.cuyax.app.scraper.contract
 
+import com.cuyax.app.core.model.CuyaxCatalog
 import java.net.URI
+import java.util.Locale
 
 enum class MediaKind {
     VIDEO,
@@ -76,55 +78,26 @@ interface PlatformScraper {
     fun health(): ScraperHealth
 }
 
+enum class UrlValidationError {
+    EMPTY,
+    INVALID_FORMAT,
+    UNSUPPORTED_SCHEME
+}
+
 data class UrlDetectionOutcome(
     val normalizedUrl: String?,
     val isValid: Boolean,
     val detectedPlatformId: String?,
     val detectedPlatformName: String?,
     val host: String?,
+    val isDirectMedia: Boolean = false,
+    val scraperImplemented: Boolean = false,
+    val plannedPhase: String? = null,
+    val errorKey: UrlValidationError? = null,
     val errorMessage: String? = null
 )
 
 object UrlDetector {
-    private val hostMappings: List<Pair<String, List<String>>> = listOf(
-        "tiktok" to listOf("tiktok.com", "vt.tiktok.com", "vm.tiktok.com"),
-        "instagram" to listOf("instagram.com", "instagr.am"),
-        "youtube" to listOf("youtube.com", "youtu.be", "music.youtube.com"),
-        "facebook" to listOf("facebook.com", "fb.watch", "m.facebook.com"),
-        "x" to listOf("x.com", "twitter.com"),
-        "spotify" to listOf("open.spotify.com"),
-        "apple_music" to listOf("music.apple.com"),
-        "pinterest" to listOf("pinterest.com", "pin.it"),
-        "threads" to listOf("threads.net"),
-        "reddit" to listOf("reddit.com", "redd.it", "old.reddit.com"),
-        "bilibili" to listOf("bilibili.com", "b23.tv"),
-        "pixiv" to listOf("pixiv.net"),
-        "douyin" to listOf("douyin.com"),
-        "rednote" to listOf("xiaohongshu.com", "xhslink.com"),
-        "bandcamp" to listOf("bandcamp.com"),
-        "terabox" to listOf("terabox.com", "1024terabox.com")
-    )
-
-    private val displayNames = mapOf(
-        "tiktok" to "TikTok",
-        "instagram" to "Instagram",
-        "youtube" to "YouTube",
-        "facebook" to "Facebook",
-        "x" to "X / Twitter",
-        "spotify" to "Spotify",
-        "apple_music" to "Apple Music",
-        "pinterest" to "Pinterest",
-        "threads" to "Threads",
-        "reddit" to "Reddit",
-        "bilibili" to "Bilibili",
-        "pixiv" to "Pixiv",
-        "douyin" to "Douyin",
-        "rednote" to "RedNote / Xiaohongshu",
-        "bandcamp" to "Bandcamp",
-        "terabox" to "TeraBox",
-        "direct" to "Direct HTTP/HTTPS Media"
-    )
-
     fun inspect(rawInput: String): UrlDetectionOutcome {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty()) {
@@ -134,36 +107,76 @@ object UrlDetector {
                 detectedPlatformId = null,
                 detectedPlatformName = null,
                 host = null,
-                errorMessage = "URL cannot be empty."
+                errorKey = UrlValidationError.EMPTY,
+                errorMessage = "Enter a URL before inspecting."
             )
         }
 
         val parsed = runCatching { URI(trimmed) }.getOrNull()
-        val scheme = parsed?.scheme?.lowercase()
-        val host = parsed?.host?.lowercase()?.removePrefix("www.")
-
-        if (parsed == null || (scheme != "http" && scheme != "https") || host.isNullOrBlank()) {
+        val rawScheme = parsed?.scheme?.lowercase(Locale.ROOT)
+        if (parsed == null || rawScheme.isNullOrBlank()) {
             return UrlDetectionOutcome(
                 normalizedUrl = null,
                 isValid = false,
                 detectedPlatformId = null,
                 detectedPlatformName = null,
                 host = null,
-                errorMessage = "Enter a valid http:// or https:// URL."
+                errorKey = UrlValidationError.INVALID_FORMAT,
+                errorMessage = "Enter a complete URL including domain name (e.g. https://example.com/video.mp4)."
             )
         }
 
-        val matched = hostMappings.firstOrNull { (_, domains) ->
-            domains.any { domain -> host == domain || host.endsWith(".$domain") }
+        if (rawScheme != "http" && rawScheme != "https") {
+            return UrlDetectionOutcome(
+                normalizedUrl = null,
+                isValid = false,
+                detectedPlatformId = null,
+                detectedPlatformName = null,
+                host = null,
+                errorKey = UrlValidationError.UNSUPPORTED_SCHEME,
+                errorMessage = "Only http:// and https:// URLs are supported."
+            )
         }
 
-        val platformId = matched?.first ?: "direct"
+        val host = parsed.host?.lowercase(Locale.ROOT)?.removePrefix("www.")
+        if (host.isNullOrBlank() || !host.contains('.')) {
+            return UrlDetectionOutcome(
+                normalizedUrl = null,
+                isValid = false,
+                detectedPlatformId = null,
+                detectedPlatformName = null,
+                host = null,
+                errorKey = UrlValidationError.INVALID_FORMAT,
+                errorMessage = "Enter a complete URL including domain name (e.g. https://example.com/video.mp4)."
+            )
+        }
+
+        val matched = CuyaxCatalog.targetPlatforms.firstOrNull { platform ->
+            platform.hostPatterns.any { domain -> host == domain || host.endsWith(".$domain") }
+        }
+
+        if (matched != null) {
+            return UrlDetectionOutcome(
+                normalizedUrl = parsed.toString(),
+                isValid = true,
+                detectedPlatformId = matched.id,
+                detectedPlatformName = matched.name,
+                host = host,
+                isDirectMedia = false,
+                scraperImplemented = false,
+                plannedPhase = matched.plannedPhase
+            )
+        }
+
         return UrlDetectionOutcome(
-            normalizedUrl = trimmed,
+            normalizedUrl = parsed.toString(),
             isValid = true,
-            detectedPlatformId = platformId,
-            detectedPlatformName = displayNames[platformId] ?: platformId,
-            host = host
+            detectedPlatformId = "direct",
+            detectedPlatformName = "Direct HTTP/HTTPS URL",
+            host = host,
+            isDirectMedia = true,
+            scraperImplemented = false,
+            plannedPhase = "Phase 2"
         )
     }
 }
@@ -183,7 +196,7 @@ class ScraperRegistry(
             ?: return ExtractionResult.Failure(
                 ExtractionError.NotYetImplemented(
                     platformId = detection.detectedPlatformId ?: "unknown",
-                    plannedPhase = if (detection.detectedPlatformId == "direct") "Phase 2" else "Phase 3/4"
+                    plannedPhase = detection.plannedPhase ?: if (detection.isDirectMedia) "Phase 2" else "Phase 4"
                 )
             )
 

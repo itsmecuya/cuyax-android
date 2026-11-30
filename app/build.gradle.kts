@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.cuyax.app"
+        applicationId = "com.aistudio.cuyax.kzmprt"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
