@@ -50,3 +50,12 @@
 - Updated `.gitignore` for native Android/Gradle ignores and reconciled `AI-HANDOFF/` (`HANDOFF.md`, `PROJECT_STATE.json`, `TASK_QUEUE.md`, `EVIDENCE.json`, `CHANGE_HISTORY.md`, `CURRENT_CHECKPOINT.json`, `CHECKPOINT_HISTORY.md`).
 - Note: Container runs Node/Bun only (no JDK/Gradle/Android SDK and no `.git`), so Gradle builds/tests/lint remain `NOT_RUN` and these edits remain local to this workspace until synced to GitHub `main`.
 
+
+
+## 2026-12-01 — RECOVERY-004 (RECOVERY-003 Synchronization & CI Result)
+- Confirmed Google AI Studio pushed the 15-path change set to private GitHub `main` at commit `29c0c3029da0b58a45074b48ba65a784fbedb809`.
+- Independently fetched all eight modified project/config/handoff files from GitHub. Seven deleted paths were Gradle cache artifacts under `.gradle/`.
+- Verified Android 13+ notification permission guards in `DownloadNotifications.kt`, removal of the Node/web job from `android-ci.yml`, and Android build-output exclusions in `.gitignore`.
+- Push-triggered GitHub Actions run `46539089912` failed. Job log retrieval was unavailable through the connected GitHub interface, so the failure cause is not asserted.
+- Project uses AGP `8.7.3`; official Android docs list Gradle `8.9` as the minimum required version for AGP 8.7. Workflow currently provisions Gradle `9.3.1`; compatibility needs validation.
+- No Android Gradle tests/lint/build, release build, or physical device test has been verified on this commit.
