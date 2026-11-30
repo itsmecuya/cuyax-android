@@ -11,3 +11,13 @@
 - Build, tests, lint, APK creation, signing identity, and physical-device testing remain NOT VERIFIED / NOT RUN.
 - No application source code, release key, app data, or public release was modified.
 - Next: reconcile stale handoff documentation, then arrange a real Android Gradle build and test run. Do not mark historical APK/test reports as proof for current HEAD.
+
+
+## RECOVERY-003 — 2026-12-01
+
+- Status: `LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN`.
+- AI Studio reported local source/config/handoff edits, but its workspace had no `.git`; no commit or push occurred.
+- GitHub main was independently checked: notification file and CI workflow are still at their pre-RECOVERY-003 contents; CI still contains the web companion job; handoff still contains stale package ID claims; current checkpoint still described RECOVERY-002.
+- Unit tests, Gradle configuration, lint, APK builds, GitHub Actions, and physical device tests remain NOT RUN.
+- Next: preserve/export the unsynced workspace before it is lost, then selectively synchronize and verify the listed files on main.
+- Detailed executor report: `AI-HANDOFF/RECOVERY-003_UNSYNCED_REPORT.md`.
