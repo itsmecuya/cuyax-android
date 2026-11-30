@@ -24,3 +24,7 @@
 - [ ] **TASK-009 (Phase 9):** Implement GitHub-hosted cached remote config fetcher with schema validation.
 - [ ] **TASK-010 (Phase 10):** Security, R8 compatibility, API 26–35 device testing, and release audit.
 
+
+
+- [x] **RECOVERY-005 (Toolchain Compatibility Alignment):** Updated AGP 8.7.2, Kotlin 2.1.20, KSP 2.1.20-1.0.32, and CI Gradle 8.12.1 based on published compatibility ranges. This is configuration alignment only; no successful Android build is claimed.
+- [ ] **RECOVERY-006 (CI Runner & Build Diagnosis):** Obtain job steps/logs for latest toolchain commit. Confirm Actions runner execution. Then run Gradle configuration, unit tests, lint, and debug APK assembly; fix only evidence-backed failures.
