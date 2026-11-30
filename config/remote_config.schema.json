@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CUYAX Remote Configuration",
+  "type": "object",
+  "required": ["schemaVersion", "minSupportedVersionCode", "latestVersionName", "maintenance", "platforms"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "minSupportedVersionCode": { "type": "integer", "minimum": 1 },
+    "latestVersionName": { "type": "string" },
+    "maintenance": {
+      "type": "object",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "messageEn": { "type": "string" },
+        "messageId": { "type": "string" }
+      }
+    },
+    "announcement": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleId": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "bodyId": { "type": "string" }
+      }
+    },
+    "featureFlags": {
+      "type": "object",
+      "additionalProperties": { "type": "boolean" }
+    },
+    "platforms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["enabled", "status"],
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["planned", "active", "degraded", "disabled"] },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

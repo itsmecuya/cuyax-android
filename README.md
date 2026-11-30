@@ -1,11 +1,26 @@
-<div align="center">
+# CUYAX
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**DOWNLOAD ANYTHING.**
 
-  <h1>Built with AI Studio</h2>
+Independent, local-first Android Multi-Platform Downloader and Media Utility (`com.cuyax.app`).
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Project Identity & Independence
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- **Application Name:** CUYAX
+- **Package ID:** `com.cuyax.app`
+- **Target SDK / Min SDK:** Compile & Target 35 / Min 26
+- **Source Independence:** Written independently from scratch using Clean Architecture and modular Kotlin/Jetpack Compose patterns. No code, assets, or scrapers are copied from GPL-3.0 reference repositories.
+- **Zero-Cost Policy:** Built strictly with free open-source libraries, local builds, GitHub Free (`cuyax-android` private repository), and zero paid APIs or cloud billing.
 
-</div>
+## Repository Layout
+
+- `app/` — Native Android Kotlin + Jetpack Compose + Material 3 application (`com.cuyax.app`)
+- `src/` — Interactive web preview & shared TypeScript URL detection/verification suite for AI Studio
+- `docs/` — Architecture, roadmap, independence policy, and platform research template
+- `config/` — Remote configuration JSON schema and example (GitHub-hosted, cache-first, non-blocking)
+- `AI-HANDOFF/` — Development governance, state tracking, task queue, and evidence logs
+- `.github/workflows/` — Free GitHub Actions CI for Android unit tests and web checks
+
+## Current Milestone
+
+- **Phase 0 / TASK-001:** Project foundation, CUYAX visual identity, 5-screen Material 3 navigation (Home, Downloads, Tools, Gallery, Settings), Light/Dark themes with pink accents, EN/ID localization, `PlatformScraper` contract, documentation, and `AI-HANDOFF` governance.

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CUYAX</string>
+    <string name="tagline">UNDUH APA SAJA.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_downloads">Unduhan</string>
+    <string name="nav_tools">Alat</string>
+    <string name="nav_gallery">Galeri</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="url_input_hint">Tempel URL media atau platform</string>
+    <string name="action_paste">Tempel</string>
+    <string name="action_analyze">Analisis URL</string>
+    <string name="action_clear">Hapus</string>
+    <string name="recent_downloads_title">Baru Diunduh</string>
+    <string name="recent_downloads_empty">Belum ada unduhan. Unduhan URL langsung hadir di Fase 2.</string>
+    <string name="platform_overview_title">Peta Jalan Platform Target</string>
+</resources>

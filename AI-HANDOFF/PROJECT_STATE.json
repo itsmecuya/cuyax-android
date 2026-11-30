@@ -1,0 +1,19 @@
+{
+  "projectName": "CUYAX",
+  "packageId": "com.cuyax.app",
+  "tagline": "DOWNLOAD ANYTHING.",
+  "currentPhase": "PHASE_0",
+  "lastCompletedTask": "TASK-001",
+  "versionName": "0.1.0-alpha",
+  "versionCode": 1,
+  "zeroCostCompliant": true,
+  "githubRepository": {
+    "name": "cuyax-android",
+    "visibility": "PRIVATE",
+    "connected": false,
+    "notes": "Pending user GitHub integration workflow after initial generation."
+  },
+  "implementedScreens": ["Home", "Downloads", "Tools", "Gallery", "Settings"],
+  "implementedScrapers": [],
+  "implementedTools": []
+}

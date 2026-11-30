@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CUYAX</string>
+    <string name="tagline">DOWNLOAD ANYTHING.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_settings">Settings</string>
+    <string name="url_input_hint">Paste media or platform URL</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_analyze">Analyze URL</string>
+    <string name="action_clear">Clear</string>
+    <string name="recent_downloads_title">Recently Downloaded</string>
+    <string name="recent_downloads_empty">No downloads yet. Direct URL downloads arrive in Phase 2.</string>
+    <string name="platform_overview_title">Target Platform Roadmap</string>
+</resources>
