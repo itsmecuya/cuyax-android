@@ -33,8 +33,16 @@
     "connected": true,
     "notes": "Main restored to native Android source; RECOVERY-003 edits remain local in AI Studio workspace without .git until synced by owner."
   },
-  "implementedScreens": ["Home", "Downloads", "Tools", "Gallery", "Settings"],
-  "implementedScrapers": ["tiktok (EXPERIMENTAL - live metadata extraction pending device re-verification)"],
+  "implementedScreens": [
+    "Home",
+    "Downloads",
+    "Tools",
+    "Gallery",
+    "Settings"
+  ],
+  "implementedScrapers": [
+    "tiktok (EXPERIMENTAL - live metadata extraction pending device re-verification)"
+  ],
   "implementedTools": [],
   "implementedCoreCapabilities": [
     "DataStore Preferences",
@@ -56,6 +64,20 @@
     "AI-HANDOFF/CHANGE_HISTORY.md",
     "AI-HANDOFF/CHECKPOINTS/CURRENT_CHECKPOINT.json",
     "AI-HANDOFF/CHECKPOINT_HISTORY.md"
-  ]
+  ],
+  "currentRecovery": {
+    "taskId": "RECOVERY-004",
+    "status": "RECOVERY_003_SYNCED_CI_FAILED_ROOT_CAUSE_NOT_YET_CONFIRMED",
+    "branch": "main",
+    "codeSyncCommit": "29c0c3029da0b58a45074b48ba65a784fbedb809",
+    "latestCheckpointCommit": "4044b688f6cdcb5d3c03beaa3c2efc3c27f8f3f8",
+    "githubActionsRun": {
+      "id": 46539089912,
+      "url": "https://github.com/itsme-cuya/cuyax-android/actions/runs/46539089912",
+      "conclusion": "failure",
+      "rootCause": "NOT_CONFIRMED"
+    },
+    "androidBuildVerification": "NOT_RUN",
+    "nextTask": "RECOVERY-005: inspect CI failure details and validate AGP/Kotlin/Gradle/KSP compatibility before changes."
+  }
 }
-
