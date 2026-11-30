@@ -4,7 +4,7 @@ Updated: 2026-12-01
 Repository: https://github.com/itsme-cuya/cuyax-android
 Recovery branch: `android-recovery`
 Android baseline: `ee2a20a2bcb295d09ed3efca3e77224d0291d9f3`
-Latest recovery commit at checkpoint creation: `71a219f42d272798afa650d181131fe4f196dae5`
+Source-fix commit: `71a219f42d272798afa650d181131fe4f196dae5`
 
 ## Verified GitHub facts
 
