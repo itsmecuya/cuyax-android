@@ -9,12 +9,16 @@ import com.cuyax.app.core.database.CuyaxDatabase
 import com.cuyax.app.core.database.DownloadHistoryEntity
 import com.cuyax.app.core.database.DownloadHistoryJsonCodec
 import com.cuyax.app.core.database.HistoryAttemptStatus
+import com.cuyax.app.core.download.DirectDownloadScheduler
+import com.cuyax.app.core.download.DirectUrlMetadataParser
 import com.cuyax.app.core.model.AppLanguage
 import com.cuyax.app.core.model.DownloadTab
 import com.cuyax.app.core.model.HistoryFilter
+import com.cuyax.app.core.model.MediaFormatSupport
 import com.cuyax.app.core.power.BatteryPowerStatus
 import com.cuyax.app.core.power.DownloadPowerPolicy
 import com.cuyax.app.core.power.DownloadQueueOrdering
+import com.cuyax.app.scraper.contract.UrlDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -76,6 +80,8 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     private val dao = app.database.downloadHistoryDao()
     private val preferencesRepository = app.preferencesRepository
     private val batteryPowerMonitor = app.batteryPowerMonitor
+    private val scheduler = app.downloadScheduler
+    private val storagePublisher = app.storagePublisher
     private val selectedTabFlow = MutableStateFlow(DownloadTab.QUEUE)
     private val historyFilterFlow = MutableStateFlow(HistoryFilter.ALL)
     private val searchQueryFlow = MutableStateFlow("")
@@ -122,10 +128,12 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
             HistoryFilter.ALL -> searched
             HistoryFilter.COMPLETED -> searched.filter { it.status == HistoryAttemptStatus.COMPLETED.name }
             HistoryFilter.FAILED -> searched.filter { it.status == HistoryAttemptStatus.FAILED.name }
+            HistoryFilter.CANCELLED -> searched.filter { it.status == HistoryAttemptStatus.CANCELLED.name }
             HistoryFilter.IN_PROGRESS -> searched.filter {
                 it.status == HistoryAttemptStatus.QUEUED.name ||
                     it.status == HistoryAttemptStatus.RETRYING.name ||
-                    it.status == HistoryAttemptStatus.ACTIVE.name
+                    it.status == HistoryAttemptStatus.ACTIVE.name ||
+                    it.status == HistoryAttemptStatus.DOWNLOADING.name
             }
         }
 
@@ -134,19 +142,25 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                 it.status == HistoryAttemptStatus.QUEUED.name ||
                     it.status == HistoryAttemptStatus.RETRYING.name
             },
-            DownloadTab.ACTIVE to history.count { it.status == HistoryAttemptStatus.ACTIVE.name },
+            DownloadTab.ACTIVE to history.count {
+                it.status == HistoryAttemptStatus.ACTIVE.name ||
+                    it.status == HistoryAttemptStatus.DOWNLOADING.name
+            },
             DownloadTab.COMPLETED to history.count { it.status == HistoryAttemptStatus.COMPLETED.name },
-            DownloadTab.FAILED to history.count { it.status == HistoryAttemptStatus.FAILED.name }
+            DownloadTab.FAILED to history.count { it.status == HistoryAttemptStatus.FAILED.name },
+            DownloadTab.CANCELLED to history.count { it.status == HistoryAttemptStatus.CANCELLED.name }
         )
 
         val filterCounts = mapOf(
             HistoryFilter.ALL to searched.size,
             HistoryFilter.COMPLETED to searched.count { it.status == HistoryAttemptStatus.COMPLETED.name },
             HistoryFilter.FAILED to searched.count { it.status == HistoryAttemptStatus.FAILED.name },
+            HistoryFilter.CANCELLED to searched.count { it.status == HistoryAttemptStatus.CANCELLED.name },
             HistoryFilter.IN_PROGRESS to searched.count {
                 it.status == HistoryAttemptStatus.QUEUED.name ||
                     it.status == HistoryAttemptStatus.RETRYING.name ||
-                    it.status == HistoryAttemptStatus.ACTIVE.name
+                    it.status == HistoryAttemptStatus.ACTIVE.name ||
+                    it.status == HistoryAttemptStatus.DOWNLOADING.name
             }
         )
 
@@ -275,15 +289,15 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         val snapshot = uiState.value
         val target = snapshot.history.firstOrNull { it.id == id } ?: return
         val nextPriority = !target.isHighPriority
+        val updated = applyPriorityUpdate(
+            item = target,
+            isHighPriority = nextPriority,
+            batterySaverEnabled = snapshot.batterySaverEnabled,
+            powerStatus = snapshot.powerStatus
+        )
         viewModelScope.launch {
-            dao.upsert(
-                applyPriorityUpdate(
-                    item = target,
-                    isHighPriority = nextPriority,
-                    batterySaverEnabled = snapshot.batterySaverEnabled,
-                    powerStatus = snapshot.powerStatus
-                )
-            )
+            dao.upsert(updated)
+            dispatchIfEligibleDirectDownload(updated, snapshot)
         }
     }
 
@@ -304,6 +318,7 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             if (updates.isNotEmpty()) {
                 dao.upsertAll(updates)
+                updates.forEach { dispatchIfEligibleDirectDownload(it, snapshot) }
             }
             selectedIdsFlow.value = emptySet()
             isSelectionModeFlow.value = false
@@ -328,6 +343,7 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             if (updates.isNotEmpty()) {
                 dao.upsertAll(updates)
+                updates.forEach { dispatchIfEligibleDirectDownload(it, snapshot) }
             }
             selectedIdsFlow.value = emptySet()
             isSelectionModeFlow.value = false
@@ -337,7 +353,12 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     fun removeSelected() {
         val ids = uiState.value.selectedIds.toList()
         if (ids.isEmpty()) return
+        val toRemove = uiState.value.history.filter { it.id in ids }
         viewModelScope.launch {
+            toRemove.forEach { item ->
+                scheduler.cancel(item.id)
+                storagePublisher.deletePartFile(item.partFileName)
+            }
             dao.deleteByIds(ids)
             selectedIdsFlow.value = emptySet()
             isSelectionModeFlow.value = false
@@ -356,7 +377,77 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         )
         viewModelScope.launch {
             dao.upsert(updated)
+            dispatchIfEligibleDirectDownload(updated, snapshot)
         }
+    }
+
+    fun cancelDownload(id: String) {
+        val item = uiState.value.history.firstOrNull { it.id == id } ?: return
+        scheduler.cancel(id)
+        viewModelScope.launch {
+            val partBytes = item.bytesDownloaded
+            val keepPart = item.supportsRange && partBytes > 0L
+            if (!keepPart) {
+                storagePublisher.deletePartFile(item.partFileName)
+            }
+            dao.upsert(
+                item.copy(
+                    status = HistoryAttemptStatus.CANCELLED.name,
+                    attemptedAtEpochMs = System.currentTimeMillis(),
+                    workRequestId = null,
+                    partFileName = if (keepPart) item.partFileName else null,
+                    noteEn = if (keepPart) {
+                        "Cancelled at ${MediaFormatSupport.formatFileSize(partBytes)} (resumable)"
+                    } else {
+                        "Download cancelled by user"
+                    },
+                    noteId = if (keepPart) {
+                        "Dibatalkan pada ${MediaFormatSupport.formatFileSize(partBytes)} (dapat dilanjutkan)"
+                    } else {
+                        "Unduhan dibatalkan oleh pengguna"
+                    }
+                )
+            )
+        }
+    }
+
+    fun openDownloadedFile(item: DownloadHistoryEntity, language: AppLanguage) {
+        val opened = storagePublisher.openDownloadedFile(item.localUriString, item.mimeType)
+        if (!opened) {
+            val isId = language == AppLanguage.INDONESIAN
+            transferNoticeFlow.value = TransferNotice(
+                message = if (isId) {
+                    "Tidak dapat membuka berkas atau tidak ada aplikasi penampil yang cocok."
+                } else {
+                    "Unable to open file or no compatible viewer app found on device."
+                },
+                isError = true
+            )
+        }
+    }
+
+    private suspend fun dispatchIfEligibleDirectDownload(
+        item: DownloadHistoryEntity,
+        snapshot: DownloadsUiState
+    ) {
+        if (!DownloadQueueOrdering.isQueueStatus(item.status)) return
+        val detection = UrlDetector.inspect(item.sourceUrl)
+        if (!detection.isValid || !detection.isDirectMedia) return
+
+        val restricted = DownloadPowerPolicy.shouldRestrictDownload(
+            batterySaverEnabled = snapshot.batterySaverEnabled,
+            powerStatus = snapshot.powerStatus,
+            isHighPriority = item.isHighPriority
+        )
+        if (restricted) return
+
+        val constraints = if (item.isHighPriority) {
+            snapshot.highPriorityWorkConstraints
+        } else {
+            snapshot.workConstraints
+        }
+        val workId = scheduler.enqueue(item.id, constraints)
+        dao.updateWorkRequestId(item.id, workId)
     }
 
     private fun applyPriorityUpdate(
@@ -392,12 +483,16 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                 noteEn = "Queued with high priority",
                 noteId = "Diantrekan dengan prioritas tinggi"
             )
-            restricted -> item.copy(
-                isHighPriority = false,
-                status = HistoryAttemptStatus.QUEUED.name,
-                noteEn = "Paused by Battery Saver — waiting for charger or Battery Saver off",
-                noteId = "Dijeda oleh Hemat Baterai — menunggu pengisi daya atau Hemat Baterai mati"
-            )
+            restricted -> {
+                scheduler.cancel(item.id)
+                item.copy(
+                    isHighPriority = false,
+                    status = HistoryAttemptStatus.QUEUED.name,
+                    workRequestId = null,
+                    noteEn = "Paused by Battery Saver — waiting for charger or Battery Saver off",
+                    noteId = "Dijeda oleh Hemat Baterai — menunggu pengisi daya atau Hemat Baterai mati"
+                )
+            }
             else -> item.copy(
                 isHighPriority = false,
                 noteEn = "Queued for transfer (standard priority)",
@@ -412,6 +507,16 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         batterySaverEnabled: Boolean,
         powerStatus: BatteryPowerStatus
     ): DownloadHistoryEntity {
+        val isDirect = UrlDetector.inspect(item.sourceUrl).isDirectMedia
+        if (!isDirect) {
+            return item.copy(
+                status = HistoryAttemptStatus.FAILED.name,
+                attemptedAtEpochMs = nowEpochMs,
+                noteEn = "Platform scraper pending Phase 4",
+                noteId = "Ekstraktor platform menunggu Fase 4"
+            )
+        }
+
         val restricted = DownloadPowerPolicy.shouldRestrictDownload(
             batterySaverEnabled = batterySaverEnabled,
             powerStatus = powerStatus,
@@ -421,24 +526,48 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
             batterySaverEnabled = batterySaverEnabled,
             powerStatus = powerStatus
         )
+        val wasCompleted = item.status == HistoryAttemptStatus.COMPLETED.name
+        val partName = if (wasCompleted || item.partFileName.isNullOrBlank()) {
+            DirectUrlMetadataParser.sanitizeUniquePartFileName(item.id, item.title)
+        } else {
+            item.partFileName
+        }
+
         return when {
             restricted -> item.copy(
                 status = HistoryAttemptStatus.QUEUED.name,
                 attemptedAtEpochMs = nowEpochMs,
+                partFileName = partName,
+                bytesDownloaded = if (wasCompleted) 0L else item.bytesDownloaded,
+                localUriString = if (wasCompleted) null else item.localUriString,
                 noteEn = "Paused by Battery Saver — waiting for charger or Battery Saver off",
                 noteId = "Dijeda oleh Hemat Baterai — menunggu pengisi daya atau Hemat Baterai mati"
             )
             item.isHighPriority && systemBatterySaverActive -> item.copy(
                 status = HistoryAttemptStatus.RETRYING.name,
                 attemptedAtEpochMs = nowEpochMs,
+                partFileName = partName,
+                bytesDownloaded = if (wasCompleted) 0L else item.bytesDownloaded,
+                localUriString = if (wasCompleted) null else item.localUriString,
                 noteEn = "High priority — bypassing Battery Saver constraints",
                 noteId = "Prioritas tinggi — melewati batas Hemat Baterai"
             )
             else -> item.copy(
                 status = HistoryAttemptStatus.RETRYING.name,
                 attemptedAtEpochMs = nowEpochMs,
-                noteEn = "Retrying in queue (transfer execution starts in Phase 5)",
-                noteId = "Mencoba ulang di antrean (transfer dimulai di Fase 5)"
+                partFileName = partName,
+                bytesDownloaded = if (wasCompleted) 0L else item.bytesDownloaded,
+                localUriString = if (wasCompleted) null else item.localUriString,
+                noteEn = if (item.supportsRange && item.bytesDownloaded > 0L && !wasCompleted) {
+                    "Resuming from ${MediaFormatSupport.formatFileSize(item.bytesDownloaded)}..."
+                } else {
+                    "Queued for direct HTTP/HTTPS transfer..."
+                },
+                noteId = if (item.supportsRange && item.bytesDownloaded > 0L && !wasCompleted) {
+                    "Melanjutkan dari ${MediaFormatSupport.formatFileSize(item.bytesDownloaded)}..."
+                } else {
+                    "Diantrekan untuk transfer HTTP/HTTPS langsung..."
+                }
             )
         }
     }
@@ -446,6 +575,8 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     fun removeAttempt(id: String) {
         val existing = uiState.value.history.firstOrNull { it.id == id }
         viewModelScope.launch {
+            scheduler.cancel(id)
+            storagePublisher.deletePartFile(existing?.partFileName)
             dao.deleteById(id)
             selectedIdsFlow.value = selectedIdsFlow.value - id
             if (existing != null) {

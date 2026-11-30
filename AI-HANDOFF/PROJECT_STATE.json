@@ -2,18 +2,24 @@
   "projectName": "CUYAX",
   "packageId": "com.cuyax.app",
   "tagline": "DOWNLOAD ANYTHING.",
-  "currentPhase": "PHASE_0",
-  "lastCompletedTask": "TASK-001",
+  "currentPhase": "PHASE_2",
+  "lastCompletedTask": "TASK-002",
   "versionName": "0.1.0-alpha",
   "versionCode": 1,
   "zeroCostCompliant": true,
   "githubRepository": {
     "name": "cuyax-android",
     "visibility": "PRIVATE",
-    "connected": false,
-    "notes": "Pending user GitHub integration workflow after initial generation."
+    "connected": true,
+    "notes": "Imported and continued via AI Studio Build; no push/publish performed without user approval."
   },
   "implementedScreens": ["Home", "Downloads", "Tools", "Gallery", "Settings"],
   "implementedScrapers": [],
-  "implementedTools": []
+  "implementedTools": [],
+  "implementedCoreCapabilities": [
+    "DataStore Preferences",
+    "Adaptive NavigationBar / NavigationRail",
+    "Battery Saver Power Monitoring & Queue Ordering",
+    "Direct HTTP/HTTPS Downloader (OkHttp Streaming, HEAD/Range Probe, 206 Resume, WorkManager Foreground Notifications, MediaStore Downloads)"
+  ]
 }

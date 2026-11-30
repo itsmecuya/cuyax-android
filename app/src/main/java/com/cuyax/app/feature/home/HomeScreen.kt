@@ -1,5 +1,10 @@
 package com.cuyax.app.feature.home
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,11 +43,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cuyax.app.R
 import com.cuyax.app.core.designsystem.JetBrainsMonoFontFamily
@@ -55,12 +62,33 @@ import com.cuyax.app.scraper.contract.UrlValidationError
 fun HomeScreen(
     language: AppLanguage,
     initialSharedUrl: String? = null,
+    onOpenDownloads: () -> Unit = {},
     homeViewModel: HomeViewModel = viewModel()
 ) {
     val uiState by homeViewModel.uiState.collectAsState()
     val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
     val isId = language == AppLanguage.INDONESIAN
     val statusColors = LocalCuyaxStatusColors.current
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        homeViewModel.startDirectDownload(forceRedownload = false)
+    }
+
+    val startDownloadWithPermissionCheck: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            homeViewModel.startDirectDownload(forceRedownload = false)
+        }
+    }
 
     LaunchedEffect(initialSharedUrl) {
         if (!initialSharedUrl.isNullOrBlank()) {
@@ -256,53 +284,70 @@ fun HomeScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                val contractNote = if (outcome.isDirectMedia) {
-                                    if (isId) {
-                                        "Status Scraper: Belum diimplementasikan — Pengunduh HTTP/HTTPS langsung dijadwalkan pada Fase 2."
-                                    } else {
-                                        "Scraper Status: Not yet implemented — Core direct HTTP/HTTPS downloader is scheduled for Phase 2."
-                                    }
+                                if (outcome.isDirectMedia) {
+                                    HomeDirectDownloadPanel(
+                                        probeState = uiState.probeState,
+                                        highPrioritySelected = uiState.highPriorityForNewDownload,
+                                        launchState = uiState.launchState,
+                                        isIndonesian = isId,
+                                        onToggleHighPriority = homeViewModel::toggleNewDownloadHighPriority,
+                                        onRetryProbe = homeViewModel::retryProbe,
+                                        onDownloadNow = startDownloadWithPermissionCheck,
+                                        onOpenDownloads = {
+                                            homeViewModel.dismissLaunchState()
+                                            onOpenDownloads()
+                                        },
+                                        onOpenExistingFile = { existing ->
+                                            homeViewModel.dismissLaunchState()
+                                            if (!homeViewModel.openExistingFile(existing)) {
+                                                onOpenDownloads()
+                                            }
+                                        },
+                                        onConfirmRedownload = {
+                                            homeViewModel.startDirectDownload(forceRedownload = true)
+                                        },
+                                        onDismissLaunchState = homeViewModel::dismissLaunchState
+                                    )
                                 } else {
-                                    if (isId) {
-                                        "Status Scraper: Belum diimplementasikan — Implementasi PlatformScraper modular dijadwalkan pada ${outcome.plannedPhase ?: "Phase 4"}."
-                                    } else {
-                                        "Scraper Status: Not yet implemented — Modular PlatformScraper implementation is scheduled for ${outcome.plannedPhase ?: "Phase 4"}."
-                                    }
-                                }
-                                Text(
-                                    text = contractNote,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                    Text(
+                                        text = if (isId) {
+                                            "Status Scraper: Belum diimplementasikan — Implementasi PlatformScraper modular dijadwalkan pada ${outcome.plannedPhase ?: "Phase 4"}."
+                                        } else {
+                                            "Scraper Status: Not yet implemented — Modular PlatformScraper implementation is scheduled for ${outcome.plannedPhase ?: "Phase 4"}."
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
 
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    OutlinedButton(
-                                        onClick = homeViewModel::logInspectionAttempt,
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.testTag("home_log_attempt_button")
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.BookmarkAdd,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(if (isId) "Catat ke Riwayat" else "Log Attempt to History")
-                                    }
+                                        OutlinedButton(
+                                            onClick = homeViewModel::logInspectionAttempt,
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier.testTag("home_log_attempt_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.BookmarkAdd,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(if (isId) "Catat ke Riwayat" else "Log Attempt to History")
+                                        }
 
-                                    if (uiState.attemptLogged) {
-                                        Text(
-                                            text = if (isId) {
-                                                "Tersimpan ke Riwayat Unduhan."
-                                            } else {
-                                                "Saved to Download History."
-                                            },
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
+                                        if (uiState.attemptLogged) {
+                                            Text(
+                                                text = if (isId) {
+                                                    "Tersimpan ke Riwayat Unduhan."
+                                                } else {
+                                                    "Saved to Download History."
+                                                },
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
                                 }
                             }

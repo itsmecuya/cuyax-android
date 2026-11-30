@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
@@ -41,6 +43,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
@@ -63,6 +66,7 @@ import com.cuyax.app.core.database.HistoryAttemptStatus
 import com.cuyax.app.core.designsystem.JetBrainsMonoFontFamily
 import com.cuyax.app.core.designsystem.LocalCuyaxStatusColors
 import com.cuyax.app.core.model.HistoryMediaType
+import com.cuyax.app.core.model.MediaFormatSupport
 import com.cuyax.app.core.model.MediaTypeDetector
 import com.cuyax.app.core.power.DownloadQueueOrdering
 import java.text.DateFormat
@@ -77,6 +81,8 @@ fun SwipeableDownloadHistoryRow(
     onToggleSelect: (() -> Unit)?,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
+    onCancel: (() -> Unit)? = null,
+    onOpenFile: (() -> Unit)? = null,
     isBatterySaverRestricted: Boolean = false,
     showQueueControls: Boolean = false,
     queuePosition: Int? = null,
@@ -147,6 +153,8 @@ fun SwipeableDownloadHistoryRow(
             onToggleSelect = onToggleSelect,
             onRetry = onRetry,
             onRemove = onRemove,
+            onCancel = onCancel,
+            onOpenFile = onOpenFile,
             isBatterySaverRestricted = isBatterySaverRestricted,
             showQueueControls = showQueueControls,
             queuePosition = queuePosition,
@@ -174,6 +182,8 @@ private fun DownloadHistoryRow(
     onToggleSelect: (() -> Unit)? = null,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
+    onCancel: (() -> Unit)? = null,
+    onOpenFile: (() -> Unit)? = null,
     isBatterySaverRestricted: Boolean = false,
     showQueueControls: Boolean = false,
     queuePosition: Int? = null,
@@ -194,6 +204,12 @@ private fun DownloadHistoryRow(
             tint = statusColors.completed,
             container = statusColors.completedContainer
         )
+        HistoryAttemptStatus.DOWNLOADING -> StatusPresentation(
+            icon = Icons.Outlined.Downloading,
+            label = if (isIndonesian) "Mengunduh" else "Downloading",
+            tint = statusColors.retrying,
+            container = statusColors.retryingContainer
+        )
         HistoryAttemptStatus.RETRYING -> StatusPresentation(
             icon = Icons.Outlined.Refresh,
             label = if (isIndonesian) "Mencoba Lagi" else "Retrying",
@@ -209,6 +225,12 @@ private fun DownloadHistoryRow(
         HistoryAttemptStatus.QUEUED -> StatusPresentation(
             icon = Icons.Outlined.Schedule,
             label = if (isIndonesian) "Diantrekan" else "Queued",
+            tint = statusColors.queued,
+            container = statusColors.queuedContainer
+        )
+        HistoryAttemptStatus.CANCELLED -> StatusPresentation(
+            icon = Icons.Outlined.Cancel,
+            label = if (isIndonesian) "Dibatalkan" else "Cancelled",
             tint = statusColors.queued,
             container = statusColors.queuedContainer
         )
@@ -265,9 +287,13 @@ private fun DownloadHistoryRow(
     }
 
     val isQueuedItem = DownloadQueueOrdering.isQueueStatus(item.status)
+    val isDownloading = status == HistoryAttemptStatus.DOWNLOADING || status == HistoryAttemptStatus.ACTIVE
+    val showCancelButton = (isQueuedItem || isDownloading) && onCancel != null
+    val showOpenButton = status == HistoryAttemptStatus.COMPLETED && !item.localUriString.isNullOrBlank() && onOpenFile != null
     val showPausedBadge = isBatterySaverRestricted && isQueuedItem && !item.isHighPriority
-    val showBypassBadge = isBatterySaverRestricted && item.isHighPriority &&
-        (isQueuedItem || status == HistoryAttemptStatus.ACTIVE)
+    val showBypassBadge = isBatterySaverRestricted && item.isHighPriority && (isQueuedItem || isDownloading)
+    val showResumableBadge = item.supportsRange && item.bytesDownloaded > 0L &&
+        (status == HistoryAttemptStatus.FAILED || status == HistoryAttemptStatus.CANCELLED)
 
     Card(
         shape = RoundedCornerShape(14.dp),
@@ -292,7 +318,7 @@ private fun DownloadHistoryRow(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (onToggleSelect != null) {
                     Checkbox(
@@ -377,14 +403,39 @@ private fun DownloadHistoryRow(
                         )
                     }
                 }
-                IconButton(
-                    onClick = onRetry,
-                    modifier = Modifier.testTag("retry_button_${item.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = if (isIndonesian) "Coba lagi ${item.title}" else "Retry ${item.title}"
-                    )
+                if (showOpenButton && onOpenFile != null) {
+                    IconButton(
+                        onClick = onOpenFile,
+                        modifier = Modifier.testTag("open_file_button_${item.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.OpenInNew,
+                            contentDescription = if (isIndonesian) "Buka ${item.title}" else "Open ${item.title}",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                if (showCancelButton && onCancel != null) {
+                    IconButton(
+                        onClick = onCancel,
+                        modifier = Modifier.testTag("cancel_button_${item.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Cancel,
+                            contentDescription = if (isIndonesian) "Batalkan ${item.title}" else "Cancel ${item.title}",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                } else {
+                    IconButton(
+                        onClick = onRetry,
+                        modifier = Modifier.testTag("retry_button_${item.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = if (isIndonesian) "Coba lagi ${item.title}" else "Retry ${item.title}"
+                        )
+                    }
                 }
                 IconButton(
                     onClick = onRemove,
@@ -397,7 +448,30 @@ private fun DownloadHistoryRow(
                 }
             }
 
-            if (item.isHighPriority || showBypassBadge || showPausedBadge) {
+            if (isDownloading) {
+                Spacer(modifier = Modifier.height(8.dp))
+                if (item.totalBytes > 0L) {
+                    val progress = (item.bytesDownloaded.toFloat() / item.totalBytes.toFloat()).coerceIn(0f, 1f)
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .testTag("download_progress_${item.id}")
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .testTag("download_progress_${item.id}")
+                    )
+                }
+            }
+
+            if (item.isHighPriority || showBypassBadge || showPausedBadge || showResumableBadge) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -430,6 +504,19 @@ private fun DownloadHistoryRow(
                             contentColor = statusColors.warning,
                             containerColor = statusColors.warningContainer,
                             modifier = Modifier.testTag("paused_battery_saver_badge_${item.id}")
+                        )
+                    }
+                    if (showResumableBadge) {
+                        RowStatusPill(
+                            icon = Icons.Outlined.Refresh,
+                            label = if (isIndonesian) {
+                                "LANJUTKAN (${MediaFormatSupport.formatFileSize(item.bytesDownloaded)})"
+                            } else {
+                                "RESUMABLE (${MediaFormatSupport.formatFileSize(item.bytesDownloaded)})"
+                            },
+                            contentColor = statusColors.completed,
+                            containerColor = statusColors.completedContainer,
+                            modifier = Modifier.testTag("resumable_badge_${item.id}")
                         )
                     }
                 }

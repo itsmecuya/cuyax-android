@@ -28,6 +28,11 @@ object DownloadHistoryJsonCodec {
                 put("noteId", entry.noteId)
                 put("isHighPriority", entry.isHighPriority)
                 put("queueOrder", entry.queueOrder)
+                put("bytesDownloaded", entry.bytesDownloaded)
+                put("totalBytes", entry.totalBytes)
+                put("supportsRange", entry.supportsRange)
+                entry.mimeType?.let { put("mimeType", it) }
+                entry.localUriString?.let { put("localUriString", it) }
             }
             recordsArray.put(obj)
         }
@@ -93,7 +98,12 @@ object DownloadHistoryJsonCodec {
                 noteId = obj.optString("noteId", "").trim()
                     .ifEmpty { "Diimpor dari cadangan JSON" },
                 isHighPriority = obj.optBoolean("isHighPriority", false),
-                queueOrder = obj.optLong("queueOrder", epochMs)
+                queueOrder = obj.optLong("queueOrder", epochMs),
+                bytesDownloaded = obj.optLong("bytesDownloaded", 0L).coerceAtLeast(0L),
+                totalBytes = obj.optLong("totalBytes", -1L),
+                supportsRange = obj.optBoolean("supportsRange", false),
+                mimeType = obj.optString("mimeType", "").trim().ifEmpty { null },
+                localUriString = obj.optString("localUriString", "").trim().ifEmpty { null }
             )
         }
 

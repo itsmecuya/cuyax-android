@@ -14,6 +14,12 @@ interface DownloadHistoryDao {
     @Query("SELECT * FROM download_history ORDER BY attemptedAtEpochMs DESC")
     suspend fun getAllSnapshot(): List<DownloadHistoryEntity>
 
+    @Query("SELECT * FROM download_history WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): DownloadHistoryEntity?
+
+    @Query("SELECT * FROM download_history WHERE sourceUrl = :sourceUrl ORDER BY attemptedAtEpochMs DESC")
+    suspend fun getBySourceUrl(sourceUrl: String): List<DownloadHistoryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: DownloadHistoryEntity)
 
@@ -33,6 +39,72 @@ interface DownloadHistoryDao {
         noteEn: String,
         noteId: String
     )
+
+    @Query(
+        """
+        UPDATE download_history
+        SET status = :status,
+            bytesDownloaded = :bytesDownloaded,
+            totalBytes = :totalBytes,
+            supportsRange = :supportsRange,
+            eTag = :eTag,
+            mimeType = :mimeType,
+            sizeLabel = :sizeLabel,
+            noteEn = :noteEn,
+            noteId = :noteId
+        WHERE id = :id
+        """
+    )
+    suspend fun updateTransferProgress(
+        id: String,
+        status: String,
+        bytesDownloaded: Long,
+        totalBytes: Long,
+        supportsRange: Boolean,
+        eTag: String?,
+        mimeType: String?,
+        sizeLabel: String,
+        noteEn: String,
+        noteId: String
+    )
+
+    @Query(
+        """
+        UPDATE download_history
+        SET status = :status,
+            attemptedAtEpochMs = :attemptedAtEpochMs,
+            bytesDownloaded = :bytesDownloaded,
+            totalBytes = :totalBytes,
+            supportsRange = :supportsRange,
+            eTag = :eTag,
+            mimeType = :mimeType,
+            sizeLabel = :sizeLabel,
+            localUriString = :localUriString,
+            partFileName = :partFileName,
+            workRequestId = NULL,
+            noteEn = :noteEn,
+            noteId = :noteId
+        WHERE id = :id
+        """
+    )
+    suspend fun markCompleted(
+        id: String,
+        status: String,
+        attemptedAtEpochMs: Long,
+        bytesDownloaded: Long,
+        totalBytes: Long,
+        supportsRange: Boolean,
+        eTag: String?,
+        mimeType: String?,
+        sizeLabel: String,
+        localUriString: String?,
+        partFileName: String?,
+        noteEn: String,
+        noteId: String
+    )
+
+    @Query("UPDATE download_history SET workRequestId = :workRequestId WHERE id = :id")
+    suspend fun updateWorkRequestId(id: String, workRequestId: String?)
 
     @Query("UPDATE download_history SET isHighPriority = :isHighPriority WHERE id = :id")
     suspend fun updatePriority(id: String, isHighPriority: Boolean)

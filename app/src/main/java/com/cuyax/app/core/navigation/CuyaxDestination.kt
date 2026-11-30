@@ -355,7 +355,16 @@ private fun CuyaxNavHost(
         composable(CuyaxDestination.HOME.route) {
             HomeScreen(
                 language = settingsState.language,
-                initialSharedUrl = initialSharedUrl
+                initialSharedUrl = initialSharedUrl,
+                onOpenDownloads = {
+                    navController.navigate(CuyaxDestination.DOWNLOADS.route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
             )
         }
         composable(CuyaxDestination.DOWNLOADS.route) {

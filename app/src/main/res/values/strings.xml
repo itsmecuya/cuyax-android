@@ -12,6 +12,14 @@
     <string name="action_analyze">Inspect URL</string>
     <string name="action_clear">Clear</string>
     <string name="recent_downloads_title">Recently Downloaded</string>
-    <string name="recent_downloads_empty">Phase 0 establishes UI navigation and URL detection. Actual file transfers begin in Phase 2 (Direct Downloader) and Phase 5 (Download Manager).</string>
+    <string name="recent_downloads_empty">Direct HTTP/HTTPS downloads save to Downloads/CUYAX. Platform scrapers arrive in Phase 4.</string>
     <string name="platform_overview_title">Target Platform Coverage</string>
+    <string name="notification_channel_downloads_name">Direct Downloads</string>
+    <string name="notification_channel_downloads_desc">Progress and completion alerts for CUYAX file downloads</string>
+    <string name="notification_download_starting">Starting download…</string>
+    <string name="notification_action_cancel">Cancel</string>
+    <string name="notification_download_complete_title">Downloaded: %1$s</string>
+    <string name="notification_download_complete_body">Saved to Downloads (%1$s)</string>
+    <string name="notification_download_failed_title">Download failed: %1$s</string>
+    <string name="notification_download_failed_body">Tap to review or retry in CUYAX</string>
 </resources>

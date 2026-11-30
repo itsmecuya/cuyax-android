@@ -118,9 +118,13 @@ fun DownloadsScreen(
 
     val filteredTabItems = when (uiState.selectedTab) {
         DownloadTab.QUEUE -> uiState.orderedQueue
-        DownloadTab.ACTIVE -> uiState.history.filter { it.status == HistoryAttemptStatus.ACTIVE.name }
+        DownloadTab.ACTIVE -> uiState.history.filter {
+            it.status == HistoryAttemptStatus.ACTIVE.name ||
+                it.status == HistoryAttemptStatus.DOWNLOADING.name
+        }
         DownloadTab.COMPLETED -> uiState.history.filter { it.status == HistoryAttemptStatus.COMPLETED.name }
         DownloadTab.FAILED -> uiState.history.filter { it.status == HistoryAttemptStatus.FAILED.name }
+        DownloadTab.CANCELLED -> uiState.history.filter { it.status == HistoryAttemptStatus.CANCELLED.name }
     }
 
     LazyColumn(
@@ -319,6 +323,7 @@ fun DownloadsScreen(
                             HistoryFilter.ALL -> if (isId) "Semua" else "All"
                             HistoryFilter.COMPLETED -> if (isId) "Selesai" else "Completed"
                             HistoryFilter.FAILED -> if (isId) "Gagal" else "Failed"
+                            HistoryFilter.CANCELLED -> if (isId) "Dibatalkan" else "Cancelled"
                             HistoryFilter.IN_PROGRESS -> if (isId) "Berjalan" else "In Progress"
                         }
                         FilterChip(
@@ -427,6 +432,7 @@ fun DownloadsScreen(
                         DownloadTab.ACTIVE -> if (isId) "Aktif" else "Active"
                         DownloadTab.COMPLETED -> if (isId) "Selesai" else "Completed"
                         DownloadTab.FAILED -> if (isId) "Gagal" else "Failed"
+                        DownloadTab.CANCELLED -> if (isId) "Dibatalkan" else "Cancelled"
                     }
                     Tab(
                         selected = uiState.selectedTab == tab,
@@ -455,9 +461,9 @@ fun DownloadsScreen(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = if (isId) {
-                                "Transfer WorkManager bersamaan, pelacakan kecepatan, jeda/lanjut, dan notifikasi latar depan hadir di Fase 5."
+                                "Masukkan URL langsung di tab Beranda untuk memulai transfer WorkManager/OkHttp, atau ketuk Coba Lagi pada item riwayat."
                             } else {
-                                "Concurrent WorkManager transfers, speed tracking, pause/resume via Range headers, and foreground notifications arrive in Phase 5."
+                                "Inspect a direct URL on Home to launch a live WorkManager/OkHttp transfer, or tap Retry on any item in history."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -490,6 +496,8 @@ fun DownloadsScreen(
                     },
                     onRetry = { downloadsViewModel.retryAttempt(item.id) },
                     onRemove = { downloadsViewModel.removeAttempt(item.id) },
+                    onCancel = { downloadsViewModel.cancelDownload(item.id) },
+                    onOpenFile = { downloadsViewModel.openDownloadedFile(item, language) },
                     isBatterySaverRestricted = uiState.isBackgroundDownloadRestricted,
                     showQueueControls = true,
                     queuePosition = index + 1,
@@ -514,6 +522,8 @@ fun DownloadsScreen(
                     },
                     onRetry = { downloadsViewModel.retryAttempt(item.id) },
                     onRemove = { downloadsViewModel.removeAttempt(item.id) },
+                    onCancel = { downloadsViewModel.cancelDownload(item.id) },
+                    onOpenFile = { downloadsViewModel.openDownloadedFile(item, language) },
                     isBatterySaverRestricted = uiState.isBackgroundDownloadRestricted,
                     onToggleHighPriority = { downloadsViewModel.toggleHighPriority(item.id) }
                 )
@@ -599,6 +609,8 @@ fun DownloadsScreen(
                     },
                     onRetry = { downloadsViewModel.retryAttempt(item.id) },
                     onRemove = { downloadsViewModel.removeAttempt(item.id) },
+                    onCancel = { downloadsViewModel.cancelDownload(item.id) },
+                    onOpenFile = { downloadsViewModel.openDownloadedFile(item, language) },
                     isBatterySaverRestricted = uiState.isBackgroundDownloadRestricted,
                     onToggleHighPriority = { downloadsViewModel.toggleHighPriority(item.id) }
                 )

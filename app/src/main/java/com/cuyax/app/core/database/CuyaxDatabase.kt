@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 @Database(
     entities = [DownloadHistoryEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class CuyaxDatabase : RoomDatabase() {
@@ -37,6 +37,25 @@ abstract class CuyaxDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE download_history ADD COLUMN bytesDownloaded INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE download_history ADD COLUMN totalBytes INTEGER NOT NULL DEFAULT -1"
+                )
+                db.execSQL(
+                    "ALTER TABLE download_history ADD COLUMN supportsRange INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL("ALTER TABLE download_history ADD COLUMN eTag TEXT")
+                db.execSQL("ALTER TABLE download_history ADD COLUMN mimeType TEXT")
+                db.execSQL("ALTER TABLE download_history ADD COLUMN partFileName TEXT")
+                db.execSQL("ALTER TABLE download_history ADD COLUMN localUriString TEXT")
+                db.execSQL("ALTER TABLE download_history ADD COLUMN workRequestId TEXT")
+            }
+        }
+
         fun getInstance(context: Context): CuyaxDatabase {
             return instance ?: synchronized(this) {
                 instance ?: buildDatabase(context.applicationContext).also { instance = it }
@@ -49,7 +68,7 @@ abstract class CuyaxDatabase : RoomDatabase() {
                 CuyaxDatabase::class.java,
                 "cuyax_app.db"
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
@@ -77,7 +96,8 @@ abstract class CuyaxDatabase : RoomDatabase() {
                     noteEn = "Queued for transfer (standard priority)",
                     noteId = "Diantrekan untuk transfer (prioritas normal)",
                     isHighPriority = false,
-                    queueOrder = 1L
+                    queueOrder = 1L,
+                    mimeType = "application/pdf"
                 ),
                 DownloadHistoryEntity(
                     id = "queue-sample-reel",
@@ -90,7 +110,8 @@ abstract class CuyaxDatabase : RoomDatabase() {
                     noteEn = "Queued for transfer (standard priority)",
                     noteId = "Diantrekan untuk transfer (prioritas normal)",
                     isHighPriority = false,
-                    queueOrder = 2L
+                    queueOrder = 2L,
+                    mimeType = "video/mp4"
                 ),
                 DownloadHistoryEntity(
                     id = "attempt-tiktok-741290",
@@ -113,10 +134,11 @@ abstract class CuyaxDatabase : RoomDatabase() {
                     status = HistoryAttemptStatus.FAILED.name,
                     attemptedAtEpochMs = now - 2 * 60 * 60 * 1000L,
                     sizeLabel = "—",
-                    noteEn = "Direct downloader pending Phase 2",
-                    noteId = "Pengunduh langsung menunggu Fase 2",
+                    noteEn = "Tap Retry to probe & download via OkHttp",
+                    noteId = "Ketuk Coba Lagi untuk memeriksa & mengunduh via OkHttp",
                     isHighPriority = false,
-                    queueOrder = 4L
+                    queueOrder = 4L,
+                    mimeType = "video/mp4"
                 ),
                 DownloadHistoryEntity(
                     id = "attempt-manifest-export",
@@ -129,7 +151,8 @@ abstract class CuyaxDatabase : RoomDatabase() {
                     noteEn = "Sample metadata fixture verified",
                     noteId = "Sampel metadata terverifikasi",
                     isHighPriority = false,
-                    queueOrder = 5L
+                    queueOrder = 5L,
+                    mimeType = "application/json"
                 )
             )
         }

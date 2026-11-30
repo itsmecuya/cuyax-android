@@ -31,13 +31,15 @@ enum class DownloadTab {
     QUEUE,
     ACTIVE,
     COMPLETED,
-    FAILED
+    FAILED,
+    CANCELLED
 }
 
 enum class HistoryFilter {
     ALL,
     COMPLETED,
     FAILED,
+    CANCELLED,
     IN_PROGRESS
 }
 

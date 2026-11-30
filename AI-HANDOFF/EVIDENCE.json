@@ -5,7 +5,34 @@
       "timestamp": "2026-11-30",
       "environment": "AI Studio Container (Node v22.23.5, npm 10.9.9; no Android SDK/Gradle in container)",
       "status": "VERIFIED_WEB_AND_SOURCE_SCAFFOLD",
-      "notes": "Web companion TypeScript unit tests, Vite build, TypeScript lint, and Chromium browser verification executed in container. Native Android Kotlin/Gradle files verified structurally; awaiting local Android Studio or GitHub Actions Gradle run for APK compilation."
+      "notes": "Web companion TypeScript unit tests, Vite build, TypeScript lint, and Chromium browser verification executed in container. Native Android Kotlin/Gradle files verified structurally."
+    },
+    {
+      "taskId": "TASK-002",
+      "timestamp": "2026-11-30",
+      "environment": "AI Studio Android Build Container (JDK 21, Gradle 9.3.1, AGP 8.7.3, Kotlin 2.0.21; no Android Emulator/ADB)",
+      "status": "PASS",
+      "buildCommand": "compile_applet (Android Gradle debug APK compilation)",
+      "buildResult": "PASS (Build succeeded - the applet is compiled)",
+      "testCommand": "gradle :app:testDebugUnitTest --info",
+      "testSummary": {
+        "total": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0
+      },
+      "downloadEvidence": {
+        "validDirectDownload": "DirectDownloadClientTest.validDirectUrlStreamsExactFileBytesAndReportsProgress streamed 262144 bytes over localhost TCP HttpServer into .part file and verified exact byte-for-byte match and progress callbacks.",
+        "probeHeadAndRangeFallback": "DirectDownloadClientTest.probeReadsHeadMetadataIncludingDispositionLengthAndRange + probeFallsBackToRangeGetWhenHeadReturns405 verified Content-Disposition, Content-Length, ETag, and 206 fallback metadata.",
+        "invalidUrl": "DirectDownloadClientTest.invalidUrlsFailCleanlyWithoutNetworkTransfer verified ftp:// and malformed URLs rejected with no file created.",
+        "serverErrorAndConnectionDrop": "DirectDownloadClientTest.serverErrorReturnsFailedWithHttpStatus (HTTP 500) + truncatedConnectionDropReportsFailureAndPreservesResumablePart (64 KiB expected vs 16 KiB sent).",
+        "rangeResumeAndNonRangeReset": "DirectDownloadClientTest.rangeResumeAppends206TailAndReconstructsExactFile (131072 bytes reconstructed via 206 Partial Content after 48 KiB drop) + nonRangeServerResetsPartialFileInsteadOfCorrupting.",
+        "cancellation": "DirectDownloadClientTest.cancellationStopsStreamingMidTransfer halted 512 KiB stream mid-transfer cleanly with TransferResult.Cancelled.",
+        "duplicateAndMetadata": "DirectDownloadClientTest.duplicateDetectionIdentifiesActiveAndCompletedUrls + metadataParserHandlesDispositionContentRangeAndMimeExtensions."
+      },
+      "limitations": [
+        "No Android Emulator or ADB in container: WorkManager ForegroundInfo notifications, MediaStore.Downloads IS_PENDING OS indexing, Intent.ACTION_VIEW launching, and AndroidX Room instrumentation tests were compiled cleanly but could not run interactively on an Android OS image."
+      ]
     }
   ]
 }
