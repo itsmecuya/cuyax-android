@@ -198,6 +198,38 @@
         "Gradle configuration, :app:testDebugUnitTest, :app:lintDebug, :app:assembleDebug, :app:assembleRelease, and Redmi Note 8 Pro physical-device testing remain NOT_RUN.",
         "TikTok scraper remains EXPERIMENTAL; reported live-device failure ('No downloadable public TikTok media metadata was found on this page') requires a fresh RECOVERY-004 build on a physical device or external network environment."
       ]
+    },
+    {
+      "taskId": "RECOVERY-004",
+      "timestamp": "2026-12-01",
+      "environment": "GitHub repository inspection and GitHub Actions; no local Android build runtime",
+      "status": "SOURCE_SYNC_VERIFIED_CI_FAILED",
+      "commit": "29c0c3029da0b58a45074b48ba65a784fbedb809",
+      "changedPathSummary": {
+        "total": 15,
+        "modified": 8,
+        "deletedGradleCacheArtifacts": 7
+      },
+      "checks": {
+        "mainCommitVerified": true,
+        "downloadNotificationsPermissionGuardFetched": true,
+        "ciWorkflowNoLongerContainsWebJob": true,
+        "gitignoreAndroidGradleRulesFetched": true,
+        "appIdAndNamespace": "com.cuyax.app"
+      },
+      "githubActions": {
+        "runId": 46539089912,
+        "url": "https://github.com/itsme-cuya/cuyax-android/actions/runs/46539089912",
+        "conclusion": "failure",
+        "rootCause": "NOT_CONFIRMED"
+      },
+      "gradleConfiguration": "NOT_RUN",
+      "unitTests": "NOT_RUN",
+      "lint": "NOT_RUN",
+      "debugApk": "NOT_RUN",
+      "releaseSigning": "NOT_VERIFIED",
+      "physicalDevice": "NOT_RUN",
+      "notes": "Seven deleted files are .gradle cache artifacts. Job logs could not be retrieved via the connected GitHub interface. Project AGP is 8.7.3; Android docs specify Gradle 8.9 minimum for AGP 8.7, while workflow currently selects Gradle 9.3.1. This mismatch is an investigation item, not a confirmed failure cause."
     }
   ]
 }
