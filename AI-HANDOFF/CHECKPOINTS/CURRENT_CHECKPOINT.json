@@ -1,49 +1,75 @@
 {
   "project": "CUYAX",
-  "task_id": "RECOVERY-003",
-  "status": "LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN",
+  "task_id": "RECOVERY-004",
+  "status": "RECOVERY_003_SYNCED_CI_FAILED_ROOT_CAUSE_NOT_YET_CONFIRMED",
   "updated_at": "2026-12-01",
   "repository": "https://github.com/itsme-cuya/cuyax-android",
   "active_branch": "main",
-  "github_head_at_checkpoint": "fc1674ea2891c48e80902cc842181cbe40350e75",
-  "reported_source_baseline": "e29b3fab55e146699d2eeef0bc2f7cc2bb23c342",
+  "current_head": "29c0c3029da0b58a45074b48ba65a784fbedb809",
+  "parent_commit": "3d941ddd80968a79cb5d19c01fd82b538d8df80b",
   "package_id": "com.cuyax.app",
   "source_of_truth": "GitHub main",
-  "recovery_003": {
-    "reported_status": "LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN",
-    "workspace": "Google AI Studio workspace reportedly has no .git directory",
-    "synchronized_to_github": false,
-    "local_edits_may_be_lost_if_workspace_is_closed": true,
-    "reported_files": [
-      "app/src/main/java/com/cuyax/app/core/download/DownloadNotifications.kt",
+  "recovery_003_sync": {
+    "status": "PUSH_CONFIRMED",
+    "commit": "29c0c3029da0b58a45074b48ba65a784fbedb809",
+    "commit_message": "ci: configure Android CI and update gitignore",
+    "changed_files_total": 15,
+    "modified_files": [
       ".github/workflows/android-ci.yml",
       ".gitignore",
+      "AI-HANDOFF/CHANGE_HISTORY.md",
+      "AI-HANDOFF/EVIDENCE.json",
       "AI-HANDOFF/HANDOFF.md",
       "AI-HANDOFF/PROJECT_STATE.json",
       "AI-HANDOFF/TASK_QUEUE.md",
-      "AI-HANDOFF/EVIDENCE.json",
-      "AI-HANDOFF/CHANGE_HISTORY.md",
-      "AI-HANDOFF/CHECKPOINTS/CURRENT_CHECKPOINT.json",
-      "AI-HANDOFF/CHECKPOINT_HISTORY.md"
+      "app/src/main/java/com/cuyax/app/core/download/DownloadNotifications.kt"
     ],
-    "tests": "NOT_RUN",
-    "gradle_configuration": "NOT_RUN",
+    "deleted_files": [
+      ".gradle/9.3.1/checksums/md5-checksums.bin",
+      ".gradle/9.3.1/checksums/sha1-checksums.bin",
+      ".gradle/9.3.1/executionHistory/executionHistory.bin",
+      ".gradle/9.3.1/fileChanges/last-build.bin",
+      ".gradle/9.3.1/fileHashes/fileHashes.bin",
+      ".gradle/9.3.1/fileHashes/resourceHashesCache.bin",
+      ".gradle/buildOutputCleanup/outputFiles.bin"
+    ],
+    "verification": "All eight modified paths fetched from GitHub main after push; seven deletions are Gradle cache artifacts."
+  },
+  "source_audit": {
+    "application_id": "com.cuyax.app",
+    "namespace": "com.cuyax.app",
+    "download_notifications": "POST_NOTIFICATIONS permission checks present inline before notify paths on Android 13+",
+    "ci_workflow": "Node/web job removed; Android test/lint/debug assemble job present",
+    "gradle_wrapper": "NOT_PRESENT",
+    "gradle_catalog_agp": "8.7.3",
+    "ci_gradle_version": "9.3.1",
+    "compatibility_note": "Official Android docs state AGP 8.7 requires Gradle 8.9 minimum; selected CI Gradle 9.3.1 is not yet validated for this project."
+  },
+  "verification": {
+    "local_gradle_configuration": "NOT_RUN",
+    "unit_tests": "NOT_RUN",
     "lint": "NOT_RUN",
     "debug_apk_build": "NOT_RUN",
     "release_apk_build": "NOT_RUN",
-    "github_actions": "NOT_RUN",
     "physical_device_test": "NOT_RUN",
-    "release_signing_identity": "NOT_VERIFIED",
-    "static_checks": "REPORTED_PASS_NOT_INDEPENDENTLY_REPRODUCED"
+    "github_actions": {
+      "run_id": 46539089912,
+      "url": "https://github.com/itsme-cuya/cuyax-android/actions/runs/46539089912",
+      "event": "push",
+      "commit": "29c0c3029da0b58a45074b48ba65a784fbedb809",
+      "status": "completed",
+      "conclusion": "failure",
+      "failure_root_cause": "NOT_CONFIRMED; job log retrieval was unavailable through connected GitHub interface"
+    },
+    "release_signing_identity": "NOT_VERIFIED"
   },
-  "verified_on_github_main": {
-    "download_notifications_file_exists": true,
-    "download_notifications_blob_sha": "0ea746225e5feaaffa35bae89cb26ac4ab07159b",
-    "android_ci_workflow_still_contains_web_companion_job": true,
-    "android_ci_workflow_blob_sha": "2434426792478e5036a8a8b7c00c55476d7e7163",
-    "handoff_still_contains_stale_package_id_claim": true,
-    "handoff_blob_sha": "356cc250c6a4b4282b72185d4046bd91fd19a5d9",
-    "checkpoint_still_at_recovery_002": true
+  "safety": {
+    "repo_visibility": "PRIVATE",
+    "public_release": "NOT_CREATED",
+    "signing_key_changed": false,
+    "app_data_wiped": false,
+    "web_archive_branches_preserved": true,
+    "secrets_committed": false
   },
-  "next_task": "RECOVERY-004: preserve/export the unsynced AI Studio workspace, then carefully synchronize the reported files to main and independently verify GitHub contents before running Android CI."
+  "next_task": "RECOVERY-005: diagnose failed GitHub Actions run and validate compatible Gradle/AGP/Kotlin toolchain; fix workflow only after identifying or tightly bounding the failure."
 }
