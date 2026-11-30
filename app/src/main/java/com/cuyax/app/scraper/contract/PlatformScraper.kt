@@ -270,7 +270,7 @@ object UrlDetector {
                 matchedDescriptor.status == PlatformStatus.PARTIAL ||
                 matchedDescriptor.status == PlatformStatus.EXPERIMENTAL
             return UrlDetectionOutcome(
-                normalizedUrl = parsed.toString(),
+                normalizedUrl = normalizedString,
                 isValid = true,
                 detectedPlatformId = matchedDescriptor.platformId,
                 detectedPlatformName = matchedDescriptor.platformName,
@@ -287,7 +287,7 @@ object UrlDetector {
         }
         if (matchedRoadmap != null) {
             return UrlDetectionOutcome(
-                normalizedUrl = parsed.toString(),
+                normalizedUrl = normalizedString,
                 isValid = true,
                 detectedPlatformId = matchedRoadmap.id,
                 detectedPlatformName = matchedRoadmap.name,
@@ -300,7 +300,7 @@ object UrlDetector {
         }
 
         return UrlDetectionOutcome(
-            normalizedUrl = parsed.toString(),
+            normalizedUrl = normalizedString,
             isValid = true,
             detectedPlatformId = "direct",
             detectedPlatformName = "Direct HTTP/HTTPS URL",
