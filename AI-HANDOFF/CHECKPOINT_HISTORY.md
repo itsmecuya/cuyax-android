@@ -21,3 +21,15 @@
 - Unit tests, Gradle configuration, lint, APK builds, GitHub Actions, and physical device tests remain NOT RUN.
 - Next: preserve/export the unsynced workspace before it is lost, then selectively synchronize and verify the listed files on main.
 - Detailed executor report: `AI-HANDOFF/RECOVERY-003_UNSYNCED_REPORT.md`.
+
+
+## RECOVERY-004 — 2026-12-01 — RECOVERY-003 synchronized; CI failed
+
+- Google AI Studio Pull completed after resolving both conflicts by keeping GitHub versions for `CURRENT_CHECKPOINT.json` and `CHECKPOINT_HISTORY.md`.
+- Push to private repository `itsme-cuya/cuyax-android`, branch `main`, was independently confirmed at commit `29c0c3029da0b58a45074b48ba65a784fbedb809` (parent `3d941ddd80968a79cb5d19c01fd82b538d8df80b`).
+- Commit reports 15 changed paths: eight modified project/config/handoff files and seven deleted `.gradle/` cache artifacts. All eight modified files were fetched and checked on GitHub after push.
+- Confirmed `DownloadNotifications.kt` includes Android 13+ `POST_NOTIFICATIONS` permission checks before notification calls. Confirmed `android-ci.yml` now contains only the Android test/lint/debug-assemble job; the previous Node/web job is absent. `.gitignore` excludes Gradle/Android outputs and signing material.
+- GitHub Actions run [46539089912](https://github.com/itsme-cuya/cuyax-android/actions/runs/46539089912) was triggered by the push and completed with conclusion `failure`. The connected GitHub interface returned no job steps and the log download returned 404, so the exact failure cause is **not confirmed**.
+- Toolchain compatibility item to investigate: project catalog uses AGP `8.7.3`, while the workflow provisions Gradle `9.3.1`. Official Android documentation lists Gradle `8.9` as the minimum required version for AGP `8.7`; the current Gradle 9.3.1 pairing has not been validated here. Do not assume this is the exact cause of the failed run without logs.
+- Gradle configuration, unit tests, lint, debug APK build, release build, and physical-device tests remain **NOT VERIFIED / NOT RUN** on this commit. No public release, signing-key change, app-data wipe, or visibility change occurred.
+- Next: RECOVERY-005 — diagnose the failed CI run and validate the Gradle/AGP/Kotlin toolchain before modifying workflow versions.
