@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.aistudio.cuyax.kzmprt"
+        applicationId = "com.cuyax.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -19,10 +19,38 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val releaseStorePath = System.getenv("CUYAX_RELEASE_KEYSTORE_PATH")
+        ?: (project.findProperty("CUYAX_RELEASE_KEYSTORE_PATH") as? String)
+    val releaseStorePassword = System.getenv("CUYAX_RELEASE_STORE_PASSWORD")
+        ?: (project.findProperty("CUYAX_RELEASE_STORE_PASSWORD") as? String)
+    val releaseKeyAlias = System.getenv("CUYAX_RELEASE_KEY_ALIAS")
+        ?: (project.findProperty("CUYAX_RELEASE_KEY_ALIAS") as? String)
+    val releaseKeyPassword = System.getenv("CUYAX_RELEASE_KEY_PASSWORD")
+        ?: (project.findProperty("CUYAX_RELEASE_KEY_PASSWORD") as? String)
+    val hasReleaseSigning = !releaseStorePath.isNullOrBlank() &&
+        file(releaseStorePath).isFile &&
+        !releaseStorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

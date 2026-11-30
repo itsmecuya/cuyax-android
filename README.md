@@ -2,7 +2,7 @@
 
 **DOWNLOAD ANYTHING.**
 
-Independent, local-first Android Multi-Platform Downloader and Media Utility (`com.cuyax.app` / `com.aistudio.cuyax.kzmprt`).
+Independent, local-first Android Multi-Platform Downloader and Media Utility (`com.cuyax.app`).
 
 ## Architecture & Features
 

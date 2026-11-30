@@ -1,0 +1,218 @@
+name: CUYAX Android Signed Release Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_reason:
+        description: 'Optional note for this manual official Release build'
+        required: false
+        default: 'Manual signed release build for private device testing (com.cuyax.app)'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-signed-release:
+    name: Test and Build CUYAX Signed Release APK & AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify official release signing secrets
+        env:
+          HAS_KEYSTORE: ${{ secrets.CUYAX_RELEASE_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_PASS: ${{ secrets.CUYAX_RELEASE_STORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.CUYAX_RELEASE_KEY_ALIAS != '' }}
+          HAS_KEY_PASS: ${{ secrets.CUYAX_RELEASE_KEY_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KEYSTORE" != "true" ] || [ "$HAS_STORE_PASS" != "true" ] || [ "$HAS_KEY_ALIAS" != "true" ] || [ "$HAS_KEY_PASS" != "true" ]; then
+            echo "::error::Missing required official release signing GitHub Secrets: CUYAX_RELEASE_KEYSTORE_BASE64, CUYAX_RELEASE_STORE_PASSWORD, CUYAX_RELEASE_KEY_ALIAS, CUYAX_RELEASE_KEY_PASSWORD. Never falling back to debug signing."
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Run Android unit tests
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:testDebugUnitTest --no-daemon
+          else
+            echo "Gradle wrapper (./gradlew) not found; using Gradle from setup-gradle."
+            gradle :app:testDebugUnitTest --no-daemon
+          fi
+
+      - name: Decode release keystore into runner temporary directory
+        env:
+          CUYAX_RELEASE_KEYSTORE_BASE64: ${{ secrets.CUYAX_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set +x
+          KEYSTORE_PATH="$RUNNER_TEMP/cuyax-release.jks"
+          printf '%s' "$CUYAX_RELEASE_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::Decoded release keystore file is empty."
+            exit 1
+          fi
+
+      - name: Build signed Release APK and AAB (com.cuyax.app)
+        env:
+          CUYAX_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/cuyax-release.jks
+          CUYAX_RELEASE_STORE_PASSWORD: ${{ secrets.CUYAX_RELEASE_STORE_PASSWORD }}
+          CUYAX_RELEASE_KEY_ALIAS: ${{ secrets.CUYAX_RELEASE_KEY_ALIAS }}
+          CUYAX_RELEASE_KEY_PASSWORD: ${{ secrets.CUYAX_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+          else
+            gradle :app:assembleRelease :app:bundleRelease --no-daemon
+          fi
+
+      - name: Verify signed APK identity, signature SHA-256, and metadata
+        env:
+          INPUT_RUN_REASON: ${{ inputs.run_reason }}
+        run: |
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
+
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Expected signed release APK not found at $APK_PATH (unsigned builds are not permitted in this workflow)."
+            exit 1
+          fi
+          if [ ! -f "$AAB_PATH" ]; then
+            echo "::error::Expected signed release AAB not found at $AAB_PATH."
+            exit 1
+          fi
+
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -n 1 || true)
+          CERT_SHA256="unavailable"
+          if [ -n "$APKSIGNER" ]; then
+            CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK_PATH")
+            CERT_SHA256=$(printf '%s\n' "$CERT_OUTPUT" | grep -i "SHA-256 digest" | head -n 1 | awk -F': ' '{print $2}' | tr -d '\r')
+          else
+            CERT_SHA256=$(keytool -printcert -jarfile "$APK_PATH" | grep -i "SHA256:" | head -n 1 | awk -F': ' '{print $2}' | tr -d '\r')
+          fi
+
+          export CUYAX_CERT_SHA256="$CERT_SHA256"
+          python3 - <<'PYEOF' > app/build/outputs/apk/release/release-build-metadata.json
+          import hashlib, json, os, re
+
+          apk_path = "app/build/outputs/apk/release/app-release.apk"
+          aab_path = "app/build/outputs/bundle/release/app-release.aab"
+          meta_path = "app/build/outputs/apk/release/output-metadata.json"
+          gradle_path = "app/build.gradle.kts"
+          app_id = "unknown"
+          version_code = "unknown"
+          version_name = "unknown"
+          namespace = "com.cuyax.app"
+
+          def sha256_file(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(65536), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          apk_size = os.path.getsize(apk_path)
+          aab_size = os.path.getsize(aab_path)
+          apk_sha256 = sha256_file(apk_path)
+          aab_sha256 = sha256_file(aab_path)
+
+          if os.path.exists(meta_path):
+              with open(meta_path, "r", encoding="utf-8") as f:
+                  data = json.load(f)
+              app_id = data.get("applicationId", app_id)
+              elements = data.get("elements") or []
+              if elements:
+                  version_code = elements[0].get("versionCode", version_code)
+                  version_name = elements[0].get("versionName", version_name)
+
+          if os.path.exists(gradle_path):
+              with open(gradle_path, "r", encoding="utf-8") as f:
+                  gradle_text = f.read()
+              m = re.search(r'namespace\s*=\s*"([^"]+)"', gradle_text)
+              if m:
+                  namespace = m.group(1)
+
+          if app_id != "com.cuyax.app":
+              raise SystemExit(f"Release applicationId mismatch: expected com.cuyax.app, got {app_id}")
+
+          payload = {
+              "project": "CUYAX",
+              "buildVariant": "release",
+              "apkArtifactName": "CUYAX-release-APK",
+              "aabArtifactName": "CUYAX-release-AAB",
+              "apkPath": apk_path,
+              "apkSizeBytes": apk_size,
+              "apkSha256": apk_sha256,
+              "aabPath": aab_path,
+              "aabSizeBytes": aab_size,
+              "aabSha256": aab_sha256,
+              "signingCertSha256": os.environ.get("CUYAX_CERT_SHA256", "unavailable"),
+              "namespace": namespace,
+              "packageId": app_id,
+              "versionCode": version_code,
+              "versionName": str(version_name),
+              "gitSha": os.environ.get("GITHUB_SHA", ""),
+              "gitRef": os.environ.get("GITHUB_REF_NAME", ""),
+              "workflowRunId": os.environ.get("GITHUB_RUN_ID", ""),
+              "runReason": os.environ.get("INPUT_RUN_REASON", "")
+          }
+          print(json.dumps(payload, indent=2))
+          PYEOF
+
+          python3 - <<'PYEOF' > app/build/outputs/apk/release/release-build-metadata.txt
+          import json
+          with open("app/build/outputs/apk/release/release-build-metadata.json", "r", encoding="utf-8") as f:
+              d = json.load(f)
+          for k, v in d.items():
+              print(f"{k}={v}")
+          PYEOF
+
+          {
+            echo "### CUYAX Official Signed Release Build Metadata"
+            echo ""
+            echo '```text'
+            cat app/build/outputs/apk/release/release-build-metadata.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up temporary release keystore
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/cuyax-release.jks"
+
+      - name: Upload CUYAX Signed Release APK artifact (private workflow artifact only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUYAX-release-APK
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/output-metadata.json
+            app/build/outputs/apk/release/release-build-metadata.json
+            app/build/outputs/apk/release/release-build-metadata.txt
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload CUYAX Signed Release AAB artifact (private workflow artifact only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUYAX-release-AAB
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/apk/release/release-build-metadata.json
+            app/build/outputs/apk/release/release-build-metadata.txt
+          retention-days: 30
+          if-no-files-found: error

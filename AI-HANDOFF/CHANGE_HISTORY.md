@@ -32,3 +32,9 @@
 ## 2026-11-30 — TASK-004A-B (GitHub Actions Android APK Artifact)
 - Added `.github/workflows/android-debug-apk.yml` triggered manually via `workflow_dispatch` to run `:app:testDebugUnitTest` (gating upload on test success), build `:app:assembleDebug`, verify `app/build/outputs/apk/debug/app-debug.apk`, compute size/SHA-256/package ID/version metadata (`build-metadata.json`, `build-metadata.txt`, `$GITHUB_STEP_SUMMARY`), and upload artifact `CUYAX-debug-APK` via `actions/upload-artifact@v4`.
 - Updated `AI-HANDOFF` documentation with GitHub Actions execution and artifact download instructions.
+
+## 2026-11-30 — TASK-005 (CUYAX vs MORI Foundation Adoption Audit — READ-ONLY)
+- Conducted strict read-only technical, architectural, and GPL-3.0-or-later legal audit comparing CUYAX (`v0.1.0-alpha`, native Kotlin/Compose/Room/WorkManager/OkHttp) against `coflyn/Mori` (`v4.7.0`, CapacitorJS WebView + Node.js CLI, `GPL-3.0-or-later`).
+- No source code, Gradle configuration, dependencies, signing configs, or feature implementation statuses were modified.
+- Concluded **Strategy A (`KEEP CUYAX`)**: preserve native Kotlin/Jetpack Compose foundation, avoid GPL-3.0 copyleft contagion (`AI_RULES.md` #2 & #8) and third-party web-wrapper fragility (`TikTokIO`, `SnapSave`, `ytmp3.gl`), and continue CUYAX roadmap execution cleanly.
+

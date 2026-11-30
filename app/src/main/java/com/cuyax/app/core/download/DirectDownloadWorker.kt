@@ -168,10 +168,20 @@ class DirectDownloadWorker(
                     app.preferencesRepository.preferencesFlow.first().downloadDirectory
                 }.getOrDefault("Download/CUYAX")
 
+                val resolvedMime = transferResult.mimeType
+                    ?.substringBefore(';')
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank() &&
+                            !it.equals("application/octet-stream", ignoreCase = true) &&
+                            !it.equals("binary/octet-stream", ignoreCase = true)
+                    }
+                    ?: entry.mimeType
+
                 val publishResult = storage.publishToPublicDownloads(
                     partFile = partFile,
                     desiredDisplayName = entry.title,
-                    mimeType = transferResult.mimeType ?: entry.mimeType,
+                    mimeType = resolvedMime,
                     configuredFolder = configuredFolder
                 )
 
@@ -186,7 +196,7 @@ class DirectDownloadWorker(
                             totalBytes = published.byteSize,
                             supportsRange = transferResult.supportsRange,
                             eTag = transferResult.eTag,
-                            mimeType = transferResult.mimeType ?: entry.mimeType,
+                            mimeType = resolvedMime,
                             sizeLabel = sizeLabel,
                             localUriString = published.uriString,
                             partFileName = null,

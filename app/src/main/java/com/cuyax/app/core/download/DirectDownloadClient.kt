@@ -1,6 +1,7 @@
 package com.cuyax.app.core.download
 
 import com.cuyax.app.scraper.contract.UrlDetector
+import com.cuyax.app.scraper.platform.tiktok.TikTokSessionCookies
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -406,6 +407,7 @@ class DirectDownloadClient(
                 .writeTimeout(30, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
+                .cookieJar(TikTokSessionCookies.cookieJar)
                 .build()
         }
     }

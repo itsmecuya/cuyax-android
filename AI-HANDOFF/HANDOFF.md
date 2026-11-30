@@ -2,7 +2,7 @@
 
 ## Current State
 
-- **Completed:** `TASK-001` (Phase 0 + Phase 1 UI/Settings/Battery Saver/Queue), `TASK-002` (Direct URL Downloader), `TASK-003` (Scraper Framework Foundation), `TASK-004` (TikTok Scraper Integration — `EXPERIMENTAL`), `TASK-004A` (Debug APK Verification Build Ready), and `TASK-004A-B` (GitHub Actions Manual Debug APK Workflow).
+- **Completed:** `TASK-001` (Phase 0 + Phase 1 UI/Settings/Battery Saver/Queue), `TASK-002` (Direct URL Downloader), `TASK-003` (Scraper Framework Foundation), `TASK-004` (TikTok Scraper Integration — `EXPERIMENTAL`), `TASK-004A` (Debug APK Verification Build Ready), `TASK-004A-B` (GitHub Actions Manual Debug APK Workflow), and `TASK-005` Read-Only Foundation Audit (`KEEP CUYAX` vs `coflyn/Mori`).
 - **Namespace / Package ID:** `com.cuyax.app` (base `applicationId = "com.aistudio.cuyax.kzmprt"`, debug APK `applicationId = "com.aistudio.cuyax.kzmprt.debug"`, `versionCode = 1`, `versionName = "0.1.0-alpha"`)
 - **Debug APK Artifact (`TASK-004A`):**
   - Paths: `app/build/outputs/apk/debug/app-debug.apk` (also mirrored at `.build-outputs/app-debug.apk`)
@@ -30,8 +30,11 @@
   - **Public Metadata & Stream Parsing (`TikTokJsonReader`, `TikTokMetadataParser`, `TikTokScraper`):** Zero-dependency RFC-8259 JSON reader + Jsoup parser reading `__UNIVERSAL_DATA_FOR_REHYDRATION__`, `SIGI_STATE`, OpenGraph tags, and official TikTok `oEmbed` metadata supplement; explicitly returns `RestrictedContent` on CAPTCHA/anti-bot pages and informative `EmptyResult` on metadata-only pages without fabricating media URLs.
   - **Downloader & UI Integration:** `DirectDownloadClient`/`DirectDownloadWorker` attach safe `Referer: https://www.tiktok.com/` headers only for trusted TikTok CDN hosts (`TikTokScraper.cdnRequestHeadersForUrl`); `HomeExtractionPanel`/`HomeScreen` render thumbnail previews, creator, audio metadata, variant quality/resolution/bitrate cards, High Priority toggle, `POST_NOTIFICATIONS` permission check, and error states.
   - **Honest Status Note:** Marked `PlatformStatus.EXPERIMENTAL` because physical Android device & live external `tiktok.com` testing will be performed by the user after installing the debug APK.
+- **Foundation Adoption Audit (`TASK-005` — Read-Only):**
+  - Audited `coflyn/Mori` (`v4.7.0`, `GPL-3.0-or-later`, CapacitorJS WebView + Node.js) vs CUYAX (`v0.1.0-alpha`, native Kotlin/Compose/Room/WorkManager/OkHttp `206`).
+  - Decision: **`KEEP CUYAX`** — retain CUYAX's native foundation, avoid copying GPL-3.0 code (`AI_RULES.md` #2) or inheriting third-party web-wrapper fragility (`TikTokIO`, `SnapSave`, `ytmp3.gl`), and continue the native roadmap (`TASK-004B` device verification -> Phase 4/5/6/8).
 
 ## Next Recommended Action
 
 1. Sinkronkan/push perubahan ke repository GitHub utama atas persetujuan pemilik, lalu jalankan workflow manual **CUYAX Android Debug APK** dari tab **Actions** dan unduh artifact **`CUYAX-debug-APK`**.
-2. Pasang `app-debug.apk` di perangkat Android fisik untuk menguji tautan TikTok publik, `POST_NOTIFICATIONS`, notifikasi `WorkManager`, dan hasil `MediaStore.Downloads`, lalu laporkan hasilnya untuk menentukan pembaruan status `TikTok` sebelum melanjutkan ke `TASK-004B` / `TASK-005`.
+2. Pasang `app-debug.apk` di perangkat Android fisik untuk menguji tautan TikTok publik, `POST_NOTIFICATIONS`, notifikasi `WorkManager`, dan hasil `MediaStore.Downloads`, lalu laporkan hasilnya untuk menentukan pembaruan status `TikTok` (`TASK-004B`) sebelum melanjutkan implementasi scraper publik & queue/tools native CUYAX berikutnya.

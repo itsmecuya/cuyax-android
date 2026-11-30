@@ -55,6 +55,7 @@ import com.cuyax.app.scraper.contract.ScraperCapabilities
 import com.cuyax.app.scraper.contract.UrlDetectionOutcome
 import com.cuyax.app.scraper.engine.ExtractionEngineOutcome
 import com.cuyax.app.scraper.platform.tiktok.TikTokScraper
+import com.cuyax.app.scraper.platform.tiktok.TikTokSessionCookies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -65,6 +66,7 @@ private val ThumbnailHttpClient: OkHttpClient by lazy {
     OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
+        .cookieJar(TikTokSessionCookies.cookieJar)
         .build()
 }
 

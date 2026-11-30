@@ -342,24 +342,22 @@ class ExtractionEngine(
         }
 
         val descriptor = scraperRegistry.findDescriptor(extraction.platformId)
+        val cleanTitle = extraction.title.trim().take(72)
+        val cleanQuality = variant.qualityLabel?.trim()?.take(24)
         val rawTitle = listOfNotNull(
-            extraction.title.takeIf { it.isNotBlank() },
-            variant.qualityLabel?.takeIf { it.isNotBlank() }
-        ).joinToString(" ")
-        val resolvedName = DirectUrlMetadataParser.resolveFilename(
-            url = inspection.normalizedUrl,
-            contentDisposition = "inline; filename=\"$rawTitle\"",
-            mimeType = variant.mimeType
-        ).let { baseName ->
-            if (baseName.contains('.')) {
-                baseName
-            } else {
-                DirectUrlMetadataParser.resolveFilename(
-                    url = inspection.normalizedUrl,
-                    contentDisposition = null,
-                    mimeType = variant.mimeType
-                )
-            }
+            cleanTitle.takeIf { it.isNotEmpty() },
+            cleanQuality?.takeIf { it.isNotEmpty() }
+        ).joinToString("_")
+        val safeBaseName = DirectUrlMetadataParser.sanitizeFileName(rawTitle)
+        val expectedExt = extensionForMime(variant.mimeType)
+        val resolvedName = if (expectedExt != null && !safeBaseName.lowercase().endsWith(".$expectedExt")) {
+            "$safeBaseName.$expectedExt"
+        } else {
+            DirectUrlMetadataParser.resolveFilename(
+                url = inspection.normalizedUrl,
+                contentDisposition = null,
+                mimeType = variant.mimeType
+            )
         }
 
         val request = ExtractedDownloadRequest(
@@ -372,5 +370,21 @@ class ExtractionEngine(
             isHighPriority = isHighPriority
         )
         return bridge.enqueueDirectTransfer(request, forceRedownload = forceRedownload)
+    }
+
+    private fun extensionForMime(mimeType: String?): String? {
+        val clean = mimeType?.substringBefore(';')?.trim()?.lowercase() ?: return null
+        return when (clean) {
+            "video/mp4" -> "mp4"
+            "video/webm" -> "webm"
+            "video/quicktime" -> "mov"
+            "audio/mpeg" -> "mp3"
+            "audio/mp4" -> "m4a"
+            "audio/wav", "audio/x-wav" -> "wav"
+            "image/jpeg" -> "jpg"
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> null
+        }
     }
 }

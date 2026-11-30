@@ -19,26 +19,42 @@ data class TikTokParsedUrl(
 )
 
 object TikTokUrlParser {
-    private val STANDARD_HOSTS = setOf(
-        "tiktok.com",
-        "www.tiktok.com",
-        "m.tiktok.com"
-    )
-
     private val SHORTLINK_HOSTS = setOf(
         "vt.tiktok.com",
         "vm.tiktok.com"
     )
 
+    private val NON_PAGE_SUBDOMAINS = setOf(
+        "ads",
+        "business",
+        "developers",
+        "seller",
+        "affiliate",
+        "open-api",
+        "sf16-ies-music",
+        "p16-sign",
+        "v16-webapp-prime"
+    )
+
     private val OFFICIAL_CDN_OR_PAGE_SUFFIXES = setOf(
         "tiktok.com",
         "tiktokv.com",
+        "tiktokv-us.com",
         "tiktokcdn.com",
-        "tiktokcdn-us.com"
+        "tiktokcdn-us.com",
+        "tiktokcdn-eu.com",
+        "tiktokcdn-in.com",
+        "tiktokcdn-ap.com",
+        "byteoversea.com",
+        "ibytedtos.com",
+        "ibyteimg.com",
+        "muscdn.com",
+        "ttwstatic.com"
     )
 
-    private val VIDEO_PATH_REGEX = Regex("""^/@[^/]+/video/(\d+)(?:/.*)?$""")
-    private val PHOTO_PATH_REGEX = Regex("""^/@[^/]+/photo/(\d+)(?:/.*)?$""")
+    private val VIDEO_PATH_REGEX = Regex("""^/@[^/]*/video/(\d+)(?:/.*)?$""")
+    private val PHOTO_PATH_REGEX = Regex("""^/@[^/]*/photo/(\d+)(?:/.*)?$""")
+    private val SHARE_VIDEO_REGEX = Regex("""^/share/video/(\d+)(?:/.*)?$""")
     private val MOBILE_V_REGEX = Regex("""^/v/(\d+)(?:\.html)?/?$""")
     private val EMBED_REGEX = Regex("""^/embed/v2/(\d+)/?$""")
     private val T_SHORT_REGEX = Regex("""^/t/([A-Za-z0-9_-]{5,32})/?$""")
@@ -46,7 +62,14 @@ object TikTokUrlParser {
 
     fun isAllowedTikTokHost(rawHost: String?): Boolean {
         val host = rawHost?.trim()?.lowercase(Locale.ROOT) ?: return false
-        return host in STANDARD_HOSTS || host in SHORTLINK_HOSTS
+        if (host == "tiktok.com") return true
+        if (host in SHORTLINK_HOSTS) return true
+        if (!host.endsWith(".tiktok.com")) return false
+        val subdomain = host.removeSuffix(".tiktok.com")
+        if (subdomain.isEmpty() || subdomain.contains('.')) {
+            return subdomain == "www" || subdomain == "m" || subdomain == "t"
+        }
+        return subdomain !in NON_PAGE_SUBDOMAINS
     }
 
     fun isTrustedTikTokMediaHost(rawHost: String?): Boolean {
@@ -86,6 +109,15 @@ object TikTokUrlParser {
 
         val path = uri.path?.trim().orEmpty()
         if (host in SHORTLINK_HOSTS) {
+            T_SHORT_REGEX.matchEntire(path)?.let { match ->
+                val code = match.groupValues[1]
+                return TikTokParsedUrl(
+                    isValid = true,
+                    normalizedUrl = "https://$host/t/$code",
+                    host = host,
+                    kind = TikTokUrlKind.SHORTLINK
+                )
+            }
             val match = SUBDOMAIN_SHORT_CODE_REGEX.matchEntire(path)
                 ?: return TikTokParsedUrl(
                     isValid = false,
@@ -113,7 +145,8 @@ object TikTokUrlParser {
 
         VIDEO_PATH_REGEX.matchEntire(path)?.let { match ->
             val id = match.groupValues[1]
-            val cleanUri = URI("https", "www.tiktok.com", path.trimEnd('/'), null)
+            val cleanPath = path.trimEnd('/')
+            val cleanUri = URI("https", "www.tiktok.com", cleanPath, null)
             return TikTokParsedUrl(
                 isValid = true,
                 normalizedUrl = cleanUri.toASCIIString(),
@@ -125,7 +158,8 @@ object TikTokUrlParser {
 
         PHOTO_PATH_REGEX.matchEntire(path)?.let { match ->
             val id = match.groupValues[1]
-            val cleanUri = URI("https", "www.tiktok.com", path.trimEnd('/'), null)
+            val cleanPath = path.trimEnd('/')
+            val cleanUri = URI("https", "www.tiktok.com", cleanPath, null)
             return TikTokParsedUrl(
                 isValid = true,
                 normalizedUrl = cleanUri.toASCIIString(),
@@ -135,9 +169,12 @@ object TikTokUrlParser {
             )
         }
 
-        (MOBILE_V_REGEX.matchEntire(path) ?: EMBED_REGEX.matchEntire(path))?.let { match ->
+        (SHARE_VIDEO_REGEX.matchEntire(path)
+            ?: MOBILE_V_REGEX.matchEntire(path)
+            ?: EMBED_REGEX.matchEntire(path))?.let { match ->
             val id = match.groupValues[1]
-            val cleanUri = URI("https", "www.tiktok.com", path.trimEnd('/'), null)
+            val canonicalPath = "/@/video/$id"
+            val cleanUri = URI("https", "www.tiktok.com", canonicalPath, null)
             return TikTokParsedUrl(
                 isValid = true,
                 normalizedUrl = cleanUri.toASCIIString(),

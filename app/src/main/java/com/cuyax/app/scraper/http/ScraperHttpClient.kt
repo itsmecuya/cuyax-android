@@ -1,6 +1,7 @@
 package com.cuyax.app.scraper.http
 
 import com.cuyax.app.scraper.contract.ExtractionError
+import com.cuyax.app.scraper.platform.tiktok.TikTokSessionCookies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -17,11 +18,11 @@ data class ScraperHeaderProfile(
 ) {
     companion object {
         val DefaultPublicDesktop = ScraperHeaderProfile(
-            userAgent = "CUYAX-Android/0.1.0 (PublicMetadataClient)"
+            userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         )
 
         val JsonApiClient = ScraperHeaderProfile(
-            userAgent = "CUYAX-Android/0.1.0 (PublicJsonClient)",
+            userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             acceptHeader = "application/json,text/plain;q=0.8,*/*;q=0.5"
         )
     }
@@ -31,7 +32,8 @@ data class ScraperHttpResponse(
     val statusCode: Int,
     val finalUrl: String,
     val headers: Map<String, String>,
-    val body: String
+    val body: String,
+    val contentType: String? = null
 )
 
 sealed interface ScraperHttpResult {
@@ -67,6 +69,7 @@ class ScraperHttpClient(
         try {
             httpClient.newCall(requestBuilder.build()).execute().use { response ->
                 val code = response.code
+                val contentType = response.header("Content-Type")
                 if (code == 401 || code == 403 || code == 451) {
                     return@withContext ScraperHttpResult.Failure(
                         ExtractionError.RestrictedContent(
@@ -94,7 +97,8 @@ class ScraperHttpClient(
                         statusCode = code,
                         finalUrl = response.request.url.toString(),
                         headers = headerMap,
-                        body = bodyString
+                        body = bodyString,
+                        contentType = contentType
                     )
                 )
             }
@@ -122,6 +126,7 @@ class ScraperHttpClient(
                 .callTimeout(25, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
+                .cookieJar(TikTokSessionCookies.cookieJar)
                 .build()
         }
     }

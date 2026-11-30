@@ -1,6 +1,7 @@
 package com.cuyax.app.scraper.contract
 
 import com.cuyax.app.core.model.CuyaxCatalog
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
@@ -186,9 +187,10 @@ data class UrlDetectionOutcome(
 
 object UrlDetector {
     fun extractNormalizedHost(rawUrl: String): String? {
-        val parsed = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return null
-        val host = parsed.host?.lowercase(Locale.ROOT)?.removePrefix("www.")
-        return host?.takeIf { it.isNotBlank() }
+        val trimmed = rawUrl.trim()
+        val parsed = runCatching { URI(trimmed) }.getOrNull()
+        val host = parsed?.host ?: trimmed.toHttpUrlOrNull()?.host
+        return host?.lowercase(Locale.ROOT)?.removePrefix("www.")?.takeIf { it.isNotBlank() }
     }
 
     fun matchesAnyDomain(url: String, domains: List<String>): Boolean {
@@ -216,9 +218,10 @@ object UrlDetector {
             )
         }
 
-        val parsed = runCatching { URI(trimmed) }.getOrNull()
-        val rawScheme = parsed?.scheme?.lowercase(Locale.ROOT)
-        if (parsed == null || rawScheme.isNullOrBlank()) {
+        val httpUrlFallback = trimmed.toHttpUrlOrNull()
+        val parsedUri = runCatching { URI(trimmed) }.getOrNull()
+        val rawScheme = (parsedUri?.scheme ?: httpUrlFallback?.scheme)?.lowercase(Locale.ROOT)
+        if (rawScheme.isNullOrBlank() || (parsedUri == null && httpUrlFallback == null)) {
             return UrlDetectionOutcome(
                 normalizedUrl = null,
                 isValid = false,
@@ -242,8 +245,9 @@ object UrlDetector {
             )
         }
 
-        val host = parsed.host?.lowercase(Locale.ROOT)?.removePrefix("www.")
-        if (host.isNullOrBlank() || !host.contains('.')) {
+        val host = (parsedUri?.host ?: httpUrlFallback?.host)?.lowercase(Locale.ROOT)?.removePrefix("www.")
+        val normalizedString = httpUrlFallback?.toString() ?: parsedUri?.toString()
+        if (host.isNullOrBlank() || !host.contains('.') || normalizedString.isNullOrBlank()) {
             return UrlDetectionOutcome(
                 normalizedUrl = null,
                 isValid = false,
