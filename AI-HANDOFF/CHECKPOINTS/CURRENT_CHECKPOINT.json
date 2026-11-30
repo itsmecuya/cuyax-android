@@ -1,7 +1,7 @@
 {
   "project": "CUYAX",
   "task_id": "RECOVERY-005",
-  "status": "TOOLCHAIN_COMPATIBILITY_ALIGNED_CI_RUNNER_FAILURE_STILL_UNDIAGNOSED",
+  "status": "RECOVERY_006_CI_RETRY_QUEUED_WAITING_FOR_HOSTED_RUNNER",
   "updated_at": "2026-12-01",
   "repository": "https://github.com/itsme-cuya/cuyax-android",
   "active_branch": "main",
@@ -94,7 +94,18 @@
         "annotationsCount": 1,
         "annotationDetails": "Not retrievable through connected GitHub fetch interface"
       },
-      "observation": "The same job fails in approximately 1 second on repeated pushes, and GitHub returns no steps/log URL. This strongly suggests failure at job initialization/runner orchestration rather than a demonstrated Gradle compile/test failure, but exact reason remains unknown."
+      "observation": "The same job fails in approximately 1 second on repeated pushes, and GitHub returns no steps/log URL. This strongly suggests failure at job initialization/runner orchestration rather than a demonstrated Gradle compile/test failure, but exact reason remains unknown.",
+      "retry": {
+        "originalRunId": 46540305360,
+        "originalJobId": 142276930079,
+        "originalRunnerId": 0,
+        "originalRunnerName": "",
+        "originalSteps": [],
+        "retryTriggered": true,
+        "retryJobId": 142277626234,
+        "retryStatus": "queued",
+        "retryObservation": "GitHub rerun endpoint accepted retry. New attempt is queued, unlike original job which failed immediately with no runner assigned. Waiting for runner assignment and execution; no user action required yet."
+      }
     },
     "gradleConfiguration": "NOT_RUN",
     "unitTests": "NOT_RUN",
@@ -108,7 +119,7 @@
     "web_archive_branches_preserved": true,
     "secrets_committed": false
   },
-  "next_task": "RECOVERY-006: inspect the single check-run annotation / GitHub Actions repository settings and runner initialization failure; then rerun the CI job and diagnose Gradle errors if runner starts.",
+  "next_task": "Poll rerun job 142277626234 until runner is assigned and steps/logs appear. If it executes, diagnose actual Gradle results. If it remains queued or fails before runner assignment, determine repository Actions/hosted runner entitlement and document any owner-only action.",
   "documentation_followup_commits": {
     "task_queue": "0969723b1da0bbe48df356ac54741c16c1271a91",
     "handoff": "5dab25283ec65da5b66c07c321f37b6e979fc639",
