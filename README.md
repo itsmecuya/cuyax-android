@@ -1,22 +1,27 @@
 # CUYAX
 
-**DOWNLOAD ANYTHING.**
+**DOWNLOAD ANYTHING.**  
+Independent Multi-Platform Downloader and Media Utility — rewritten as a **React + TypeScript + Tailwind CSS + Express** web application.
 
-Independent, local-first Android Multi-Platform Downloader and Media Utility (`com.cuyax.app`).
+## Features
 
-## Architecture & Features
+- **Home (Universal Media Intake)**: HTTP/HTTPS URL validation, 16-platform detection with honest roadmap readiness status (`EXPERIMENTAL` / `NOT_IMPLEMENTED`), direct media HTTP metadata probing (`HEAD` / `Range`), and experimental public TikTok metadata + stream variant extraction via Express backend routes.
+- **Downloads (Queue, Priority & History)**: Prioritized transfer queue with move up/down controls, High-Priority toggle (bypasses Battery Saver pause constraints), live streaming progress and cancellation, Battery Saver warning banner, search and status filters, batch selection actions, and JSON backup export/import (`DownloadHistoryJsonCodec`).
+- **Tools**: 10 planned local media and discovery utilities organized by category with offline vs. network specifications.
+- **Gallery & Player**: Built-in HTML5 video/audio preview player (play/pause, seek scrub bar, mute, playback speed `1x`–`2x`, fullscreen), local file picker, search/sort controls, IndexedDB caching of completed media downloads, and an offline synthesized WAV preview tone.
+- **Settings**: Light/Dark/System theme modes, English (`en`) and Bahasa Indonesia (`id`) localization, download folder & filename template preview (`FilenameTemplate`), Wi-Fi preference, Battery Saver policy controls, concurrency limit (`1`–`3`), and Project Blueprint inspection.
 
-- **Native Kotlin + Jetpack Compose + Material 3:** Adaptive `NavigationBar` / `NavigationRail` shell, Edge-to-Edge layout, Light/Dark/System themes with pink accents, and bundled `Plus Jakarta Sans`, `DM Sans`, and `JetBrains Mono` typography.
-- **Home (`HomeScreen`):** Universal URL intake, clipboard paste, `ACTION_SEND` share intent handling, localized URL validation, modular `PlatformScraper` status inspection, Room attempt logging, completed recents, and a 16-platform roadmap overview.
-- **Downloads (`DownloadsScreen`):** Queue/Active/Completed/Failed tabs with counts, Room-backed persistent attempt history, search, status filter chips, swipe-to-dismiss with undo, multi-select batch Retry/Delete, and JSON backup Export/Import via Storage Access Framework.
-- **Tools (`ToolsScreen`):** Categorized local-first media tool catalog (`Video & Audio`, `Images & Docs`, `Discovery & Links`) with interactive native engine specification dialogs.
-- **Gallery (`GalleryScreen`):** Local media browser with Storage Access Framework document picker, built-in offline 440Hz WAV preview sample, search & sort (`Newest`, `Name`, `Size`), and native `MediaPlayer`/`VideoView` preview with seek bar, mute, playback speed (`1x`–`2x`), and fullscreen video dialog.
-- **Settings (`SettingsScreen`):** Persistent Jetpack DataStore preferences for theme, EN/ID language, target folder, filename template with live output preview, Wi-Fi only toggle, clipboard detection, concurrent download limit, reset, and Android project architecture inspector.
+## Tech Stack
 
-## Repository Layout
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide Icons, Vite 6
+- **Backend**: Express (`server.ts`) with SSRF-guarded `/api/probe`, `/api/extract/tiktok`, `/api/proxy-download`, and `/api/proxy-thumbnail` routes
 
-- `app/` — Native Android Kotlin + Jetpack Compose application
-- `docs/` — Architecture, roadmap, independence policy, and platform research template
-- `config/` — Remote configuration JSON schema and example
-- `AI-HANDOFF/` — Development governance, state tracking, task queue, and evidence logs
-- `.github/workflows/` — GitHub Actions CI for Android unit tests
+## Scripts
+
+```bash
+npm install
+npm run dev     # Starts Express + Vite middleware on http://0.0.0.0:3000
+npm run lint    # Runs TypeScript check and ESLint
+npm run build   # Builds production client bundle into dist/
+npm start       # Serves production bundle on port 3000
+```

@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --cuyax-bg: #ffffff;
+    --cuyax-surface: #ffffff;
+    --cuyax-surface-variant: #f4f4f5;
+    --cuyax-text: #09090b;
+    --cuyax-muted: #52525b;
+    --cuyax-border: #e4e4e7;
+    --cuyax-primary: #db2777;
+    --cuyax-primary-container: #fce7f3;
+    --cuyax-on-primary-container: #831843;
+  }
+
+  .dark {
+    --cuyax-bg: #09090b;
+    --cuyax-surface: #111114;
+    --cuyax-surface-variant: #18181b;
+    --cuyax-text: #fafafa;
+    --cuyax-muted: #a1a1aa;
+    --cuyax-border: #27272a;
+    --cuyax-primary: #f472b6;
+    --cuyax-primary-container: #500724;
+    --cuyax-on-primary-container: #fbcfe8;
+  }
+
+  html,
+  body {
+    background-color: var(--cuyax-bg);
+    color: var(--cuyax-text);
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
