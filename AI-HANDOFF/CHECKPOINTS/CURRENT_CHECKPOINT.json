@@ -1,11 +1,11 @@
 {
   "project": "CUYAX",
-  "task_id": "RECOVERY-004",
-  "status": "RECOVERY_003_SYNCED_CI_FAILED_ROOT_CAUSE_NOT_YET_CONFIRMED",
+  "task_id": "RECOVERY-005",
+  "status": "TOOLCHAIN_COMPATIBILITY_ALIGNED_CI_RUNNER_FAILURE_STILL_UNDIAGNOSED",
   "updated_at": "2026-12-01",
   "repository": "https://github.com/itsme-cuya/cuyax-android",
   "active_branch": "main",
-  "current_head": "685f57c4a93eb379d635104c445219191bcdd403",
+  "current_head": "e2e76c91e18a92556838a3928cf80548bd1bce6e",
   "parent_commit": "3d941ddd80968a79cb5d19c01fd82b538d8df80b",
   "package_id": "com.cuyax.app",
   "source_of_truth": "GitHub main",
@@ -61,7 +61,32 @@
       "conclusion": "failure",
       "failure_root_cause": "NOT_CONFIRMED; job log retrieval was unavailable through connected GitHub interface"
     },
-    "release_signing_identity": "NOT_VERIFIED"
+    "release_signing_identity": "NOT_VERIFIED",
+    "githubActions": {
+      "previousRuns": [
+        {
+          "id": 46539089912,
+          "sha": "29c0c3029da0b58a45074b48ba65a784fbedb809",
+          "conclusion": "failure"
+        },
+        {
+          "id": 46539392406,
+          "sha": "685f57c4a93eb379d635104c445219191bcdd403",
+          "conclusion": "failure"
+        },
+        {
+          "id": 46539405253,
+          "sha": "601d9fef185a13e999a4d22e12a6921917643c1c",
+          "conclusion": "failure"
+        }
+      ],
+      "jobDetails": "GitHub API returns job status completed/failure but no step list and logs_url=null; direct log retrieval fails. These short runs do not identify a Gradle compilation failure.",
+      "latestToolchainCommit": "e2e76c91e18a92556838a3928cf80548bd1bce6e",
+      "latestRunForToolchainCommit": "NOT_YET_VISIBLE_IN_ACTIONS_LIST"
+    },
+    "gradleConfiguration": "NOT_RUN",
+    "unitTests": "NOT_RUN",
+    "debugApk": "NOT_RUN"
   },
   "safety": {
     "repo_visibility": "PRIVATE",
@@ -71,7 +96,7 @@
     "web_archive_branches_preserved": true,
     "secrets_committed": false
   },
-  "next_task": "RECOVERY-005: obtain actionable CI failure details; verify the AGP 8.7.3 / Gradle 9.3.1 / Kotlin 2.0.21 / KSP compatibility matrix; make a minimal CI correction only after evidence.",
+  "next_task": "RECOVERY-006: confirm whether GitHub Actions is enabled/runner jobs execute for the new toolchain commit; obtain runner logs. If jobs run, fix concrete Gradle/test/lint errors. If runs still have no logs, investigate repository Actions settings/runner availability; do not label Android build failed.",
   "documentation_followup_commits": {
     "task_queue": "0969723b1da0bbe48df356ac54741c16c1271a91",
     "handoff": "5dab25283ec65da5b66c07c321f37b6e979fc639",
@@ -79,5 +104,17 @@
     "evidence": "fe151c68572b82b02080b5ecc3aa746731bd0459",
     "checkpoint_history": "f376dc3ff9afb0d29fc32bd3d799f8731a7a4783",
     "project_state": "685f57c4a93eb379d635104c445219191bcdd403"
+  },
+  "toolchain_changes": {
+    "commitCatalog": "d24834ea41dc2bb35a188c151f0fb267ce051315",
+    "commitWorkflow": "e2e76c91e18a92556838a3928cf80548bd1bce6e",
+    "versions": {
+      "agp": "8.7.2",
+      "kotlin": "2.1.20",
+      "ksp": "2.1.20-1.0.32",
+      "gradle": "8.12.1"
+    },
+    "rationale": "AGP 8.7 requires Gradle >=8.9; Kotlin 2.1.20 fully supports Gradle up to 8.12.1 and AGP up to 8.7.2; KSP version prefix matches Kotlin 2.1.20.",
+    "verification": "Version alignment is based on official compatibility tables and KSP artifact availability; Android Gradle build has not yet run."
   }
 }
