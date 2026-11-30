@@ -1,20 +1,40 @@
 {
   "projectName": "CUYAX",
   "packageId": "com.cuyax.app",
+  "debugApplicationId": "com.cuyax.app.debug",
+  "releaseApplicationId": "com.cuyax.app",
   "tagline": "DOWNLOAD ANYTHING.",
-  "currentPhase": "PHASE_4",
+  "currentPhase": "RECOVERY_AND_PHASE_4",
   "lastCompletedTask": "TASK-004A-B",
+  "recoveryTaskId": "RECOVERY-003",
+  "recoveryStatus": "LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN",
+  "activeBranch": "main",
+  "sourceCommit": "e29b3fab55e146699d2eeef0bc2f7cc2bb23c342",
+  "sourceFixCommit": "71a219f42d272798afa650d181131fe4f196dae5",
+  "buildVerifiedOnCurrentHead": false,
   "versionName": "0.1.0-alpha",
   "versionCode": 1,
   "zeroCostCompliant": true,
+  "gradleToolchain": {
+    "agp": "8.7.3",
+    "kotlin": "2.0.21",
+    "ksp": "2.0.21-1.0.27",
+    "composeBom": "2024.12.01",
+    "targetGradleVersion": "9.3.1",
+    "javaTarget": 17,
+    "minSdk": 26,
+    "targetSdk": 35,
+    "wrapperPresent": false
+  },
   "githubRepository": {
     "name": "cuyax-android",
+    "url": "https://github.com/itsme-cuya/cuyax-android",
     "visibility": "PRIVATE",
     "connected": true,
-    "notes": "Imported and continued via AI Studio Build; no push/publish performed without user approval."
+    "notes": "Main restored to native Android source; RECOVERY-003 edits remain local in AI Studio workspace without .git until synced by owner."
   },
   "implementedScreens": ["Home", "Downloads", "Tools", "Gallery", "Settings"],
-  "implementedScrapers": ["tiktok (EXPERIMENTAL)"],
+  "implementedScrapers": ["tiktok (EXPERIMENTAL - live metadata extraction pending device re-verification)"],
   "implementedTools": [],
   "implementedCoreCapabilities": [
     "DataStore Preferences",
@@ -22,7 +42,20 @@
     "Battery Saver Power Monitoring & Queue Ordering",
     "Direct HTTP/HTTPS Downloader (OkHttp Streaming, HEAD/Range Probe, 206 Resume, WorkManager Foreground Notifications, MediaStore Downloads)",
     "Modular Scraper Framework Foundation (ScraperRegistry, PlatformStatus, ScraperHttpClient, ExtractionEngine, DirectDownloadEnqueueBridge, 15 NOT_IMPLEMENTED Target Platform Adapters)",
-    "TikTok Public Scraper Adapter (TikTokUrlParser, TikTokRedirectResolver, TikTokJsonReader, TikTokMetadataParser, TikTokScraper — EXPERIMENTAL pending live external TikTok verification)",
-    "GitHub Actions Manual Debug APK Workflow (.github/workflows/android-debug-apk.yml producing CUYAX-debug-APK)"
+    "TikTok Public Scraper Adapter (TikTokUrlParser, TikTokRedirectResolver, TikTokJsonReader, TikTokMetadataParser, TikTokSessionCookies, TikTokDiagnostics, TikTokScraper — EXPERIMENTAL)",
+    "GitHub Actions CI, Debug APK & Signed Release APK/AAB Workflows (.github/workflows/android-ci.yml, android-debug-apk.yml, android-release-apk.yml)"
+  ],
+  "pendingLocalEditsUnsynced": [
+    "app/src/main/java/com/cuyax/app/core/download/DownloadNotifications.kt",
+    ".github/workflows/android-ci.yml",
+    ".gitignore",
+    "AI-HANDOFF/HANDOFF.md",
+    "AI-HANDOFF/PROJECT_STATE.json",
+    "AI-HANDOFF/TASK_QUEUE.md",
+    "AI-HANDOFF/EVIDENCE.json",
+    "AI-HANDOFF/CHANGE_HISTORY.md",
+    "AI-HANDOFF/CHECKPOINTS/CURRENT_CHECKPOINT.json",
+    "AI-HANDOFF/CHECKPOINT_HISTORY.md"
   ]
 }
+

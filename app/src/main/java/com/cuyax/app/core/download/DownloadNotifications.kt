@@ -108,7 +108,14 @@ object DownloadNotifications {
         success: Boolean,
         errorDetail: String? = null
     ) {
-        if (!canPostNotifications(context)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         ensureChannel(context)
 
         val openAppIntent = PendingIntent.getActivity(
@@ -157,7 +164,14 @@ object DownloadNotifications {
         bytesDownloaded: Long,
         totalBytes: Long
     ) {
-        if (!canPostNotifications(context)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val notification = buildProgressNotification(context, downloadId, title, bytesDownloaded, totalBytes)
         runCatching {
             NotificationManagerCompat.from(context).notify(notificationIdFor(downloadId), notification)
@@ -168,13 +182,5 @@ object DownloadNotifications {
         runCatching {
             NotificationManagerCompat.from(context).cancel(notificationIdFor(downloadId))
         }
-    }
-
-    private fun canPostNotifications(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS
-        ) == PackageManager.PERMISSION_GRANTED
     }
 }

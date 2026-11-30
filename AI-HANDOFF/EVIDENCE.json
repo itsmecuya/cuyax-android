@@ -106,7 +106,9 @@
         "baseApplicationId": "com.aistudio.cuyax.kzmprt",
         "debugApplicationId": "com.aistudio.cuyax.kzmprt.debug",
         "versionCode": 1,
-        "versionName": "0.1.0-alpha"
+        "versionName": "0.1.0-alpha",
+        "appliesToCurrentHead": false,
+        "historicalNote": "Historical pre-recovery packageId superseded on main (app/build.gradle.kts) by applicationId = com.cuyax.app (debug = com.cuyax.app.debug). Not proof for commit e29b3fab or later."
       },
       "signing": {
         "command": "gradle :app:signingReport",
@@ -153,6 +155,49 @@
       "status": "COMPLETED_READ_ONLY",
       "recommendation": "KEEP_CUYAX",
       "notes": "Read-only technical and GPL-3.0 licensing comparison between CUYAX (local synchronized workspace of private itsme-cuya/cuyax-android, v0.1.0-alpha) and coflyn/Mori (v4.7.0, GPL-3.0-or-later, CapacitorJS/Node). Recommended Strategy A (KEEP CUYAX) due to native Kotlin/Compose/Room/WorkManager/OkHttp 206 architecture, 37/37 unit test baseline, independence from fragile 3P web-wrapper scrapers (TikTokIO/SnapSave/ytmp3.gl), and compliance with AI_RULES.md #2 (no GPL-3.0 code copying) and #8 (private repo)."
+    },
+    {
+      "taskId": "RECOVERY-002",
+      "timestamp": "2026-12-01",
+      "environment": "GitHub repository branch recovery (main-only workflow)",
+      "status": "ANDROID_MAIN_RESTORED_BUILD_NOT_VERIFIED",
+      "sourceCommit": "e29b3fab55e146699d2eeef0bc2f7cc2bb23c342",
+      "sourceFixCommit": "71a219f42d272798afa650d181131fe4f196dae5",
+      "notes": "Restored main to native Android source commit e29b3fab (incorporating PlatformScraper.kt normalizedString fix 71a219f4), archived web branches (main-web-archive-2026-12-01, main-web-attempt-2026-12-01), preserved android-recovery, and created MAIN_ONLY_RESUME.md + CURRENT_CHECKPOINT.json."
+    },
+    {
+      "taskId": "RECOVERY-003",
+      "timestamp": "2026-12-01",
+      "environment": "AI Studio Node/Bun Container (git 2.x, python3 available; NO JDK/java, NO Gradle binary, NO Android SDK, NO adb, NO gh, NO .git directory)",
+      "status": "STATIC_AUDIT_AND_LOCAL_FIXES_PENDING_SYNC_AND_GRADLE_VERIFY",
+      "buildCommand": "NOT_RUN (no JDK/Gradle/Android SDK in container; compile_applet/lint_applet invoke bun only)",
+      "buildResult": "NOT_RUN",
+      "testCommand": "NOT_RUN (JVM unit tests require JDK + Gradle + Android SDK)",
+      "testSummary": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "status": "NOT_RUN"
+      },
+      "staticChecks": {
+        "platformScraperNormalizedString": "PASS (lines 273, 290, 303 use normalizedString; 0 occurrences of parsed.toString in app/src)",
+        "packageIdentity": "PASS (app/build.gradle.kts sets namespace=com.cuyax.app and defaultConfig.applicationId=com.cuyax.app, minSdk=26, targetSdk=35, Java=17)",
+        "gradleWrapperCheck": "CONFIRMED_ABSENT (no gradlew, gradlew.bat, or gradle/wrapper/gradle-wrapper.properties)",
+        "workflowSyntaxAndPythonAst": "PASS (python3 ast.parse + tab checks passed across android-ci.yml, android-debug-apk.yml, android-release-apk.yml)",
+        "secretScan": "PASS (grep scan across app/src found zero embedded API keys, tokens, or secrets)"
+      },
+      "localEditsAppliedUnsynced": [
+        "app/src/main/java/com/cuyax/app/core/download/DownloadNotifications.kt (inlined Build.VERSION/POST_NOTIFICATIONS check directly in postCompletionNotification & updateProgressNotificationIfAllowed for Android Lint [MissingPermission])",
+        ".github/workflows/android-ci.yml (removed broken Node web-companion-verify job; pinned JDK 17 + gradle/actions/setup-gradle@v4 9.3.1 running :app:testDebugUnitTest, :app:lintDebug, :app:assembleDebug)",
+        ".gitignore (restored Android/Gradle/APK/keystore ignore rules)",
+        "AI-HANDOFF/* (reconciled HANDOFF.md, PROJECT_STATE.json, TASK_QUEUE.md, EVIDENCE.json, CHANGE_HISTORY.md, CURRENT_CHECKPOINT.json, CHECKPOINT_HISTORY.md)"
+      ],
+      "limitations": [
+        "Workspace lacks .git directory; all RECOVERY-003 changes remain local to this AI Studio workspace until synchronized to GitHub main.",
+        "Gradle configuration, :app:testDebugUnitTest, :app:lintDebug, :app:assembleDebug, :app:assembleRelease, and Redmi Note 8 Pro physical-device testing remain NOT_RUN.",
+        "TikTok scraper remains EXPERIMENTAL; reported live-device failure ('No downloadable public TikTok media metadata was found on this page') requires a fresh RECOVERY-004 build on a physical device or external network environment."
+      ]
     }
   ]
 }

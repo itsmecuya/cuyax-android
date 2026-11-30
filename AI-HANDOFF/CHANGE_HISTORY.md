@@ -38,3 +38,15 @@
 - No source code, Gradle configuration, dependencies, signing configs, or feature implementation statuses were modified.
 - Concluded **Strategy A (`KEEP CUYAX`)**: preserve native Kotlin/Jetpack Compose foundation, avoid GPL-3.0 copyleft contagion (`AI_RULES.md` #2 & #8) and third-party web-wrapper fragility (`TikTokIO`, `SnapSave`, `ytmp3.gl`), and continue CUYAX roadmap execution cleanly.
 
+## 2026-12-01 — RECOVERY-002 (Restore Native Android `main` on GitHub)
+- Archived older web `main` to `main-web-archive-2026-12-01` and unexpected web scaffold to `main-web-attempt-2026-12-01`.
+- Restored `main` to native Android recovery commit `e29b3fab55e146699d2eeef0bc2f7cc2bb23c342` (incorporating `PlatformScraper.kt` `normalizedString` fix `71a219f42d272798afa650d181131fe4f196dae5`).
+- Added `AI-HANDOFF/MAIN_ONLY_RESUME.md` and `AI-HANDOFF/CHECKPOINTS/CURRENT_CHECKPOINT.json`.
+
+## 2026-12-01 — RECOVERY-003 (Static Audit, CI/Lint Fixes & Handoff Reconciliation — Local Unsynced)
+- Verified workspace layout, `app/build.gradle.kts` (`namespace = "com.cuyax.app"`, `applicationId = "com.cuyax.app"`), `PlatformScraper.kt` (`normalizedString` at lines 273/290/303), zero secrets in `app/src`, and absence of Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.properties`).
+- Fixed Android Lint `[MissingPermission]` pattern in `app/src/main/java/com/cuyax/app/core/download/DownloadNotifications.kt` by inlining `Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED` directly in `postCompletionNotification` and `updateProgressNotificationIfAllowed`.
+- Repaired `.github/workflows/android-ci.yml`: removed dead `web-companion-verify` Node job and configured `android-test` with JDK 17 + `gradle/actions/setup-gradle@v4` (`9.3.1`) running `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` (validated YAML + Python AST across all 3 workflows).
+- Updated `.gitignore` for native Android/Gradle ignores and reconciled `AI-HANDOFF/` (`HANDOFF.md`, `PROJECT_STATE.json`, `TASK_QUEUE.md`, `EVIDENCE.json`, `CHANGE_HISTORY.md`, `CURRENT_CHECKPOINT.json`, `CHECKPOINT_HISTORY.md`).
+- Note: Container runs Node/Bun only (no JDK/Gradle/Android SDK and no `.git`), so Gradle builds/tests/lint remain `NOT_RUN` and these edits remain local to this workspace until synced to GitHub `main`.
+
