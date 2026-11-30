@@ -5,7 +5,7 @@
   "updated_at": "2026-12-01",
   "repository": "https://github.com/itsme-cuya/cuyax-android",
   "active_branch": "main",
-  "current_head": "29c0c3029da0b58a45074b48ba65a784fbedb809",
+  "current_head": "f376dc3ff9afb0d29fc32bd3d799f8731a7a4783",
   "parent_commit": "3d941ddd80968a79cb5d19c01fd82b538d8df80b",
   "package_id": "com.cuyax.app",
   "source_of_truth": "GitHub main",
@@ -71,5 +71,12 @@
     "web_archive_branches_preserved": true,
     "secrets_committed": false
   },
-  "next_task": "RECOVERY-005: diagnose failed GitHub Actions run and validate compatible Gradle/AGP/Kotlin toolchain; fix workflow only after identifying or tightly bounding the failure."
+  "next_task": "RECOVERY-005: obtain actionable CI failure details; verify the AGP 8.7.3 / Gradle 9.3.1 / Kotlin 2.0.21 / KSP compatibility matrix; make a minimal CI correction only after evidence.",
+  "documentation_followup_commits": {
+    "task_queue": "0969723b1da0bbe48df356ac54741c16c1271a91",
+    "handoff": "5dab25283ec65da5b66c07c321f37b6e979fc639",
+    "change_history": "c7db541ebe995f9d8b9747570caaf39348dd4816",
+    "evidence": "fe151c68572b82b02080b5ecc3aa746731bd0459",
+    "checkpoint_history": "f376dc3ff9afb0d29fc32bd3d799f8731a7a4783"
+  }
 }
