@@ -5,7 +5,7 @@
   "updated_at": "2026-12-01",
   "repository": "https://github.com/itsme-cuya/cuyax-android",
   "active_branch": "main",
-  "current_head": "f376dc3ff9afb0d29fc32bd3d799f8731a7a4783",
+  "current_head": "685f57c4a93eb379d635104c445219191bcdd403",
   "parent_commit": "3d941ddd80968a79cb5d19c01fd82b538d8df80b",
   "package_id": "com.cuyax.app",
   "source_of_truth": "GitHub main",
@@ -77,6 +77,7 @@
     "handoff": "5dab25283ec65da5b66c07c321f37b6e979fc639",
     "change_history": "c7db541ebe995f9d8b9747570caaf39348dd4816",
     "evidence": "fe151c68572b82b02080b5ecc3aa746731bd0459",
-    "checkpoint_history": "f376dc3ff9afb0d29fc32bd3d799f8731a7a4783"
+    "checkpoint_history": "f376dc3ff9afb0d29fc32bd3d799f8731a7a4783",
+    "project_state": "685f57c4a93eb379d635104c445219191bcdd403"
   }
 }
