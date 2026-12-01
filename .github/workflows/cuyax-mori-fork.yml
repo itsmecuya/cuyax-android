@@ -189,7 +189,7 @@ jobs:
           # Normalize all user-visible storage defaults across modules without renaming internal bridge APIs or localStorage keys.
           for p in (root / 'public/js').rglob('*.js'):
               s = p.read_text()
-              for old, new in [('Download/Mori', 'Download/CUYAX'), ('Music/Mori', 'Music/CUYAX'), ('Pictures/Mori', 'Pictures/CUYAX'), ('Documents/Mori', 'Documents/CUYAX'), ('Mori/Music', 'CUYAX/Music'), ('Mori Media', 'CUYAX Media'), ('Mori_Media', 'CUYAX_Media'), ('Mori_Batch_Album', 'CUYAX_Batch_Album'), ('"Mori"', '"CUYAX"'), ("'Mori'", "'CUYAX'")]: s = s.replace(old, new)
+              for old, new in [('Download/Mori', 'Download/CUYAX'), ('Music/Mori', 'Music/CUYAX'), ('Pictures/Mori', 'Pictures/CUYAX'), ('Documents/Mori', 'Documents/CUYAX'), ('Mori/Music', 'CUYAX/Music'), ('Mori Media', 'CUYAX Media'), ('Mori_Media', 'CUYAX_Media'), ('Mori_Batch_Album', 'CUYAX_Batch_Album'), ('Mori-App', 'CUYAX-App'), ('"Mori"', '"CUYAX"'), ("'Mori'", "'CUYAX'")]: s = s.replace(old, new)
               p.write_text(s)
 
           p = root / 'README.md'
