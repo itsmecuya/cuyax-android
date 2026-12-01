@@ -242,13 +242,17 @@
         "Reddit public post JSON media extraction",
         "Instagram/Facebook/X/Pinterest/Threads public Open Graph direct-media metadata",
         "Pixiv public preview image metadata",
-        "Bandcamp publicly exposed MP3 stream extraction"
+        "Bandcamp publicly exposed MP3 stream extraction",
+        "Apple Music official iTunes Lookup preview clips only",
+        "Bilibili anonymous public single-file MP4 extraction only"
       ],
       "unitTestCoverage": [
         "Reddit URL and JSON parsing",
         "Open Graph direct-media-only validation and challenge rejection",
         "Bandcamp public MP3 metadata parsing and paywall-safe behavior",
-        "Registry honesty and platform status assertions"
+        "Registry honesty and platform status assertions",
+        "Apple Music official preview URL validation and DRM-safe limitations",
+        "Bilibili public metadata part selection, single MP4 validation, CDN host validation, and restriction handling"
       ],
       "verification": {
         "compile": "Earlier CI run successfully compiled app and unit tests before executing tests; latest head not yet verified",
@@ -261,8 +265,10 @@
       "limitations": [
         "All new adapters remain EXPERIMENTAL.",
         "Public page metadata may not expose direct downloadable media; no media URLs are fabricated.",
-        "YouTube, Spotify, Apple Music, Bilibili, Douyin, RedNote/Xiaohongshu and TeraBox remain NOT_IMPLEMENTED.",
-        "No DRM, paywall, login-wall, private content, CAPTCHA or anti-bot bypass."
+        "No DRM, paywall, login-wall, private content, CAPTCHA or anti-bot bypass.",
+        "Apple Music returns official short preview clips only, never full subscription tracks.",
+        "Bilibili supports only anonymous single-file MP4; DASH merging and login-gated qualities are not supported.",
+        "YouTube, Spotify, Douyin, RedNote/Xiaohongshu and TeraBox remain NOT_IMPLEMENTED."
       ]
     }
   ]
