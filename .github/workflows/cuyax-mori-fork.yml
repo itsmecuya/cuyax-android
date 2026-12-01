@@ -69,6 +69,7 @@ jobs:
           p.write_text(json.dumps(cap, indent=2) + '\n')
           p = root / 'android/app/build.gradle'
           gradle = p.read_text()
+          gradle = re.sub(r'^\s*ndkVersion\s*=.*\n', '', gradle, flags=re.M)
           gradle = gradle.replace('applicationId "com.mori.downloader"', 'applicationId "com.cuyax.app"')
           gradle = gradle.replace('versionCode 26', 'versionCode 1')
           gradle = gradle.replace('versionName "4.7.0"', 'versionName "4.7.0-cuyax.1"')
@@ -124,9 +125,6 @@ jobs:
             git commit -m 'feat: import MORI 4.7.0 as CUYAX fork'
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-
-      - name: Install Android NDK
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
 
       - name: Install npm dependencies
         run: npm ci
