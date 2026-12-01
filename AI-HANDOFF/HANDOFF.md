@@ -42,6 +42,13 @@
 - Experimental adapters now exist for TikTok, Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv (public preview images only), Bandcamp (publicly exposed MP3 stream URLs only), Apple Music (official iTunes preview clips only), and Bilibili (anonymous public single-file MP4 only).
 - Instagram/Facebook/X/Pinterest/Threads/Pixiv use conservative Open Graph/Twitter metadata and accept only direct HTTPS media URLs with recognized file extensions. Reddit uses public post JSON. Bandcamp uses public `data-tralbum` MP3 stream metadata.
 - Five platforms remain `NOT_IMPLEMENTED`: YouTube, Spotify, Douyin, RedNote/Xiaohongshu, and TeraBox.
-- Latest known CI before the Bandcamp/Open Graph test additions found one stale expected remaining-platform count; that assertion was corrected. Latest-head unit tests, lint, and debug APK build are still pending. Apple Music previews use Apple's public iTunes Lookup API; Bilibili is limited to anonymous low-resolution single-file MP4 and does not merge DASH streams.
+- Latest known CI before the Bandcamp/Open Graph test additions found one stale expected remaining-platform count; that assertion was corrected. CI run #46704573440 passed unit tests, Android lint, and debug APK assembly on commit `5f4e8783`. Adapter capability flags were subsequently tightened in `af23f149`; the new head requires a fresh CI run. Apple Music previews use Apple's public iTunes Lookup API; Bilibili is limited to anonymous low-resolution single-file MP4 and does not merge DASH streams.
 - Do not merge or publish until CI passes. Do not mark any new adapter production-ready before live public URL and physical-device end-to-end verification.
 - Safety boundary: public content only. No DRM, purchase/paywall, login-wall, private-content, CAPTCHA, or anti-bot bypass.
+
+
+## Latest verification checkpoint
+
+- CI run #46704573440 passed `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` for commit `5f4e8783`.
+- Artifact `CUYAX-debug-APK` (ID `15518285899`) is available until 2026-12-08; it predates the capability-flag correction commit `af23f149`, so wait for the new head's CI artifact before device-testing the corrected build.
+- Latest source commit: `af23f14978421f0529026c2dc7ce7af1ade13a15`. All 11 experimental adapters remain unverified against live endpoints and on-device; five roadmap platforms remain `NOT_IMPLEMENTED`.
