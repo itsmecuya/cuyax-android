@@ -133,7 +133,6 @@ class ScraperFrameworkTest {
             "https://www.bilibili.com/video/BV1xx" to "bilibili",
             "https://www.douyin.com/video/666" to "douyin",
             "https://www.xiaohongshu.com/explore/777" to "rednote",
-            "https://artist.bandcamp.com/track/song" to "bandcamp",
             "https://1024terabox.com/s/888" to "terabox"
         )
 
@@ -374,7 +373,7 @@ class ScraperFrameworkTest {
             val transfer = directClient.downloadToFile(queuedRequest.sourceUrl, outputPart)
             assertTrue(transfer is TransferResult.Completed)
             assertEquals(mediaPayload.size.toLong(), outputPart.length())
-            val expectedExperimental = setOf("reddit", "instagram", "facebook", "x", "pinterest", "threads", "pixiv")
+            val expectedExperimental = setOf("reddit", "instagram", "facebook", "x", "pinterest", "threads", "pixiv", "bandcamp")
             assertTrue(TargetPlatformCatalog.descriptors.filter { it.platformId !in expectedExperimental && it.platformId != "tiktok" }
                 .all { it.status == PlatformStatus.NOT_IMPLEMENTED })
         } finally {
