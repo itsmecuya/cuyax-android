@@ -76,6 +76,15 @@ class PublicOpenGraphScraper(
             if (raw.isNullOrBlank()) return
             val parsed = raw.trim().toHttpUrlOrNull() ?: return
             if (parsed.scheme != "https") return
+            val path = parsed.encodedPath.lowercase()
+            val directFile = when (kind) {
+                MediaKind.VIDEO -> path.endsWith(".mp4") || path.endsWith(".mov") || path.endsWith(".webm")
+                MediaKind.IMAGE -> path.endsWith(".jpg") || path.endsWith(".jpeg") ||
+                    path.endsWith(".png") || path.endsWith(".webp") || path.endsWith(".gif")
+                else -> false
+            }
+            // Do not mistake an embedded player page or HLS manifest for a media file.
+            if (!directFile) return
             val value = parsed.toString()
             variants.putIfAbsent(value, MediaVariant(id, kind, value, mime))
         }
