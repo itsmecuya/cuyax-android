@@ -9,7 +9,7 @@
   "recoveryTaskId": "RECOVERY-003",
   "recoveryStatus": "LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN",
   "activeBranch": "feature/reddit-public-scraper",
-  "sourceCommit": "fec153a342a24160321303bf32cd1115e1a5f8f5",
+  "sourceCommit": "feee672c189625499315fa39d26af9e7e5287a5d",
   "sourceFixCommit": "71a219f42d272798afa650d181131fe4f196dae5",
   "buildVerifiedOnCurrentHead": false,
   "versionName": "0.1.0-alpha",
@@ -41,15 +41,17 @@
     "Settings"
   ],
   "implementedScrapers": [
-    "tiktok (EXPERIMENTAL - public HTML/oEmbed; tested public URL blocked by platform WAF, no bypass)",
-    "reddit (EXPERIMENTAL - public post JSON for video/image/gallery; live endpoint/device verification pending)",
+    "tiktok (EXPERIMENTAL - public metadata extraction; tested public URL blocked by platform WAF, no bypass)",
+    "reddit (EXPERIMENTAL - public post JSON video/image/gallery extraction; live endpoint/device verification pending)",
     "instagram (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
     "facebook (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
     "x (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
     "pinterest (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
     "threads (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
     "pixiv (EXPERIMENTAL - public preview image only; original-resolution/login-gated content not accessed)",
-    "bandcamp (EXPERIMENTAL - publicly exposed mp3-128 stream URLs only; purchase-gated tracks not unlocked)"
+    "bandcamp (EXPERIMENTAL - publicly exposed MP3 stream URLs only; purchase-gated tracks not unlocked)",
+    "apple_music (EXPERIMENTAL - official iTunes Lookup preview clips only; full subscription/DRM tracks not extracted)",
+    "bilibili (EXPERIMENTAL - anonymous public single-file MP4 only; login-gated qualities and DASH streams unsupported)"
   ],
   "implementedTools": [],
   "implementedCoreCapabilities": [
@@ -82,16 +84,14 @@
     "status": "IN_PROGRESS_CI_PENDING",
     "branch": "feature/reddit-public-scraper",
     "pullRequest": "https://github.com/itsme-cuya/cuyax-android/pull/1",
-    "headCommit": "fec153a342a24160321303bf32cd1115e1a5f8f5",
-    "unitTests": "CI pending on latest head; previous run identified and corrected stale expected platform count",
-    "lint": "NOT_VERIFIED_ON_LATEST_HEAD",
-    "debugApk": "NOT_VERIFIED_ON_LATEST_HEAD",
+    "headCommit": "feee672c189625499315fa39d26af9e7e5287a5d",
+    "unitTests": "PENDING_LATEST_HEAD",
+    "lint": "PENDING_LATEST_HEAD",
+    "debugApk": "PENDING_LATEST_HEAD",
     "liveDeviceVerification": "PENDING",
     "remainingNotImplemented": [
       "youtube",
       "spotify",
-      "apple_music",
-      "bilibili",
       "douyin",
       "rednote",
       "terabox"
