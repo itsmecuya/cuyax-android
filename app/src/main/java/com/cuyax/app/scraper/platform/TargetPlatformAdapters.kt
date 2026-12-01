@@ -15,6 +15,7 @@ import com.cuyax.app.scraper.http.ScraperHttpClient
 import com.cuyax.app.scraper.platform.tiktok.TikTokScraper
 import com.cuyax.app.scraper.platform.reddit.RedditScraper
 import com.cuyax.app.scraper.platform.opengraph.PublicOpenGraphScraper
+import com.cuyax.app.scraper.platform.bandcamp.BandcampScraper
 
 /**
  * Modular adapter base for individual platform scrapers.
@@ -265,15 +266,15 @@ object TargetPlatformCatalog {
             platformId = "bandcamp",
             platformName = "Bandcamp",
             supportedDomains = listOf("bandcamp.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = false,
                 supportsAudio = true,
                 supportsCollection = true
             ),
-            notesEn = "Public streamable track & album metadata planned in Phase 7.",
-            notesId = "Metadata trek & album publik direncanakan di Fase 7."
+            notesEn = "Experimental public MP3 stream extraction only; purchase-gated tracks are never unlocked.",
+            notesId = "Ekstraksi stream MP3 publik eksperimental; trek berbayar tidak dibuka."
         ),
         ScraperDescriptor(
             platformId = "terabox",
@@ -300,6 +301,8 @@ object TargetPlatformCatalog {
                 registry.register(TikTokScraper(httpClient = httpClient))
             } else if (spec.platformId == "reddit") {
                 registry.register(RedditScraper(httpClient = httpClient))
+            } else if (spec.platformId == "bandcamp") {
+                registry.register(BandcampScraper(httpClient = httpClient))
             } else if (spec.platformId in setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv")) {
                 registry.register(PublicOpenGraphScraper(spec = spec, httpClient = httpClient))
             } else {
