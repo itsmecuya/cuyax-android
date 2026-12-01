@@ -12,7 +12,8 @@
     "cli": "node cli/index.js",
     "build:android": "npx cap sync android && cd android && ./gradlew assembleDebug",
     "build:android:release": "npx cap sync android && cd android && ./gradlew assembleRelease",
-    "build:ios:ipa": "export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 && npx cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath build/Mori.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=\"\" && mkdir -p Payload && cp -r build/Mori.xcarchive/Products/Applications/App.app Payload/ && zip -r \"Mori v4.7.0.ipa\" Payload && rm -rf Payload build"
+    "build:ios:ipa": "export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 && npx cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath build/Mori.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=\"\" && mkdir -p Payload && cp -r build/Mori.xcarchive/Products/Applications/App.app Payload/ && zip -r \"Mori v4.7.0.ipa\" Payload && rm -rf Payload build",
+    "postinstall": "node scripts/apply-native-biometric-hardening.mjs"
   },
   "keywords": [],
   "author": "",
@@ -29,7 +30,7 @@
     "@capacitor/ios": "^7.6.8",
     "@capacitor/network": "^7.0.4",
     "@capacitor/share": "^7.0.4",
-    "@capgo/capacitor-native-biometric": "^7.6.0",
+    "@capgo/capacitor-native-biometric": "7.6.0",
     "axios": "^1.16.0",
     "cheerio": "^1.2.0",
     "fflate": "^0.8.3",
