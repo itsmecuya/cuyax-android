@@ -1,9 +1,7 @@
 name: CUYAX MORI Fork Import + Android Build
 
 on:
-  push:
-    branches:
-      - feature/mori-fork-baseline
+  workflow_dispatch:
 
 concurrency:
   group: cuyax-mori-fork-${{ github.ref }}
