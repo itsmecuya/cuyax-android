@@ -39,9 +39,9 @@
 ## Active Public Scraper Expansion (2026-12-01)
 
 - Work is isolated on `feature/reddit-public-scraper`; draft PR: https://github.com/itsme-cuya/cuyax-android/pull/1. `main` has not been changed by this feature branch.
-- Experimental adapters now exist for TikTok, Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv (public preview images only), and Bandcamp (publicly exposed MP3 stream URLs only).
+- Experimental adapters now exist for TikTok, Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv (public preview images only), Bandcamp (publicly exposed MP3 stream URLs only), Apple Music (official iTunes preview clips only), and Bilibili (anonymous public single-file MP4 only).
 - Instagram/Facebook/X/Pinterest/Threads/Pixiv use conservative Open Graph/Twitter metadata and accept only direct HTTPS media URLs with recognized file extensions. Reddit uses public post JSON. Bandcamp uses public `data-tralbum` MP3 stream metadata.
-- Seven platforms remain `NOT_IMPLEMENTED`: YouTube, Spotify, Apple Music, Bilibili, Douyin, RedNote/Xiaohongshu, and TeraBox.
-- Latest known CI before the Bandcamp/Open Graph test additions found one stale expected remaining-platform count; that assertion was corrected. Latest-head unit tests, lint, and debug APK build are still pending.
+- Five platforms remain `NOT_IMPLEMENTED`: YouTube, Spotify, Douyin, RedNote/Xiaohongshu, and TeraBox.
+- Latest known CI before the Bandcamp/Open Graph test additions found one stale expected remaining-platform count; that assertion was corrected. Latest-head unit tests, lint, and debug APK build are still pending. Apple Music previews use Apple's public iTunes Lookup API; Bilibili is limited to anonymous low-resolution single-file MP4 and does not merge DASH streams.
 - Do not merge or publish until CI passes. Do not mark any new adapter production-ready before live public URL and physical-device end-to-end verification.
 - Safety boundary: public content only. No DRM, purchase/paywall, login-wall, private-content, CAPTCHA, or anti-bot bypass.
