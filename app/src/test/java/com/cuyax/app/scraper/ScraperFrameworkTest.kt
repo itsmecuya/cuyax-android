@@ -110,7 +110,7 @@ class ScraperFrameworkTest {
         }
         val implementedIds = experimentalIds + setOf("tiktok", "reddit", "bandcamp")
         val remaining = descriptors.filter { it.platformId !in implementedIds }
-        assertEquals(7, remaining.size)
+        assertEquals(6, remaining.size)
         assertTrue(remaining.all { it.status == PlatformStatus.NOT_IMPLEMENTED })
         assertTrue(registry.registeredScrapers().filter { it.platformId !in implementedIds }.none { it.isImplemented })
     }
