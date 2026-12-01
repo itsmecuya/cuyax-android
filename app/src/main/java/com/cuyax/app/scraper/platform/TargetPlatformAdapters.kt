@@ -17,6 +17,7 @@ import com.cuyax.app.scraper.platform.reddit.RedditScraper
 import com.cuyax.app.scraper.platform.opengraph.PublicOpenGraphScraper
 import com.cuyax.app.scraper.platform.bandcamp.BandcampScraper
 import com.cuyax.app.scraper.platform.applemusic.AppleMusicPreviewScraper
+import com.cuyax.app.scraper.platform.bilibili.BilibiliScraper
 
 /**
  * Modular adapter base for individual platform scrapers.
@@ -212,15 +213,15 @@ object TargetPlatformCatalog {
             platformId = "bilibili",
             platformName = "Bilibili",
             supportedDomains = listOf("bilibili.com", "b23.tv"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
                 supportsAudio = true,
                 supportsQualitySelection = true
             ),
-            notesEn = "Public video metadata lookup planned in Phase 7.",
-            notesId = "Pencarian metadata video publik direncanakan di Fase 7."
+            notesEn = "Experimental anonymous public MP4 only; login-gated qualities and DASH streams are not accessed.",
+            notesId = "Hanya MP4 publik anonim eksperimental; kualitas yang perlu login dan stream DASH tidak diakses."
         ),
         ScraperDescriptor(
             platformId = "pixiv",
@@ -306,6 +307,8 @@ object TargetPlatformCatalog {
                 registry.register(BandcampScraper(httpClient = httpClient))
             } else if (spec.platformId == "apple_music") {
                 registry.register(AppleMusicPreviewScraper(httpClient = httpClient))
+            } else if (spec.platformId == "bilibili") {
+                registry.register(BilibiliScraper(httpClient = httpClient))
             } else if (spec.platformId in setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv")) {
                 registry.register(PublicOpenGraphScraper(spec = spec, httpClient = httpClient))
             } else {
