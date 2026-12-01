@@ -73,3 +73,9 @@
 - Added Bilibili anonymous public metadata and single-file MP4 extraction using public metadata/playurl endpoints. Login-gated qualities and DASH stream merging remain unsupported.
 - Added unit tests for official preview URL validation, Bilibili page-part metadata, direct MP4/CDN validation, and restricted/unavailable stream handling.
 - Both adapters remain `EXPERIMENTAL`; live endpoint and physical-device verification is pending.
+
+
+## 2026-12-01 — SCRAPER-EXPANSION-001 CI checkpoint and capability audit
+- GitHub Actions run `46704573440` passed unit tests, Android lint, and debug APK assembly on PR merge SHA `28a5496d` (head `5f4e8783`). Artifact `CUYAX-debug-APK` ID `15518285899` uploaded successfully.
+- Static audit found several capability flags overstated what the adapters actually return. Updated the catalog: Open Graph adapters no longer claim collection or quality selection; Reddit no longer claims audio or quality selection; Bilibili no longer claims audio or quality selection; Pixiv no longer claims collection. Facebook image support is now accurately represented.
+- Latest code commit `af23f149` requires a fresh CI run. All adapters remain EXPERIMENTAL pending live endpoint and physical-device end-to-end validation; YouTube, Spotify, Douyin, RedNote, and TeraBox remain NOT_IMPLEMENTED.
