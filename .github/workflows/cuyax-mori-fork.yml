@@ -49,7 +49,7 @@ jobs:
           data = json.loads(p.read_text())
           data['name'] = 'cuyax'
           data['version'] = '4.7.0-cuyax.1'
-          data['license'] = 'GPL-3.0-or-later'
+          data['license'] = 'GPL-3.0'
           data.get('scripts', {}).pop('compile:scrapers', None)
           data.get('scripts', {}).pop('cli:publish', None)
           p.write_text(json.dumps(data, indent=2) + '\n')
@@ -131,7 +131,7 @@ jobs:
           s = s.replace('alt="Mori Logo"', 'alt="CUYAX Logo"')
           s = s.replace('<h1 align="center">Mori</h1>', '<h1 align="center">CUYAX</h1>')
           s = s.replace('<title>Mori</title>', '<title>CUYAX</title>')
-          notice = '\n> CUYAX is an independent rebranded fork of MORI v4.7.0.\n> Upstream source: https://github.com/coflyn/Mori\n> Imported commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`\n> License: GPL-3.0-or-later; upstream copyright and license are retained.\n\n'
+          notice = '\n> CUYAX is an independent rebranded fork of MORI v4.7.0.\n> Upstream source: https://github.com/coflyn/Mori\n> Imported commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`\n> License: GPL-3.0; upstream copyright and license are retained.\n\n'
           marker = '<h1 align="center">CUYAX</h1>'
           s = s.replace(marker, marker + notice, 1)
           p.write_text(s)
