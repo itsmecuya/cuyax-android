@@ -112,6 +112,7 @@ jobs:
                       '<path d="M54 40 V68 M43 57 L54 68 L65 57" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>\n'
                       '</svg>\n')
           (root / 'assets/cuyax-icon.svg').write_text(icon_svg)
+          (root / 'public/assets/cuyax-icon.svg').write_text(icon_svg)
           p = root / 'public/index.html'
           s = p.read_text().replace('assets/icon.png', 'assets/cuyax-icon.svg')
           p.write_text(s)
