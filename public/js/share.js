@@ -405,7 +405,7 @@ function renderDownloadList(result) {
       <div class="dl-badge" style="flex-shrink: 0;">${downloadBadgeText}</div>
     `;
 
-    btn.onclick = () => triggerDownload(dl, result.title || "Mori_Media", idx);
+    btn.onclick = () => triggerDownload(dl, result.title || "CUYAX_Media", idx);
     downloadList.appendChild(btn);
   });
 
@@ -784,7 +784,7 @@ function getFolderForPlatform(platform) {
     bandcamp: "Bandcamp",
     pixiv: "Pixiv",
   };
-  const base = localStorage.getItem("mori_download_path") || "Mori";
+  const base = localStorage.getItem("mori_download_path") || "CUYAX";
   const sub = subfolders[platform] || "";
   const autoFolder = localStorage.getItem("mori_auto_folder") !== "false";
   return autoFolder && sub ? `${base}/${sub}` : base;
@@ -796,7 +796,7 @@ function generateFilename(title, type, index) {
     .trim();
 
   const isTrackType = /^\d+\.\s+/.test(cleanTypeLabel);
-  let effectiveTitle = title || "Mori_Media";
+  let effectiveTitle = title || "CUYAX_Media";
   if (isTrackType) {
     effectiveTitle =
       cleanTypeLabel.replace(/^\d+\.\s+/, "").trim() || cleanTypeLabel;

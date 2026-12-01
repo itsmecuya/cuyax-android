@@ -33,16 +33,16 @@ export function formatPathDisplay(pathStr) {
 
 export let customPath = (() => {
   const p = localStorage.getItem("mori_download_path");
-  if (!p || p === "Mori") return "Download/Mori";
+  if (!p || p === "CUYAX") return "Download/CUYAX";
   return normalizeSavedPath(p);
 })();
 
 export let customMusicPath = (() => {
   const p = localStorage.getItem("mori_music_path");
-  if (!p || p === "Mori/Music" || p === "Music/Mori") {
+  if (!p || p === "CUYAX/Music" || p === "Music/CUYAX") {
     const isAndroid = window.Capacitor?.getPlatform?.() === "android";
-    if (isAndroid) return "Download/Mori/Music";
-    return p || "Music/Mori";
+    if (isAndroid) return "Download/CUYAX/Music";
+    return p || "Music/CUYAX";
   }
   return normalizeSavedPath(p);
 })();
@@ -103,8 +103,8 @@ export async function updateStorageInfo() {
     let totalSize = 0;
     if (Filesystem) {
       totalSize += await getFolderSize("", "CACHE");
-      const vPath = customPath || "Download/Mori";
-      const mPath = customMusicPath || "Music/Mori";
+      const vPath = customPath || "Download/CUYAX";
+      const mPath = customMusicPath || "Music/CUYAX";
       const primaryV = await getFolderSize(vPath, "EXTERNAL_STORAGE");
       const legacyV = await getFolderSize(vPath, "EXTERNAL");
       totalSize += Math.max(primaryV, legacyV);
@@ -209,18 +209,18 @@ export function initStorageSettings() {
       chip.className = "mori-status-chip " + (granted ? "granted" : "warning");
     }
 
-    // If permission is revoked / not granted, immediately fallback any outside path to Download/Mori
+    // If permission is revoked / not granted, immediately fallback any outside path to Download/CUYAX
     if (!granted) {
       let changed = false;
       const currentVideo = (localStorage.getItem("mori_download_path") || customPath || "").trim();
       if (
         currentVideo &&
         !currentVideo.toLowerCase().startsWith("download") &&
-        currentVideo !== "Mori"
+        currentVideo !== "CUYAX"
       ) {
-        customPath = "Download/Mori";
-        localStorage.setItem("mori_download_path", "Download/Mori");
-        if (pathVal) pathVal.textContent = formatPathDisplay("Download/Mori");
+        customPath = "Download/CUYAX";
+        localStorage.setItem("mori_download_path", "Download/CUYAX");
+        if (pathVal) pathVal.textContent = formatPathDisplay("Download/CUYAX");
         changed = true;
       }
 
@@ -228,11 +228,11 @@ export function initStorageSettings() {
       if (
         currentMusic &&
         !currentMusic.toLowerCase().startsWith("download") &&
-        currentMusic !== "Mori/Music"
+        currentMusic !== "CUYAX/Music"
       ) {
-        customMusicPath = "Download/Mori/Music";
-        localStorage.setItem("mori_music_path", "Download/Mori/Music");
-        if (musicPathVal) musicPathVal.textContent = formatPathDisplay("Download/Mori/Music");
+        customMusicPath = "Download/CUYAX/Music";
+        localStorage.setItem("mori_music_path", "Download/CUYAX/Music");
+        if (musicPathVal) musicPathVal.textContent = formatPathDisplay("Download/CUYAX/Music");
         changed = true;
       }
 
@@ -264,16 +264,16 @@ export function initStorageSettings() {
   // Helper for preset chips
   const getVideoPresets = () => {
     if (isAndroid) {
-      return ["Download/Mori", "Movies/Mori", "DCIM/Mori", "Download"];
+      return ["Download/CUYAX", "Movies/Mori", "DCIM/Mori", "Download"];
     }
-    return ["Mori", "Videos"];
+    return ["CUYAX", "Videos"];
   };
 
   const getMusicPresets = () => {
     if (isAndroid) {
-      return ["Download/Mori/Music", "Music/Mori", "Download/Mori"];
+      return ["Download/CUYAX/Music", "Music/CUYAX", "Download/CUYAX"];
     }
-    return ["Music", "Mori/Music"];
+    return ["Music", "CUYAX/Music"];
   };
 
   // 3. Video Download Path Picker
@@ -329,10 +329,10 @@ export function initStorageSettings() {
             : true;
 
           if (isAndroid && !hasPerm && !newPath.toLowerCase().startsWith("download")) {
-            showToast(lang["desc-all-files-access"] || "All Files Access required. Reverted to Download/Mori.");
-            customPath = "Download/Mori";
-            localStorage.setItem("mori_download_path", "Download/Mori");
-            if (pathVal) pathVal.textContent = formatPathDisplay("Download/Mori");
+            showToast(lang["desc-all-files-access"] || "All Files Access required. Reverted to Download/CUYAX.");
+            customPath = "Download/CUYAX";
+            localStorage.setItem("mori_download_path", "Download/CUYAX");
+            if (pathVal) pathVal.textContent = formatPathDisplay("Download/CUYAX");
           } else {
             customPath = newPath;
             localStorage.setItem("mori_download_path", newPath);
@@ -389,7 +389,7 @@ export function initStorageSettings() {
 
       document.getElementById("resetPathBtn")?.addEventListener("click", () => {
         if (input) {
-          input.value = isAndroid ? "Download/Mori" : "Movies/Mori";
+          input.value = isAndroid ? "Download/CUYAX" : "Movies/Mori";
           updateActiveChips();
           input.focus();
         }
@@ -432,7 +432,7 @@ export function initStorageSettings() {
            <span class="path-label-sm">${lang["label-custom-directory"] || "Target Directory"}</span>
            <div class="mori-input-with-icon">
              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
-             <input type="text" id="customMusicPathInput" class="mori-input-noborder" value="${customMusicPath}" placeholder="e.g. Music/Mori" spellcheck="false" autocomplete="off">
+             <input type="text" id="customMusicPathInput" class="mori-input-noborder" value="${customMusicPath}" placeholder="e.g. Music/CUYAX" spellcheck="false" autocomplete="off">
            </div>
          </div>
          <span class="path-label-sm">${lang["label-path-presets"] || "Presets"}</span>
@@ -454,10 +454,10 @@ export function initStorageSettings() {
             : true;
 
           if (isAndroid && !hasPerm && !newPath.toLowerCase().startsWith("download")) {
-            showToast(lang["desc-all-files-access"] || "All Files Access required. Reverted to Download/Mori.");
-            customMusicPath = "Download/Mori/Music";
-            localStorage.setItem("mori_music_path", "Download/Mori/Music");
-            if (musicPathVal) musicPathVal.textContent = formatPathDisplay("Download/Mori/Music");
+            showToast(lang["desc-all-files-access"] || "All Files Access required. Reverted to Download/CUYAX.");
+            customMusicPath = "Download/CUYAX/Music";
+            localStorage.setItem("mori_music_path", "Download/CUYAX/Music");
+            if (musicPathVal) musicPathVal.textContent = formatPathDisplay("Download/CUYAX/Music");
           } else {
             customMusicPath = newPath;
             localStorage.setItem("mori_music_path", newPath);
@@ -514,7 +514,7 @@ export function initStorageSettings() {
 
       document.getElementById("resetMusicPathBtn")?.addEventListener("click", () => {
         if (input) {
-          input.value = "Music/Mori";
+          input.value = "Music/CUYAX";
           updateActiveChips();
           input.focus();
         }

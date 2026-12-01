@@ -130,7 +130,7 @@ export function getCleanDirectoryPath(item, rawFile, itemType) {
     (item?.url && item.url.includes("pinterest"));
 
   if (isPhoto) {
-    return localStorage.getItem("mori_photo_path") || "Pictures/Mori";
+    return localStorage.getItem("mori_photo_path") || "Pictures/CUYAX";
   }
 
   return (

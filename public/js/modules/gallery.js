@@ -93,12 +93,12 @@ export function getGalleryScanFolders() {
       if (trimmed && !folders.includes(trimmed)) folders.push(trimmed);
     }
   };
-  add(localStorage.getItem("mori_download_path") || "Download/Mori");
+  add(localStorage.getItem("mori_download_path") || "Download/CUYAX");
   add(localStorage.getItem("mori_video_path"));
-  add(localStorage.getItem("mori_music_path") || "Music/Mori");
-  add("Download/Mori/Music");
-  add(localStorage.getItem("mori_photo_path") || "Pictures/Mori");
-  add(localStorage.getItem("mori_pdf_path") || "Documents/Mori");
+  add(localStorage.getItem("mori_music_path") || "Music/CUYAX");
+  add("Download/CUYAX/Music");
+  add(localStorage.getItem("mori_photo_path") || "Pictures/CUYAX");
+  add(localStorage.getItem("mori_pdf_path") || "Documents/CUYAX");
   return folders;
 }
 

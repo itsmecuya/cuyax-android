@@ -2,7 +2,7 @@
 import { Filesystem, showToast, triggerHaptic } from "../../utils/index.js";
 import { t } from "../../i18n/index.js";
 
-export async function saveBlobToMori(blob, fileName, folder = "Download/Mori", meta = {}) {
+export async function saveBlobToMori(blob, fileName, folder = "Download/CUYAX", meta = {}) {
   if (!blob) {
     showToast(t("toast-no-data"));
     return { success: false, error: "No blob data" };
@@ -70,7 +70,7 @@ export async function saveBlobToMori(blob, fileName, folder = "Download/Mori", m
   // 3. Capacitor Filesystem Plugin (iOS / Android fallback)
   if (typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.() && Filesystem) {
     const directories = ["EXTERNAL_STORAGE", "DOCUMENTS", "EXTERNAL"];
-    const foldersToTry = [folder, "Download/Mori", "Documents/Mori"];
+    const foldersToTry = [folder, "Download/CUYAX", "Documents/CUYAX"];
 
     for (const targetFolder of foldersToTry) {
       for (const dir of directories) {

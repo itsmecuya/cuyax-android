@@ -194,7 +194,7 @@ export async function startNativeDownload(
   const isMultiDownload =
     window._moriPlaylistDownloading || window._moriActiveDownloadsCount > 1;
 
-  let effectiveTitle = title || "Mori Media";
+  let effectiveTitle = title || "CUYAX Media";
   const dlId = `dl_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   let itemCancelled = false;
   let progressListener = null;
@@ -366,16 +366,16 @@ export async function startNativeDownload(
       ? window.MoriMainBridge.hasAllFilesPermission()
       : true;
 
-    const defaultVideoFolder = "Download/Mori";
-    const defaultMusicFolder = isAndroid ? "Download/Mori/Music" : "Music/Mori";
+    const defaultVideoFolder = "Download/CUYAX";
+    const defaultMusicFolder = isAndroid ? "Download/CUYAX/Music" : "Music/CUYAX";
 
     let targetFolder = isAudio
       ? (rawMusicFolder || defaultMusicFolder)
       : (rawVideoFolder || defaultVideoFolder);
 
-    if (targetFolder === "Mori") {
+    if (targetFolder === "CUYAX") {
       targetFolder = defaultVideoFolder;
-    } else if (targetFolder === "Mori/Music") {
+    } else if (targetFolder === "CUYAX/Music") {
       targetFolder = defaultMusicFolder;
     }
 
@@ -384,10 +384,10 @@ export async function startNativeDownload(
       (isAudio ? defaultMusicFolder : defaultVideoFolder);
 
     // Android Scoped Storage fallback:
-    // If All Files Access is not granted, automatically save into Download/Mori default
+    // If All Files Access is not granted, automatically save into Download/CUYAX default
     if (isAndroid && !hasAllFiles) {
       if (!targetFolder.toLowerCase().startsWith("download")) {
-        targetFolder = isAudio ? "Download/Mori/Music" : "Download/Mori";
+        targetFolder = isAudio ? "Download/CUYAX/Music" : "Download/CUYAX";
       }
     }
 

@@ -1483,10 +1483,10 @@ export async function exportGalleryToPdf(
 
     // Dynamic folder structure for PDF exports
     let pdfSubfolder = (
-      localStorage.getItem("mori_download_path") || "Download/Mori"
+      localStorage.getItem("mori_download_path") || "Download/CUYAX"
     ).trim();
-    if (pdfSubfolder === "Mori") {
-      pdfSubfolder = "Download/Mori";
+    if (pdfSubfolder === "CUYAX") {
+      pdfSubfolder = "Download/CUYAX";
     }
     if (localStorage.getItem("mori_auto_folder") !== "false") {
       const firstUrl = (items[0]?.url || "").toLowerCase();

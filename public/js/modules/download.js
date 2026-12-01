@@ -452,9 +452,9 @@ downloadBtn.addEventListener("click", async () => {
                           itemTitle
                             .replace(/[\\/:*?"<>|#%&{}\[\]@$^+=~`';,]/g, "")
                             .trim()
-                            .substring(0, 60) || "Mori_Batch_Album";
+                            .substring(0, 60) || "CUYAX_Batch_Album";
                         const pdfFileName = `${sanitizedTitle}.pdf`;
-                        let savedPdfPath = `Download/Mori/${pdfFileName}`;
+                        let savedPdfPath = `Download/CUYAX/${pdfFileName}`;
                         let pdfDir = "EXTERNAL_STORAGE";
                         if (
                           window.Capacitor?.isNativePlatform?.() &&

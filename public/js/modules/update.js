@@ -35,7 +35,7 @@ async function fetchLatestRelease() {
       url: UPDATE_CHECK_URL,
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "Mori-App",
+        "User-Agent": "CUYAX-App",
       },
     });
     data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
@@ -138,8 +138,8 @@ async function downloadAndInstallApk(apkAsset, latest, btn) {
   }
 
   const lang = translations[currentLang] || {};
-  const apkFileName = apkAsset.name || `Mori-v${latest}.apk`;
-  const targetPath = `Download/Mori/${apkFileName}`;
+  const apkFileName = apkAsset.name || `CUYAX-v${latest}.apk`;
+  const targetPath = `Download/CUYAX/${apkFileName}`;
   let progressListener = null;
 
   const dlPrefix = (
@@ -376,17 +376,17 @@ shareAppBtn?.addEventListener("click", async () => {
   const lang = translations[currentLang];
   if (window.Capacitor?.isNativePlatform?.() && Share) {
     await Share.share({
-      title: "Mori App",
+      title: "CUYAX App",
       text: lang["share-msg"],
-      url: "https://github.com/coflyn/Mori",
-      dialogTitle: "Share Mori",
+      url: "https://github.com/itsme-cuya/cuyax-android",
+      dialogTitle: "Share CUYAX",
     });
   } else {
     if (navigator.share) {
       navigator.share({
-        title: "Mori App",
+        title: "CUYAX App",
         text: lang["share-msg"],
-        url: "https://github.com/coflyn/Mori",
+        url: "https://github.com/itsme-cuya/cuyax-android",
       });
     } else {
       showToast(t("toast-share-not-supported"));
@@ -403,9 +403,9 @@ window.testUpdatePopup = (mockVersion = "4.5.3") => {
       body: "- **Batch Media Format Setting**:\n- **Pure Audio Batch Handling**:\n- **Batch YouTube Shorts Normalization**:\n- **YouTube Shorts Download (#20)**:",
       assets: [
         {
-          name: `Mori-v${mockVersion}.apk`,
+          name: `CUYAX-v${mockVersion}.apk`,
           size: 3565158,
-          browser_download_url: "https://github.com/coflyn/Mori/releases/latest",
+          browser_download_url: "https://github.com/itsme-cuya/cuyax-android/releases/latest",
         },
       ],
     },
