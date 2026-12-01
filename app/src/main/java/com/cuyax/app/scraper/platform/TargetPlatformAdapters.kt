@@ -14,6 +14,7 @@ import com.cuyax.app.scraper.http.ScraperHeaderProfile
 import com.cuyax.app.scraper.http.ScraperHttpClient
 import com.cuyax.app.scraper.platform.tiktok.TikTokScraper
 import com.cuyax.app.scraper.platform.reddit.RedditScraper
+import com.cuyax.app.scraper.platform.opengraph.PublicOpenGraphScraper
 
 /**
  * Modular adapter base for individual platform scrapers.
@@ -80,15 +81,15 @@ object TargetPlatformCatalog {
             platformId = "instagram",
             platformName = "Instagram",
             supportedDomains = listOf("instagram.com", "instagr.am"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
                 supportsImage = true,
                 supportsCollection = true
             ),
-            notesEn = "Public posts/reels only; private or login-gated content never bypassed.",
-            notesId = "Hanya postingan/reel publik; konten privat atau terkunci login tidak dilewati."
+            notesEn = "Experimental public Open Graph media metadata; private or login-gated content is never bypassed.",
+            notesId = "Metadata media Open Graph publik eksperimental; konten privat atau terkunci login tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "youtube",
@@ -108,20 +109,20 @@ object TargetPlatformCatalog {
             platformId = "facebook",
             platformName = "Facebook",
             supportedDomains = listOf("facebook.com", "fb.watch", "m.facebook.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
                 supportsQualitySelection = true
             ),
-            notesEn = "Public Watch/Reel metadata lookup pending Phase 4 research.",
-            notesId = "Pencarian metadata Watch/Reel publik menunggu riset Fase 4."
+            notesEn = "Experimental public Open Graph media metadata; access restrictions are not bypassed.",
+            notesId = "Metadata media Open Graph publik eksperimental; pembatasan akses tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "x",
             platformName = "X / Twitter",
             supportedDomains = listOf("x.com", "twitter.com", "mobile.twitter.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
@@ -129,7 +130,7 @@ object TargetPlatformCatalog {
                 supportsCollection = true,
                 supportsQualitySelection = true
             ),
-            notesEn = "Public post media variant lookup scheduled for Phase 4.",
+            notesEn = "Experimental public Open Graph media metadata; direct media URLs only.",
             notesId = "Pencarian varian media postingan publik dijadwalkan pada Fase 4."
         ),
         ScraperDescriptor(
@@ -166,28 +167,28 @@ object TargetPlatformCatalog {
             platformId = "pinterest",
             platformName = "Pinterest",
             supportedDomains = listOf("pinterest.com", "pin.it"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
                 supportsImage = true
             ),
-            notesEn = "Public pin image/video extraction planned in Phase 7.",
-            notesId = "Ekstraksi gambar/video pin publik direncanakan di Fase 7."
+            notesEn = "Experimental public pin Open Graph media extraction; live verification pending.",
+            notesId = "Ekstraksi media Open Graph pin publik eksperimental; verifikasi langsung menunggu."
         ),
         ScraperDescriptor(
             platformId = "threads",
             platformName = "Threads",
             supportedDomains = listOf("threads.net"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
                 supportsImage = true,
                 supportsCollection = true
             ),
-            notesEn = "Public post media extraction planned in Phase 7.",
-            notesId = "Ekstraksi media postingan publik direncanakan di Fase 7."
+            notesEn = "Experimental public post Open Graph media extraction; live verification pending.",
+            notesId = "Ekstraksi media Open Graph postingan publik eksperimental; verifikasi langsung menunggu."
         ),
         ScraperDescriptor(
             platformId = "reddit",
@@ -299,6 +300,8 @@ object TargetPlatformCatalog {
                 registry.register(TikTokScraper(httpClient = httpClient))
             } else if (spec.platformId == "reddit") {
                 registry.register(RedditScraper(httpClient = httpClient))
+            } else if (spec.platformId in setOf("instagram", "facebook", "x", "pinterest", "threads")) {
+                registry.register(PublicOpenGraphScraper(spec = spec, httpClient = httpClient))
             } else {
                 registry.register(RoadmapPlatformStubAdapter(spec = spec, httpClient = httpClient))
             }
