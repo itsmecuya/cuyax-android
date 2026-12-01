@@ -6,7 +6,7 @@
 > CUYAX is an independent rebranded fork of MORI v4.7.0.
 > Upstream source: https://github.com/coflyn/Mori
 > Imported commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`
-> License: GPL-3.0-or-later; upstream copyright and license are retained.
+> License: GPL-3.0; upstream copyright and license are retained.
 
 
 <p align="center"><em>Save anything, from anywhere.</em></p>
