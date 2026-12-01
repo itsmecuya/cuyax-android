@@ -16,6 +16,7 @@ import com.cuyax.app.scraper.platform.tiktok.TikTokScraper
 import com.cuyax.app.scraper.platform.reddit.RedditScraper
 import com.cuyax.app.scraper.platform.opengraph.PublicOpenGraphScraper
 import com.cuyax.app.scraper.platform.bandcamp.BandcampScraper
+import com.cuyax.app.scraper.platform.applemusic.AppleMusicPreviewScraper
 
 /**
  * Modular adapter base for individual platform scrapers.
@@ -153,7 +154,7 @@ object TargetPlatformCatalog {
             platformId = "apple_music",
             platformName = "Apple Music",
             supportedDomains = listOf("music.apple.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = false,
@@ -161,8 +162,8 @@ object TargetPlatformCatalog {
                 publicAccessOnly = true,
                 drmProtectedNeverBypassed = true
             ),
-            notesEn = "DRM streams are never bypassed; public catalog/preview metadata only.",
-            notesId = "Stream DRM tidak pernah dilewati; hanya metadata katalog/pratinjau publik."
+            notesEn = "Experimental official catalog preview clips only; full subscription/DRM tracks are never extracted.",
+            notesId = "Hanya klip pratinjau katalog resmi eksperimental; trek penuh berlangganan/DRM tidak diekstrak."
         ),
         ScraperDescriptor(
             platformId = "pinterest",
@@ -303,6 +304,8 @@ object TargetPlatformCatalog {
                 registry.register(RedditScraper(httpClient = httpClient))
             } else if (spec.platformId == "bandcamp") {
                 registry.register(BandcampScraper(httpClient = httpClient))
+            } else if (spec.platformId == "apple_music") {
+                registry.register(AppleMusicPreviewScraper(httpClient = httpClient))
             } else if (spec.platformId in setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv")) {
                 registry.register(PublicOpenGraphScraper(spec = spec, httpClient = httpClient))
             } else {
