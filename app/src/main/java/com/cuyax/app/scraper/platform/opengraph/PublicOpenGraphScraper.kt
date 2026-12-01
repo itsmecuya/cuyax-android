@@ -55,7 +55,7 @@ class PublicOpenGraphScraper(
         }
     }
 
-    private fun parsePublicPage(html: String, sourceUrl: String): ExtractionResult {
+    internal fun parsePublicPage(html: String, sourceUrl: String): ExtractionResult {
         if (html.isBlank()) return ExtractionResult.Failure(
             ExtractionError.EmptyResult(platformId, "The public page returned an empty response.")
         )
