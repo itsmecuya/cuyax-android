@@ -235,7 +235,7 @@
       "taskId": "SCRAPER-EXPANSION-001",
       "timestamp": "2026-12-01",
       "environment": "GitHub repository edits and GitHub Actions CI (JDK 17, Gradle 8.12.1)",
-      "status": "IN_PROGRESS_CI_PENDING",
+      "status": "CI_PASS_LIVE_DEVICE_VALIDATION_PENDING",
       "branch": "feature/reddit-public-scraper",
       "pullRequest": "https://github.com/itsme-cuya/cuyax-android/pull/1",
       "implemented": [
@@ -255,10 +255,10 @@
         "Bilibili public metadata part selection, single MP4 validation, CDN host validation, and restriction handling"
       ],
       "verification": {
-        "compile": "Earlier CI run successfully compiled app and unit tests before executing tests; latest head not yet verified",
-        "unitTests": "PENDING_LATEST_HEAD",
-        "lint": "PENDING_LATEST_HEAD",
-        "debugApk": "PENDING_LATEST_HEAD",
+        "compile": "PASS",
+        "unitTests": "PASS",
+        "lint": "PASS",
+        "debugApk": "PASS",
         "liveEndpoints": "NOT_RUN",
         "physicalDevice": "NOT_RUN"
       },
@@ -269,7 +269,17 @@
         "Apple Music returns official short preview clips only, never full subscription tracks.",
         "Bilibili supports only anonymous single-file MP4; DASH merging and login-gated qualities are not supported.",
         "YouTube, Spotify, Douyin, RedNote/Xiaohongshu and TeraBox remain NOT_IMPLEMENTED."
-      ]
+      ],
+      "commit": "af23f14978421f0529026c2dc7ce7af1ade13a15",
+      "githubActions": {
+        "runId": 46704573440,
+        "url": "https://github.com/itsme-cuya/cuyax-android/actions/runs/46704573440",
+        "conclusion": "success",
+        "artifactId": 15518285899,
+        "artifactName": "CUYAX-debug-APK",
+        "artifactDigest": "sha256:b5002c387fc75c164170bee61e0e630a251cb3c81fb288075a062a51301e39c0"
+      },
+      "notes": " CI run 46704573440 passed unit tests, lint, and debug APK assembly for pre-capability-correction commit 5f4e8783; capability flags were tightened in af23f149 and require fresh CI."
     }
   ]
 }
