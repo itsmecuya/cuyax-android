@@ -199,7 +199,7 @@ class ScraperFrameworkTest {
     fun modularRegistrySelectionIsolatesPlatformsAndHandlesErrorsCleanly() = runTest {
         val registry = TargetPlatformCatalog.createDefaultRegistry()
 
-        // Replace only reddit with a test-only fixture scraper; tiktok remains untouched/NOT_IMPLEMENTED.
+        // Replace only Reddit with a test-only fixture scraper; other platform adapters remain isolated.
         val timeoutScraper = TestFixturePlatformScraper(
             platformId = "reddit",
             displayName = "Reddit",
@@ -215,9 +215,10 @@ class ScraperFrameworkTest {
         assertTrue(timeoutOutcome is ExtractionEngineOutcome.Error)
         assertTrue((timeoutOutcome as ExtractionEngineOutcome.Error).error is ExtractionError.Timeout)
 
-        // Verify adding/overriding reddit did not disturb unimplemented instagram adapter.
-        val igOutcome = shortTimeoutEngine.inspectAndExtract("https://www.instagram.com/reel/abc123/")
-        assertTrue(igOutcome is ExtractionEngineOutcome.PlatformNotImplemented)
+        // Verify adding/overriding Reddit did not disturb the independent experimental Instagram adapter.
+        val instagram = registry.findScraper("https://www.instagram.com/reel/abc123/")
+        assertEquals("instagram", instagram?.platformId)
+        assertEquals(PlatformStatus.EXPERIMENTAL, instagram?.status)
 
         // Empty variants on Success must convert to EmptyResult error.
         registry.register(
