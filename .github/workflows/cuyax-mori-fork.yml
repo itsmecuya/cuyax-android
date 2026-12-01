@@ -106,6 +106,17 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Persist imported CUYAX source on feature branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m 'feat: import MORI 4.7.0 as CUYAX fork'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
       - name: Install Android NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
 
@@ -134,19 +145,6 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/CUYAX-debug.apk
           sha256sum dist/CUYAX-debug.apk > dist/SHA256SUMS.txt
-
-      - name: Commit imported CUYAX fork to feature branch
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m 'feat: import MORI 4.7.0 as CUYAX fork'
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
 
       - name: Upload CUYAX debug APK
         uses: actions/upload-artifact@v4
