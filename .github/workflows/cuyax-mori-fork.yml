@@ -5,6 +5,10 @@ on:
     branches:
       - feature/mori-fork-baseline
 
+concurrency:
+  group: cuyax-mori-fork-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
