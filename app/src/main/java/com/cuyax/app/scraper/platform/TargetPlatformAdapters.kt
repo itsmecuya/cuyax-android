@@ -88,11 +88,10 @@ object TargetPlatformCatalog {
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsImage = true,
-                supportsCollection = true
+                supportsImage = true
             ),
-            notesEn = "Experimental public Open Graph media metadata; private or login-gated content is never bypassed.",
-            notesId = "Metadata media Open Graph publik eksperimental; konten privat atau terkunci login tidak dilewati."
+            notesEn = "Experimental single direct public media URL from Open Graph metadata; private or login-gated content is never bypassed.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph secara eksperimental; konten privat atau terkunci login tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "youtube",
@@ -116,10 +115,10 @@ object TargetPlatformCatalog {
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsQualitySelection = true
+                supportsImage = true
             ),
-            notesEn = "Experimental public Open Graph media metadata; access restrictions are not bypassed.",
-            notesId = "Metadata media Open Graph publik eksperimental; pembatasan akses tidak dilewati."
+            notesEn = "Experimental single direct public media URL from Open Graph metadata; access restrictions are not bypassed.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph secara eksperimental; pembatasan akses tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "x",
@@ -129,12 +128,10 @@ object TargetPlatformCatalog {
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsImage = true,
-                supportsCollection = true,
-                supportsQualitySelection = true
+                supportsImage = true
             ),
-            notesEn = "Experimental public Open Graph media metadata; direct media URLs only.",
-            notesId = "Pencarian varian media postingan publik dijadwalkan pada Fase 4."
+            notesEn = "Experimental single direct public media URL from Open Graph metadata; direct media URLs only.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph secara eksperimental."
         ),
         ScraperDescriptor(
             platformId = "spotify",
@@ -176,8 +173,8 @@ object TargetPlatformCatalog {
                 supportsVideo = true,
                 supportsImage = true
             ),
-            notesEn = "Experimental public pin Open Graph media extraction; live verification pending.",
-            notesId = "Ekstraksi media Open Graph pin publik eksperimental; verifikasi langsung menunggu."
+            notesEn = "Experimental single direct public media URL from pin Open Graph metadata; live verification pending.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph pin secara eksperimental; verifikasi langsung menunggu."
         ),
         ScraperDescriptor(
             platformId = "threads",
@@ -187,11 +184,10 @@ object TargetPlatformCatalog {
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsImage = true,
-                supportsCollection = true
+                supportsImage = true
             ),
-            notesEn = "Experimental public post Open Graph media extraction; live verification pending.",
-            notesId = "Ekstraksi media Open Graph postingan publik eksperimental; verifikasi langsung menunggu."
+            notesEn = "Experimental single direct public media URL from post Open Graph metadata; live verification pending.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph postingan secara eksperimental; verifikasi langsung menunggu."
         ),
         ScraperDescriptor(
             platformId = "reddit",
@@ -201,13 +197,11 @@ object TargetPlatformCatalog {
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsAudio = true,
                 supportsImage = true,
-                supportsCollection = true,
-                supportsQualitySelection = true
+                supportsCollection = true
             ),
-            notesEn = "Experimental public post JSON media extraction; live endpoint/device verification pending.",
-            notesId = "Ekstraksi media JSON postingan publik eksperimental; verifikasi endpoint/perangkat masih menunggu."
+            notesEn = "Experimental public post JSON video/image/gallery extraction; live endpoint/device verification pending.",
+            notesId = "Ekstraksi video/gambar/galeri dari JSON postingan publik secara eksperimental; verifikasi endpoint/perangkat masih menunggu."
         ),
         ScraperDescriptor(
             platformId = "bilibili",
@@ -216,12 +210,10 @@ object TargetPlatformCatalog {
             status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
-                supportsVideo = true,
-                supportsAudio = true,
-                supportsQualitySelection = true
+                supportsVideo = true
             ),
-            notesEn = "Experimental anonymous public MP4 only; login-gated qualities and DASH streams are not accessed.",
-            notesId = "Hanya MP4 publik anonim eksperimental; kualitas yang perlu login dan stream DASH tidak diakses."
+            notesEn = "Experimental anonymous public single-file MP4 only; audio extraction, quality selection, login-gated qualities and DASH streams are unsupported.",
+            notesId = "Hanya satu file MP4 publik anonim secara eksperimental; ekstraksi audio, pemilihan kualitas, kualitas terkunci login, dan stream DASH tidak didukung."
         ),
         ScraperDescriptor(
             platformId = "pixiv",
@@ -231,11 +223,10 @@ object TargetPlatformCatalog {
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = false,
-                supportsImage = true,
-                supportsCollection = true
+                supportsImage = true
             ),
-            notesEn = "Experimental public artwork preview image extraction only; original-resolution or login-gated media is not bypassed.",
-            notesId = "Ekstraksi gambar pratinjau karya publik eksperimental; media resolusi asli atau terkunci login tidak dilewati."
+            notesEn = "Experimental single public artwork preview image only; original-resolution or login-gated media is not bypassed.",
+            notesId = "Satu gambar pratinjau karya publik secara eksperimental; media resolusi asli atau terkunci login tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "douyin",
