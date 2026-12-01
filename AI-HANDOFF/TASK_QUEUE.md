@@ -28,3 +28,10 @@
 
 - [x] **RECOVERY-005 (Toolchain Compatibility Alignment):** Updated AGP 8.7.2, Kotlin 2.1.20, KSP 2.1.20-1.0.32, and CI Gradle 8.12.1 based on published compatibility ranges. This is configuration alignment only; no successful Android build is claimed.
 - [ ] **RECOVERY-006 (CI Runner & Build Diagnosis):** Obtain job steps/logs for latest toolchain commit. Confirm Actions runner execution. Then run Gradle configuration, unit tests, lint, and debug APK assembly; fix only evidence-backed failures.
+## Public Scraper Expansion (SCRAPER-EXPANSION-001 — Active on PR Branch)
+
+- [ ] **SCRAPER-EXPANSION-001:** Implement conservative public extraction adapters for Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv preview images, and Bandcamp public MP3 streams. Branch: `feature/reddit-public-scraper`; PR: https://github.com/itsme-cuya/cuyax-android/pull/1.
+- [ ] CI must pass on the latest PR head: `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug`. Earlier run exposed a stale test expectation for the remaining platform count; corrected and rerun pending.
+- [ ] Live public endpoint tests and physical-device tests are still pending. Keep every new adapter `EXPERIMENTAL` until real public URLs produce verified metadata, direct media variants, downloads, and playable/saved files.
+- [ ] Remaining honest `NOT_IMPLEMENTED` platforms: YouTube, Spotify, Apple Music, Bilibili, Douyin, RedNote/Xiaohongshu, TeraBox. Do not fake media variants or bypass DRM, login walls, paywalls, CAPTCHA, anti-bot challenges, or private content.
+- [ ] Do not merge to `main` or publish an APK until CI passes and review is complete.
