@@ -29,7 +29,9 @@ jobs:
           gradle-version: '8.12.1'
 
       - name: Run Android Unit Tests
+        shell: bash
         run: |
+          set +e
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew :app:testDebugUnitTest --no-daemon
@@ -37,6 +39,12 @@ jobs:
             echo "Gradle wrapper (./gradlew) not found; using Gradle from setup-gradle."
             gradle :app:testDebugUnitTest --no-daemon
           fi
+          test_status=$?
+          if [ "$test_status" -ne 0 ]; then
+            echo "===== JUnit XML failure details ====="
+            find app/build/test-results/testDebugUnitTest -type f -name 'TEST-*.xml' -print -exec cat {} \\;
+          fi
+          exit "$test_status"
 
       - name: Run Android Lint
         run: |
