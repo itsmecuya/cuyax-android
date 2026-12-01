@@ -38,6 +38,8 @@ jobs:
 
       - name: Run upstream JavaScript tests
         working-directory: .
+        env:
+          CI: "true"
         run: npm test
 
       - name: Generate Capacitor Android project files
