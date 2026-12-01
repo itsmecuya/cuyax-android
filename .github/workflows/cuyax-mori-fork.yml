@@ -105,8 +105,28 @@ jobs:
           s = s.replace('Share Mori App', 'Share CUYAX App')
           s = s.replace('/Download/Mori', '/Download/CUYAX')
           p.write_text(s)
+          icon_svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">\n'
+                      '<rect width="108" height="108" rx="24" fill="#101828"/>\n'
+                      '<circle cx="54" cy="54" r="40" fill="#F97316"/>\n'
+                      '<path d="M72 36 C62 26 46 26 36 36 C26 46 26 62 36 72 C46 82 62 82 72 72" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>\n'
+                      '<path d="M54 40 V68 M43 57 L54 68 L65 57" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>\n'
+                      '</svg>\n')
+          (root / 'assets/cuyax-icon.svg').write_text(icon_svg)
+          p = root / 'public/index.html'
+          s = p.read_text().replace('assets/icon.png', 'assets/cuyax-icon.svg')
+          p.write_text(s)
+          bg = '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n<path android:fillColor="#101828" android:pathData="M0,0h108v108h-108z"/>\n<path android:fillColor="#F97316" android:pathData="M54,10C78.3,10 98,29.7 98,54C98,78.3 78.3,98 54,98C29.7,98 10,78.3 10,54C10,29.7 29.7,10 54,10z"/>\n</vector>\n'
+          fg = '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n<path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M72,36C62,26 46,26 36,36C26,46 26,62 36,72C46,82 62,82 72,72"/>\n<path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,40L54,68M43,57L54,68L65,57"/>\n</vector>\n'
+          (root / 'android/app/src/main/res/drawable/ic_launcher_background.xml').write_text(bg)
+          (root / 'android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml').write_text(fg)
+          adaptive = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background><inset android:drawable="@drawable/ic_launcher_background" android:inset="16.7%" /></background>\n<foreground><inset android:drawable="@drawable/ic_launcher_foreground" android:inset="16.7%" /></foreground>\n</adaptive-icon>\n'
+          for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+              (root / 'android/app/src/main/res/mipmap-anydpi-v26' / name).write_text(adaptive)
+
           p = root / 'README.md'
           s = p.read_text()
+          s = s.replace('assets/icon.png', 'assets/cuyax-icon.svg')
+          s = s.replace('alt="Mori Logo"', 'alt="CUYAX Logo"')
           s = s.replace('<h1 align="center">Mori</h1>', '<h1 align="center">CUYAX</h1>')
           s = s.replace('<title>Mori</title>', '<title>CUYAX</title>')
           notice = '\n> CUYAX is an independent rebranded fork of MORI v4.7.0.\n> Upstream source: https://github.com/coflyn/Mori\n> Imported commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`\n> License: GPL-3.0-or-later; upstream copyright and license are retained.\n\n'
