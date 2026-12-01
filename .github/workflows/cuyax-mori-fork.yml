@@ -167,6 +167,23 @@ jobs:
           s = s.replace('<span>Instagram</span>', '<span>Upstream</span>')
           p.write_text(s)
 
+          # Use CUYAX-owned repository metadata and download folders; never auto-update from upstream MORI.
+          p = root / 'public/js/modules/core.js'
+          s = p.read_text()
+          s = s.replace('APP_VERSION = "4.7.0"', 'APP_VERSION = "4.7.0-cuyax.1"')
+          s = s.replace('GITHUB_REPO = "coflyn/Mori"', 'GITHUB_REPO = "itsme-cuya/cuyax-android"')
+          s = s.replace('Download/Mori', 'Download/CUYAX')
+          p.write_text(s)
+          p = root / 'public/js/modules/update.js'
+          s = p.read_text()
+          for old, new in [('Mori-App', 'CUYAX-App'), ('Mori-v', 'CUYAX-v'), ('Download/Mori', 'Download/CUYAX'), ('Mori App', 'CUYAX App'), ('Share Mori', 'Share CUYAX'), ('https://github.com/coflyn/Mori', 'https://github.com/itsme-cuya/cuyax-android')]: s = s.replace(old, new)
+          p.write_text(s)
+          # Normalize all user-visible storage defaults across modules without renaming internal bridge APIs or localStorage keys.
+          for p in (root / 'public/js').rglob('*.js'):
+              s = p.read_text()
+              for old, new in [('Download/Mori', 'Download/CUYAX'), ('Music/Mori', 'Music/CUYAX'), ('Pictures/Mori', 'Pictures/CUYAX'), ('Documents/Mori', 'Documents/CUYAX'), ('Mori/Music', 'CUYAX/Music'), ('Mori Media', 'CUYAX Media'), ('Mori_Media', 'CUYAX_Media'), ('Mori_Batch_Album', 'CUYAX_Batch_Album'), ('"Mori"', '"CUYAX"'), ("'Mori'", "'CUYAX'")]: s = s.replace(old, new)
+              p.write_text(s)
+
           p = root / 'README.md'
           s = p.read_text()
           s = s.replace('assets/icon.png', 'assets/cuyax-icon.svg')
