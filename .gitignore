@@ -1,23 +1,49 @@
-# Gradle & Android build outputs
-.gradle/
+# Dependencies & Build
+node_modules/
+dist/
 build/
-app/build/
-.build-outputs/
-local.properties
+downloads/
+android/app/build
+android/.gradle
+bin/
+
+# Capacitor & Android Specs
+android/local.properties
+android/app/src/main/assets/public
 *.apk
 *.aab
-*.ap_
-*.dex
-
-# Keystores & signing secrets (never commit release keystores)
-*.jks
+*.ipa
+*.dmg
+*.tar
+*.gz
+*.xcarchive
 *.keystore
+android/captures/
 
-# IDE & OS
+# iOS & Capacitor
+ios/App/Pods/
+ios/App/build/
+ios/App/build-output/
+ios/App/.build/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/Podfile.lock
+
+# Logs
+*.log
+log.txt
+npm-debug.log*
+*.hprof
+
+# OS & IDEs
+.DS_Store
+.vscode/
 .idea/
 *.iml
-.DS_Store
-*.log
-.env*
-!.env.example
+.settings/
+.project
+.classpath
 
+# Private Core Scrapers Source & Build Tools
+src-scrapers/
+scripts/
+android/app/src/main/cpp/
