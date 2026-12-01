@@ -43,7 +43,7 @@ jobs:
           mkdir -p .github/workflows
           cp /tmp/cuyax-mori-fork.yml .github/workflows/cuyax-mori-fork.yml
           python3 <<'PY'
-          import json, pathlib, re
+          import json, os, pathlib, re
           root = pathlib.Path('.')
           p = root / 'package.json'
           data = json.loads(p.read_text())
@@ -75,7 +75,7 @@ jobs:
           gradle = p.read_text()
           gradle = re.sub(r'^\s*ndkVersion\s*=.*\n', '', gradle, flags=re.M)
           gradle = gradle.replace('applicationId "com.mori.downloader"', 'applicationId "com.cuyax.app"')
-          gradle = gradle.replace('versionCode 26', 'versionCode 1')
+          gradle = re.sub(r'^\\s*versionCode\\s+\\d+', f'versionCode {os.environ.get("GITHUB_RUN_NUMBER", "1")}', gradle, count=1, flags=re.M)
           gradle = gradle.replace('versionName "4.7.0"', 'versionName "4.7.0-cuyax.1"')
           gradle = re.sub(r'\n    signingConfigs \{\s*release \{.*?\n    \}\s*\}\s*(?=    buildTypes)', '\n', gradle, flags=re.S)
           gradle = re.sub(r'\n\s*if \(file\(.release\.keystore.\)\.exists\(\)\) \{\s*signingConfig signingConfigs\.release\s*\}', '', gradle)
