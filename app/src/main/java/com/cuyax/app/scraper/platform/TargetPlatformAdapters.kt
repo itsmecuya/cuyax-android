@@ -224,15 +224,15 @@ object TargetPlatformCatalog {
             platformId = "pixiv",
             platformName = "Pixiv",
             supportedDomains = listOf("pixiv.net"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = false,
                 supportsImage = true,
                 supportsCollection = true
             ),
-            notesEn = "Public artwork metadata subject to public header & ToS review.",
-            notesId = "Metadata karya publik tunduk pada tinjauan header & ToS."
+            notesEn = "Experimental public artwork preview image extraction only; original-resolution or login-gated media is not bypassed.",
+            notesId = "Ekstraksi gambar pratinjau karya publik eksperimental; media resolusi asli atau terkunci login tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "douyin",
@@ -300,7 +300,7 @@ object TargetPlatformCatalog {
                 registry.register(TikTokScraper(httpClient = httpClient))
             } else if (spec.platformId == "reddit") {
                 registry.register(RedditScraper(httpClient = httpClient))
-            } else if (spec.platformId in setOf("instagram", "facebook", "x", "pinterest", "threads")) {
+            } else if (spec.platformId in setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv")) {
                 registry.register(PublicOpenGraphScraper(spec = spec, httpClient = httpClient))
             } else {
                 registry.register(RoadmapPlatformStubAdapter(spec = spec, httpClient = httpClient))
