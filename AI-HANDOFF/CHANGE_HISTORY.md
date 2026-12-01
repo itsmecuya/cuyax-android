@@ -59,3 +59,11 @@
 - Push-triggered GitHub Actions run `46539089912` failed. Job log retrieval was unavailable through the connected GitHub interface, so the failure cause is not asserted.
 - Project uses AGP `8.7.3`; official Android docs list Gradle `8.9` as the minimum required version for AGP 8.7. Workflow currently provisions Gradle `9.3.1`; compatibility needs validation.
 - No Android Gradle tests/lint/build, release build, or physical device test has been verified on this commit.
+
+## 2026-12-01 — SCRAPER-EXPANSION-001 (Experimental Public Media Adapters)
+- Added Reddit public post JSON extraction for public video, image, and gallery media; no private or removed content access.
+- Added a conservative Open Graph/Twitter metadata adapter for Instagram, Facebook, X, Pinterest, Threads, and Pixiv public preview images. It accepts only direct HTTPS media URLs with recognized file extensions and rejects challenge pages.
+- Added Bandcamp public `data-tralbum` MP3 stream extraction. Only publicly exposed stream URLs are used; purchase-gated tracks are not unlocked.
+- Added unit tests for Reddit parsing, Open Graph direct-media validation/challenge handling, Bandcamp public MP3 parsing, and registry status honesty.
+- All new adapters remain `EXPERIMENTAL`; live endpoint and physical-device end-to-end verification is pending. Seven platforms remain `NOT_IMPLEMENTED`.
+- Work is isolated on `feature/reddit-public-scraper` in draft PR #1; no merge to `main` and no public release.
