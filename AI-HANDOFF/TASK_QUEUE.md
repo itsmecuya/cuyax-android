@@ -31,7 +31,7 @@
 ## Public Scraper Expansion (SCRAPER-EXPANSION-001 — Active on PR Branch)
 
 - [ ] **SCRAPER-EXPANSION-001:** Implement conservative public extraction adapters for Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv preview images, Bandcamp public MP3 streams, Apple Music official preview clips, and Bilibili anonymous public MP4. Branch: `feature/reddit-public-scraper`; PR: https://github.com/itsme-cuya/cuyax-android/pull/1.
-- [ ] CI must pass on the latest PR head: `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug`. Earlier run exposed a stale test expectation for the remaining platform count; corrected and rerun pending.
-- [ ] Live public endpoint tests and physical-device tests are still pending. Keep every new adapter `EXPERIMENTAL` until real public URLs produce verified metadata, direct media variants, downloads, and playable/saved files.
+- [x] Baseline CI passed on commit `5f4e8783`: `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` (run #46704573440). Adapter capability flags were tightened in `af23f149`; rerun CI on that newer head before distributing its APK.
+- [ ] Live public endpoint tests and physical-device tests are still pending. Use the new-head CI APK after it passes; do not test or distribute a stale artifact as current. Keep every new adapter `EXPERIMENTAL` until real public URLs produce verified metadata, direct media variants, downloads, and playable/saved files.
 - [ ] Remaining honest `NOT_IMPLEMENTED` platforms: YouTube, Spotify, Douyin, RedNote/Xiaohongshu, TeraBox. Do not fake media variants or bypass DRM, login walls, paywalls, CAPTCHA, anti-bot challenges, or private content.
 - [ ] Do not merge to `main` or publish an APK until CI passes and review is complete.
