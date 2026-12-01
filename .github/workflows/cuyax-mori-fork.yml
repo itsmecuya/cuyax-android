@@ -98,29 +98,29 @@ jobs:
           s = s.replace('/Download/Mori', '/Download/CUYAX')
           p.write_text(s)
           readme = '''# CUYAX
-
-CUYAX is an Android-focused, rebranded fork of [MORI](https://github.com/coflyn/Mori) v4.7.0.
-
-## Upstream and license
-- Upstream: https://github.com/coflyn/Mori
-- Imported upstream commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`
-- License: GNU GPL v3.0 or later. The upstream `LICENSE` and copyright notices are retained.
-- CUYAX modifications: application identity, Android application ID, app labels, and branding strings.
-
-CUYAX is an independent community fork and is not the official MORI project.
-
-## Android build
-```bash
-npm ci
-npm test
-npm run compile:scrapers
-npx cap sync android
-cd android
-./gradlew assembleDebug
-```
-
-Debug application ID: `com.cuyax.app`.
-Only debug builds are produced by the automated workflow. No upstream release keystore or signing password is used.
+          
+          CUYAX is an Android-focused, rebranded fork of [MORI](https://github.com/coflyn/Mori) v4.7.0.
+          
+          ## Upstream and license
+          - Upstream: https://github.com/coflyn/Mori
+          - Imported upstream commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`
+          - License: GNU GPL v3.0 or later. The upstream `LICENSE` and copyright notices are retained.
+          - CUYAX modifications: application identity, Android application ID, app labels, and branding strings.
+          
+          CUYAX is an independent community fork and is not the official MORI project.
+          
+          ## Android build
+          ```bash
+          npm ci
+          npm test
+          npm run compile:scrapers
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug
+          ```
+          
+          Debug application ID: `com.cuyax.app`.
+          Only debug builds are produced by the automated workflow. No upstream release keystore or signing password is used.
 '''
           (root / 'README.md').write_text(readme)
           PY
