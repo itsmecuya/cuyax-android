@@ -103,10 +103,16 @@ class ScraperFrameworkTest {
         val reddit = descriptors.first { it.platformId == "reddit" }
         assertEquals(PlatformStatus.EXPERIMENTAL, reddit.status)
         assertTrue(registry.registeredScrapers().first { it.platformId == "reddit" }.isImplemented)
-        val remaining = descriptors.filter { it.platformId != "tiktok" && it.platformId != "reddit" }
-        assertEquals(14, remaining.size)
+        val experimentalIds = setOf("instagram", "facebook", "x", "pinterest", "threads")
+        experimentalIds.forEach { id ->
+            assertEquals(PlatformStatus.EXPERIMENTAL, descriptors.first { it.platformId == id }.status)
+            assertTrue(registry.registeredScrapers().first { it.platformId == id }.isImplemented)
+        }
+        val implementedIds = experimentalIds + setOf("tiktok", "reddit")
+        val remaining = descriptors.filter { it.platformId !in implementedIds }
+        assertEquals(9, remaining.size)
         assertTrue(remaining.all { it.status == PlatformStatus.NOT_IMPLEMENTED })
-        assertTrue(registry.registeredScrapers().filter { it.platformId != "tiktok" && it.platformId != "reddit" }.none { it.isImplemented })
+        assertTrue(registry.registeredScrapers().filter { it.platformId !in implementedIds }.none { it.isImplemented })
     }
 
     @Test
@@ -121,14 +127,14 @@ class ScraperFrameworkTest {
         assertEquals(PlatformStatus.EXPERIMENTAL, tiktokScraper?.status)
 
         val unimplementedPlatformUrls = mapOf(
-            "https://www.instagram.com/reel/abc123/" to "instagram",
+            reel/abc123/" to "instagram",
             "https://youtu.be/dQw4w9WgXcQ" to "youtube",
-            "https://fb.watch/xyz987/" to "facebook",
-            "https://x.com/user/status/456" to "x",
+            xyz987/" to "facebook",
+            user/status/456" to "x",
             "https://open.spotify.com/track/111" to "spotify",
             "https://music.apple.com/us/album/222" to "apple_music",
-            "https://pin.it/abc" to "pinterest",
-            "https://www.threads.net/@user/post/333" to "threads",
+            abc" to "pinterest",
+            @user/post/333" to "threads",
             "https://www.bilibili.com/video/BV1xx" to "bilibili",
             "https://www.pixiv.net/artworks/555" to "pixiv",
             "https://www.douyin.com/video/666" to "douyin",
