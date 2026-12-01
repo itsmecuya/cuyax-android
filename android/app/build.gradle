@@ -31,6 +31,17 @@ android {
             }
         }
     }
+    signingConfigs {
+        release {
+            def keystoreFile = file('release.keystore')
+            if (keystoreFile.exists()) {
+                storeFile keystoreFile
+                storePassword 'android123'
+                keyAlias 'mori'
+                keyPassword 'android123'
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
@@ -40,7 +51,7 @@ android {
     }
     applicationVariants.all { variant ->
         variant.outputs.all {
-            outputFileName = "CUYAX v${variant.versionName}.apk"
+            outputFileName = "Mori v${variant.versionName}.apk"
         }
     }
 }
