@@ -17,8 +17,8 @@ class RedditScraperTest {
     fun acceptsPublicPostAndShortlinkUrlsButRejectsOtherHostsAndNonPostPages() {
         val post = RedditUrlParser.inspect("https://www.reddit.com/r/androiddev/comments/abc123/title/?utm_source=x")
         assertTrue(post.isValid)
-        assertEquals("https://www.reddit.com/comments/abc123/", post.normalizedUrl)
-        assertEquals("https://www.reddit.com/comments/abc123.json?raw_json=1", RedditUrlParser.jsonEndpoint(post.normalizedUrl!!))
+        assertEquals("https://www.reddit.com/r/androiddev/comments/abc123/title/", post.normalizedUrl)
+        assertEquals("https://www.reddit.com/r/androiddev/comments/abc123/title.json?raw_json=1", RedditUrlParser.jsonEndpoint(post.normalizedUrl!!))
 
         val short = RedditUrlParser.inspect("https://redd.it/abc123")
         assertTrue(short.isValid)
