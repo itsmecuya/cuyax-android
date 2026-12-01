@@ -202,8 +202,8 @@ object TargetPlatformCatalog {
                 supportsCollection = true,
                 supportsQualitySelection = true
             ),
-            notesEn = "Public post JSON & media manifest extraction scheduled for Phase 4.",
-            notesId = "Ekstraksi JSON & manifes media postingan publik dijadwalkan pada Fase 4."
+            notesEn = "Experimental public post JSON media extraction; live endpoint/device verification pending.",
+            notesId = "Ekstraksi media JSON postingan publik eksperimental; verifikasi endpoint/perangkat masih menunggu."
         ),
         ScraperDescriptor(
             platformId = "bilibili",
