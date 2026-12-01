@@ -4,12 +4,12 @@
   "debugApplicationId": "com.cuyax.app.debug",
   "releaseApplicationId": "com.cuyax.app",
   "tagline": "DOWNLOAD ANYTHING.",
-  "currentPhase": "RECOVERY_AND_PHASE_4",
+  "currentPhase": "PHASE_4_PUBLIC_SCRAPER_EXPANSION",
   "lastCompletedTask": "TASK-004A-B",
   "recoveryTaskId": "RECOVERY-003",
   "recoveryStatus": "LOCAL_AUDIT_FIXES_AND_DOC_RECONCILIATION_UNSYNCED_BUILD_NOT_RUN",
-  "activeBranch": "main",
-  "sourceCommit": "e29b3fab55e146699d2eeef0bc2f7cc2bb23c342",
+  "activeBranch": "feature/reddit-public-scraper",
+  "sourceCommit": "fec153a342a24160321303bf32cd1115e1a5f8f5",
   "sourceFixCommit": "71a219f42d272798afa650d181131fe4f196dae5",
   "buildVerifiedOnCurrentHead": false,
   "versionName": "0.1.0-alpha",
@@ -41,7 +41,15 @@
     "Settings"
   ],
   "implementedScrapers": [
-    "tiktok (EXPERIMENTAL - live metadata extraction pending device re-verification)"
+    "tiktok (EXPERIMENTAL - public HTML/oEmbed; tested public URL blocked by platform WAF, no bypass)",
+    "reddit (EXPERIMENTAL - public post JSON for video/image/gallery; live endpoint/device verification pending)",
+    "instagram (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
+    "facebook (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
+    "x (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
+    "pinterest (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
+    "threads (EXPERIMENTAL - public Open Graph/Twitter direct media metadata only; live verification pending)",
+    "pixiv (EXPERIMENTAL - public preview image only; original-resolution/login-gated content not accessed)",
+    "bandcamp (EXPERIMENTAL - publicly exposed mp3-128 stream URLs only; purchase-gated tracks not unlocked)"
   ],
   "implementedTools": [],
   "implementedCoreCapabilities": [
@@ -49,22 +57,11 @@
     "Adaptive NavigationBar / NavigationRail",
     "Battery Saver Power Monitoring & Queue Ordering",
     "Direct HTTP/HTTPS Downloader (OkHttp Streaming, HEAD/Range Probe, 206 Resume, WorkManager Foreground Notifications, MediaStore Downloads)",
-    "Modular Scraper Framework Foundation (ScraperRegistry, PlatformStatus, ScraperHttpClient, ExtractionEngine, DirectDownloadEnqueueBridge, 15 NOT_IMPLEMENTED Target Platform Adapters)",
+    "Modular scraper framework with 9 experimental adapters (TikTok, Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv, Bandcamp) and 7 honest NOT_IMPLEMENTED adapters; all new adapters pending live endpoint/device verification.",
     "TikTok Public Scraper Adapter (TikTokUrlParser, TikTokRedirectResolver, TikTokJsonReader, TikTokMetadataParser, TikTokSessionCookies, TikTokDiagnostics, TikTokScraper — EXPERIMENTAL)",
     "GitHub Actions CI, Debug APK & Signed Release APK/AAB Workflows (.github/workflows/android-ci.yml, android-debug-apk.yml, android-release-apk.yml)"
   ],
-  "pendingLocalEditsUnsynced": [
-    "app/src/main/java/com/cuyax/app/core/download/DownloadNotifications.kt",
-    ".github/workflows/android-ci.yml",
-    ".gitignore",
-    "AI-HANDOFF/HANDOFF.md",
-    "AI-HANDOFF/PROJECT_STATE.json",
-    "AI-HANDOFF/TASK_QUEUE.md",
-    "AI-HANDOFF/EVIDENCE.json",
-    "AI-HANDOFF/CHANGE_HISTORY.md",
-    "AI-HANDOFF/CHECKPOINTS/CURRENT_CHECKPOINT.json",
-    "AI-HANDOFF/CHECKPOINT_HISTORY.md"
-  ],
+  "pendingLocalEditsUnsynced": [],
   "currentRecovery": {
     "taskId": "RECOVERY-004",
     "status": "RECOVERY_003_SYNCED_CI_FAILED_ROOT_CAUSE_NOT_YET_CONFIRMED",
@@ -79,5 +76,26 @@
     },
     "androidBuildVerification": "NOT_RUN",
     "nextTask": "RECOVERY-005: inspect CI failure details and validate AGP/Kotlin/Gradle/KSP compatibility before changes."
+  },
+  "currentScraperImplementation": {
+    "taskId": "SCRAPER-EXPANSION-001",
+    "status": "IN_PROGRESS_CI_PENDING",
+    "branch": "feature/reddit-public-scraper",
+    "pullRequest": "https://github.com/itsme-cuya/cuyax-android/pull/1",
+    "headCommit": "fec153a342a24160321303bf32cd1115e1a5f8f5",
+    "unitTests": "CI pending on latest head; previous run identified and corrected stale expected platform count",
+    "lint": "NOT_VERIFIED_ON_LATEST_HEAD",
+    "debugApk": "NOT_VERIFIED_ON_LATEST_HEAD",
+    "liveDeviceVerification": "PENDING",
+    "remainingNotImplemented": [
+      "youtube",
+      "spotify",
+      "apple_music",
+      "bilibili",
+      "douyin",
+      "rednote",
+      "terabox"
+    ],
+    "safety": "Public content only. No DRM, CAPTCHA, anti-bot, login-wall, paywall, or private-content bypass."
   }
 }
