@@ -103,7 +103,7 @@ class ScraperFrameworkTest {
         val reddit = descriptors.first { it.platformId == "reddit" }
         assertEquals(PlatformStatus.EXPERIMENTAL, reddit.status)
         assertTrue(registry.registeredScrapers().first { it.platformId == "reddit" }.isImplemented)
-        val experimentalIds = setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv")
+        val experimentalIds = setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv", "apple_music")
         experimentalIds.forEach { id ->
             assertEquals(PlatformStatus.EXPERIMENTAL, descriptors.first { it.platformId == id }.status)
             assertTrue(registry.registeredScrapers().first { it.platformId == id }.isImplemented)
@@ -129,7 +129,6 @@ class ScraperFrameworkTest {
         val unimplementedPlatformUrls = mapOf(
             "https://youtu.be/dQw4w9WgXcQ" to "youtube",
             "https://open.spotify.com/track/111" to "spotify",
-            "https://music.apple.com/us/album/222" to "apple_music",
             "https://www.bilibili.com/video/BV1xx" to "bilibili",
             "https://www.douyin.com/video/666" to "douyin",
             "https://www.xiaohongshu.com/explore/777" to "rednote",
@@ -373,7 +372,7 @@ class ScraperFrameworkTest {
             val transfer = directClient.downloadToFile(queuedRequest.sourceUrl, outputPart)
             assertTrue(transfer is TransferResult.Completed)
             assertEquals(mediaPayload.size.toLong(), outputPart.length())
-            val expectedExperimental = setOf("reddit", "instagram", "facebook", "x", "pinterest", "threads", "pixiv", "bandcamp")
+            val expectedExperimental = setOf("reddit", "instagram", "facebook", "x", "pinterest", "threads", "pixiv", "bandcamp", "apple_music")
             assertTrue(TargetPlatformCatalog.descriptors.filter { it.platformId !in expectedExperimental && it.platformId != "tiktok" }
                 .all { it.status == PlatformStatus.NOT_IMPLEMENTED })
         } finally {
