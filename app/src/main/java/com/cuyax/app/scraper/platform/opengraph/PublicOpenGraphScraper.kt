@@ -38,7 +38,8 @@ class PublicOpenGraphScraper(
     override val headerProfile = ScraperHeaderProfile(
         userAgent = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
         acceptHeader = "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-        acceptLanguage = "en-US,en;q=0.9,id;q=0.8"
+        acceptLanguage = "en-US,en;q=0.9,id;q=0.8",
+        extraHeaders = if (platformId == "pixiv") mapOf("Referer" to "https://www.pixiv.net/") else emptyMap()
     )
 
     override fun descriptor() = spec.copy(status = status)
@@ -86,7 +87,7 @@ class PublicOpenGraphScraper(
             // Do not mistake an embedded player page or HLS manifest for a media file.
             if (!directFile) return
             val value = parsed.toString()
-            variants.putIfAbsent(value, MediaVariant(id, kind, value, mime))
+            variants.putIfAbsent(value, MediaVariant(id, kind, value, mime, qualityLabel = if (platformId == "pixiv" && kind == MediaKind.IMAGE) "Public preview" else null))
         }
 
         val videoUrl = sequenceOf(
@@ -122,7 +123,7 @@ class PublicOpenGraphScraper(
             authorName = author,
             thumbnailUrl = imageUrl?.takeIf { it.toHttpUrlOrNull()?.scheme == "https" },
             variants = variants.values.toList(),
-            limitations = listOf("Experimental public metadata extraction; results depend on media URLs exposed by the platform page.")
+            limitations = listOf("Experimental public metadata extraction; results depend on media URLs exposed by the platform page.", "Pixiv results are public preview images only, not original-resolution artwork.")
         )
     }
 
