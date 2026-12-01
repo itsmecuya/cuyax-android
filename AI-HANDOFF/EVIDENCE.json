@@ -280,6 +280,35 @@
         "artifactDigest": "sha256:b5002c387fc75c164170bee61e0e630a251cb3c81fb288075a062a51301e39c0"
       },
       "notes": " CI run 46704573440 passed unit tests, lint, and debug APK assembly for pre-capability-correction commit 5f4e8783; capability flags were tightened in af23f149 and require fresh CI."
+    },
+    {
+      "taskId": "SCRAPER-EXPANSION-001-CI-REVALIDATION",
+      "timestamp": "2026-12-02",
+      "environment": "GitHub Actions (JDK 17, Gradle 8.12.1)",
+      "status": "PASS_LIVE_DEVICE_VALIDATION_PENDING",
+      "branch": "feature/reddit-public-scraper",
+      "commit": "4e7871f7d62dd21da4f894454e34037105b805f0",
+      "checks": {
+        "unitTests": "PASS",
+        "androidLint": "PASS",
+        "debugApkAssembly": "PASS",
+        "apkChecksum": "PASS",
+        "artifactUpload": "PASS"
+      },
+      "githubActions": {
+        "runId": 46707180469,
+        "url": "https://github.com/itsme-cuya/cuyax-android/actions/runs/46707180469",
+        "conclusion": "success",
+        "jobId": 142856423501,
+        "artifactId": 15520530962,
+        "artifactName": "CUYAX-debug-APK",
+        "artifactSizeBytes": 18991618,
+        "artifactDigest": "sha256:546a65b7a8e0cb2a020561b25b4b71bb7a7371cb901522c3b6a22065dd282c4b"
+      },
+      "liveEndpoints": "NOT_RUN",
+      "physicalDevice": "NOT_RUN",
+      "mainBranch": "UNCHANGED",
+      "notes": "Latest PR head after capability flags were tightened. All 11 adapters remain EXPERIMENTAL; YouTube, Spotify, Douyin, RedNote and TeraBox remain NOT_IMPLEMENTED."
     }
   ]
 }
