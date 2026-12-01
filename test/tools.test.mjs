@@ -85,20 +85,26 @@ assert.equal(
   "https://mediafire.com/file/example",
 );
 
-// 4. Live Move2Link bypass test
-try {
-  const m2lRes = await resolveMove2link("https://move2link.co/eede5bb");
-  if (m2lRes) {
-    assert.ok(m2lRes.startsWith("http"));
-    assert.ok(!m2lRes.includes("move2link.co"));
-  }
-} catch (_) {}
+// Live third-party gateway checks are opt-in outside CI. These endpoints can
+// rate-limit or stall hosted runners and are not deterministic unit tests.
+if (process.env.CI !== "true") {
+  // 4. Live Move2Link gateway test
+  try {
+    const m2lRes = await resolveMove2link("https://move2link.co/eede5bb");
+    if (m2lRes) {
+      assert.ok(m2lRes.startsWith("http"));
+      assert.ok(!m2lRes.includes("move2link.co"));
+    }
+  } catch (_) {}
 
-// 5. Live SFLGL gateway bypass test (graceful on expired upstream link)
-const liveRes = await skipSflgl("https://sfl.gl/RCQUg");
-if (liveRes.status) {
-  assert.ok(liveRes.result.destinationUrl.startsWith("http"));
-  assert.ok(!liveRes.result.destinationUrl.includes("sfl.gl"));
+  // 5. Live SFLGL gateway test (graceful on expired upstream link)
+  const liveRes = await skipSflgl("https://sfl.gl/RCQUg");
+  if (liveRes.status) {
+    assert.ok(liveRes.result.destinationUrl.startsWith("http"));
+    assert.ok(!liveRes.result.destinationUrl.includes("sfl.gl"));
+  }
+} else {
+  console.log("Skipped live third-party gateway checks in CI.");
 }
 
 // 4. Invalid inputs validation
