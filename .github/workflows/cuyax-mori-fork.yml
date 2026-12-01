@@ -125,6 +125,47 @@ jobs:
           for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
               (root / 'android/app/src/main/res/mipmap-anydpi-v26' / name).write_text(adaptive)
 
+          # Rebrand visible product copy; keep internal bridge/API identifiers unchanged.
+          locales = root / 'public/js/i18n/locales'
+          for p in locales.glob('*.js'):
+              s = p.read_text()
+              s = s.replace('https://github.com/coflyn/Mori', 'https://github.com/itsme-cuya/cuyax-android')
+              s = s.replace('Mori', 'CUYAX').replace('coflyn', 'CUYAX team').replace('Coflyn', 'CUYAX team')
+              if p.name == 'en.js':
+                  s = re.sub(r'"about-text":\s*"[^"]*"', '"about-text": "CUYAX is a media downloader based on the open-source MORI project (GPL-3.0)."', s)
+              elif p.name == 'id.js':
+                  s = re.sub(r'"about-text":\s*"[^"]*"', '"about-text": "CUYAX adalah pengunduh media berbasis proyek open-source MORI (GPL-3.0)."', s)
+              p.write_text(s)
+          p = root / 'public/share.html'
+          if p.exists():
+              p.write_text(p.read_text().replace('Mori', 'CUYAX'))
+          for p in (root / 'public').rglob('*.css'):
+              s = p.read_text()
+              s = s.replace('content: "MORI"', 'content: "CUYAX"').replace('Mori —', 'CUYAX —').replace('Mori Tools', 'CUYAX Tools')
+              p.write_text(s)
+          replacements = {
+              'public/js/utils/http.js': [('Download/Mori', 'Download/CUYAX'), ('Mori/Music', 'CUYAX/Music'), ('"Mori"', '"CUYAX"')],
+              'public/js/ui/resultModal.js': [('Download/Mori', 'Download/CUYAX'), ('Music/Mori', 'Music/CUYAX')],
+              'public/js/downloader/filename.js': [('Mori Media', 'CUYAX Media'), ('Mori_Media', 'CUYAX_Media')],
+          }
+          for rel, pairs in replacements.items():
+              p = root / rel
+              if p.exists():
+                  s = p.read_text()
+                  for old, new in pairs: s = s.replace(old, new)
+                  p.write_text(s)
+          p = root / 'public/index.html'
+          s = p.read_text()
+          s = s.replace('https://github.com/coflyn', 'https://github.com/itsme-cuya/cuyax-android')
+          s = s.replace('https://sociabuzz.com/coflyn', 'https://github.com/coflyn/Mori/blob/main/LICENSE')
+          s = s.replace('https://instagram.com/_coflyn', 'https://github.com/coflyn/Mori')
+          s = s.replace('<span class="info-val">coflyn</span>', '<span class="info-val">itsme-cuya</span>')
+          s = s.replace('<span data-i18n="label-support">Support Me</span>', '<span>Original Source License</span>')
+          s = s.replace('<span class="info-val">Coflyn</span>', '<span class="info-val">MORI (GPL-3.0)</span>')
+          s = s.replace('<span class="info-val">_coflyn</span>', '<span class="info-val">MORI source</span>')
+          s = s.replace('<span>Instagram</span>', '<span>Upstream</span>')
+          p.write_text(s)
+
           p = root / 'README.md'
           s = p.read_text()
           s = s.replace('assets/icon.png', 'assets/cuyax-icon.svg')
