@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   android-test:
-    name: Android Unit Tests, Lint & Debug Compile
+    name: Android Unit Tests, Lint & Debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -46,10 +46,26 @@ jobs:
             gradle :app:lintDebug --no-daemon
           fi
 
-      - name: Assemble Debug APK (diagnostics only)
+      - name: Assemble Debug APK
         run: |
           if [ -f "./gradlew" ]; then
             ./gradlew :app:assembleDebug --no-daemon
           else
             gradle :app:assembleDebug --no-daemon
           fi
+
+      - name: Generate APK checksum
+        shell: bash
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/SHA256SUMS.txt
+
+      - name: Upload installable Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUYAX-debug-APK
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
