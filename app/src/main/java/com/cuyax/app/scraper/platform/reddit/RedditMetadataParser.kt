@@ -31,8 +31,12 @@ object RedditMetadataParser {
         val media = TikTokJsonReader.obj(post, "media")
         val secure = TikTokJsonReader.obj(post, "secure_media")
         val video = TikTokJsonReader.obj(media, "reddit_video") ?: TikTokJsonReader.obj(secure, "reddit_video")
-        add("reddit-video", TikTokJsonReader.str(video, "fallback_url"), MediaKind.VIDEO, "video/mp4", "Reddit video")
-        val images = TikTokJsonReader.arr(TikTokJsonReader.obj(post, "preview"), "images").orEmpty()
+        val videoUrl = TikTokJsonReader.str(video, "fallback_url")
+        add("reddit-video", videoUrl, MediaKind.VIDEO, "video/mp4", "Reddit video")
+        // Reddit preview images on video posts are thumbnails, not the original image asset.
+        val images = if (videoUrl.isNullOrBlank()) {
+            TikTokJsonReader.arr(TikTokJsonReader.obj(post, "preview"), "images").orEmpty()
+        } else emptyList()
         images.forEachIndexed { i, image ->
             val src = TikTokJsonReader.obj(image, "source")
             add("reddit-preview-$i", TikTokJsonReader.str(src, "url"), MediaKind.IMAGE,
@@ -60,7 +64,7 @@ object RedditMetadataParser {
             authorName = author?.let { "u/$it" },
             thumbnailUrl = cleanUrl(TikTokJsonReader.str(post, "thumbnail")),
             variants = variants.values.toList(), isCollection = gallery.size > 1,
-            limitations = listOf("Only media URLs exposed by public Reddit post JSON are used.")
+            limitations = listOf("Only media URLs exposed by public Reddit post JSON are used.", "Some Reddit DASH video URLs may not include a separate audio track.")
         )
     }
     private fun cleanUrl(raw: String?): String? {
