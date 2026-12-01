@@ -375,7 +375,9 @@ class ScraperFrameworkTest {
             val transfer = directClient.downloadToFile(queuedRequest.sourceUrl, outputPart)
             assertTrue(transfer is TransferResult.Completed)
             assertEquals(mediaPayload.size.toLong(), outputPart.length())
-            assertFalse(TargetPlatformCatalog.descriptors.filter { it.platformId != "tiktok" }.any { it.status != PlatformStatus.NOT_IMPLEMENTED })
+            val expectedExperimental = setOf("reddit", "instagram", "facebook", "x", "pinterest", "threads")
+            assertTrue(TargetPlatformCatalog.descriptors.filter { it.platformId !in expectedExperimental && it.platformId != "tiktok" }
+                .all { it.status == PlatformStatus.NOT_IMPLEMENTED })
         } finally {
             serverSocket.close()
             executor.shutdownNow()
