@@ -57,7 +57,7 @@ android {
             )
         }
         debug {
-            applicationIdSuffix = ".scraper-test"
+            applicationIdSuffix = ".scrapertest"
         }
     }
 
