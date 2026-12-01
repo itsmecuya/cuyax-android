@@ -13,6 +13,7 @@ import com.cuyax.app.scraper.contract.UrlDetector
 import com.cuyax.app.scraper.http.ScraperHeaderProfile
 import com.cuyax.app.scraper.http.ScraperHttpClient
 import com.cuyax.app.scraper.platform.tiktok.TikTokScraper
+import com.cuyax.app.scraper.platform.reddit.RedditScraper
 
 /**
  * Modular adapter base for individual platform scrapers.
@@ -192,7 +193,7 @@ object TargetPlatformCatalog {
             platformId = "reddit",
             platformName = "Reddit",
             supportedDomains = listOf("reddit.com", "redd.it", "old.reddit.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
@@ -296,6 +297,8 @@ object TargetPlatformCatalog {
         descriptors.forEach { spec ->
             if (spec.platformId == "tiktok") {
                 registry.register(TikTokScraper(httpClient = httpClient))
+            } else if (spec.platformId == "reddit") {
+                registry.register(RedditScraper(httpClient = httpClient))
             } else {
                 registry.register(RoadmapPlatformStubAdapter(spec = spec, httpClient = httpClient))
             }
