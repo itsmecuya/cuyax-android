@@ -42,7 +42,7 @@ jobs:
           test_status=$?
           if [ "$test_status" -ne 0 ]; then
             echo "===== JUnit XML failure details ====="
-            find app/build/test-results/testDebugUnitTest -type f -name 'TEST-*.xml' -print -exec cat {} \\;
+            find app/build/test-results/testDebugUnitTest -type f -name 'TEST-*.xml' -print -exec cat {} +
           fi
           exit "$test_status"
 
