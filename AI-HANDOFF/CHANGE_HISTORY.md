@@ -67,3 +67,9 @@
 - Added unit tests for Reddit parsing, Open Graph direct-media validation/challenge handling, Bandcamp public MP3 parsing, and registry status honesty.
 - All new adapters remain `EXPERIMENTAL`; live endpoint and physical-device end-to-end verification is pending. Seven platforms remain `NOT_IMPLEMENTED`.
 - Work is isolated on `feature/reddit-public-scraper` in draft PR #1; no merge to `main` and no public release.
+
+## 2026-12-01 — SCRAPER-EXPANSION-001 (Apple Music Preview & Bilibili Public MP4)
+- Added Apple Music official iTunes Lookup integration for public preview clips only. Full subscription/DRM tracks are never retrieved.
+- Added Bilibili anonymous public metadata and single-file MP4 extraction using public metadata/playurl endpoints. Login-gated qualities and DASH stream merging remain unsupported.
+- Added unit tests for official preview URL validation, Bilibili page-part metadata, direct MP4/CDN validation, and restricted/unavailable stream handling.
+- Both adapters remain `EXPERIMENTAL`; live endpoint and physical-device verification is pending.
