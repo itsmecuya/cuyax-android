@@ -50,7 +50,7 @@ export function sanitizeTitle(title, type) {
     .trim();
   const isTrackType = /^\d+\.\s+/.test(cleanTypeLabel);
 
-  let effectiveTitle = title || "Mori Media";
+  let effectiveTitle = title || "CUYAX Media";
   if (isTrackType) {
     effectiveTitle =
       cleanTypeLabel.replace(/^\d+\.\s+/, "").trim() || cleanTypeLabel;
@@ -63,7 +63,7 @@ export function sanitizeTitle(title, type) {
     .replace(/\s+/g, " ")
     .substring(0, 60);
 
-  return sanitized || "Mori_Media";
+  return sanitized || "CUYAX_Media";
 }
 
 export function detectPlatform(sourceUrl, url) {
@@ -179,11 +179,11 @@ export function generateFileName(sanitizedTitle, ext, sourceUrl, url, type) {
   }
 
   const cleanExt = (ext || "").toLowerCase().replace(/^\./, "") || "mp4";
-  const cleanTitle = (sanitizedTitle || "Mori_Media")
+  const cleanTitle = (sanitizedTitle || "CUYAX_Media")
     .toLowerCase()
     .endsWith("." + cleanExt)
     ? sanitizedTitle.slice(0, -(cleanExt.length + 1))
-    : sanitizedTitle || "Mori_Media";
+    : sanitizedTitle || "CUYAX_Media";
 
   const platform = detectPlatform(sourceUrl, url);
   const now = new Date();
@@ -211,7 +211,7 @@ export function generateFileName(sanitizedTitle, ext, sourceUrl, url, type) {
     .replace(/\s+/g, " ")
     .trim();
 
-  if (!baseName) baseName = cleanTitle || "Mori_Media";
+  if (!baseName) baseName = cleanTitle || "CUYAX_Media";
 
   return `${baseName}.${cleanExt}`;
 }

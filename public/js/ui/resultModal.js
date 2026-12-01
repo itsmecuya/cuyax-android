@@ -99,7 +99,7 @@ export function getCleanDirectoryPath(item, rawFile, itemType) {
       ));
 
   if (isPdf) {
-    return localStorage.getItem("mori_pdf_path") || "Download/Mori";
+    return localStorage.getItem("mori_pdf_path") || "Download/CUYAX";
   }
 
   const isAudio =
@@ -116,7 +116,7 @@ export function getCleanDirectoryPath(item, rawFile, itemType) {
         item.url.includes("music.apple")));
 
   if (isAudio) {
-    return localStorage.getItem("mori_music_path") || "Music/Mori";
+    return localStorage.getItem("mori_music_path") || "Music/CUYAX";
   }
 
   const isPhoto =
@@ -136,7 +136,7 @@ export function getCleanDirectoryPath(item, rawFile, itemType) {
   return (
     localStorage.getItem("mori_download_path") ||
     localStorage.getItem("mori_video_path") ||
-    "Download/Mori"
+    "Download/CUYAX"
   );
 }
 
