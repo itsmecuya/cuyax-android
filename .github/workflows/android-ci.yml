@@ -62,6 +62,36 @@ jobs:
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      - name: Android emulator launch smoke test
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$(find android/app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+            test -n "$APK" && test -s "$APK"
+            adb logcat -c
+            adb install "$APK"
+            adb shell monkey -p com.cuyax.app 1
+            PID=""
+            for attempt in $(seq 1 30); do
+              PID="$(adb shell pidof com.cuyax.app | tr -d '\r')"
+              if [ -n "$PID" ]; then break; fi
+              sleep 2
+            done
+            test -n "$PID"
+            sleep 5
+            adb logcat -d --pid="$PID" -v brief > /tmp/cuyax-app.log
+            if grep -E "FATAL EXCEPTION|Could not load scrapers/bundle.js|Fatal init error" /tmp/cuyax-app.log; then
+              cat /tmp/cuyax-app.log
+              exit 1
+            fi
+            echo "CUYAX process launched on API 33 emulator (PID $PID)."
+
       - name: Verify CUYAX package and MORI runtime assets
         shell: bash
         run: |
