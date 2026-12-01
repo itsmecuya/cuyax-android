@@ -36,3 +36,28 @@
 3. After the failure cause and toolchain are resolved, rerun CI and verify unit tests, lint, and debug assembly. Do not treat a failed run as a passing build. Optional (if a wrapper is later generated): jalankan `gradle wrapper --gradle-version 9.3.1` di environment yang memiliki Gradle 9.3.1 terpasang dan commit file wrapper ke `main`.
 4. Setelah build & lint hijau, lanjutkan `TASK-004B` (uji tautan TikTok publik pada perangkat fisik Redmi Note 8 Pro Android 13) dan tugas roadmap berikutnya (`TASK-005` WorkManager/Room multi-slot, `TASK-006` local-first tools).
 
+## Active Public Scraper Expansion (2026-12-01)
+
+- Work is isolated on `feature/reddit-public-scraper`; draft PR: https://github.com/itsme-cuya/cuyax-android/pull/1. `main` has not been changed by this feature branch.
+- Experimental adapters now exist for TikTok, Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv (public preview images only), Bandcamp (publicly exposed MP3 stream URLs only), Apple Music (official iTunes preview clips only), and Bilibili (anonymous public single-file MP4 only).
+- Instagram/Facebook/X/Pinterest/Threads/Pixiv use conservative Open Graph/Twitter metadata and accept only direct HTTPS media URLs with recognized file extensions. Reddit uses public post JSON. Bandcamp uses public `data-tralbum` MP3 stream metadata.
+- Five platforms remain `NOT_IMPLEMENTED`: YouTube, Spotify, Douyin, RedNote/Xiaohongshu, and TeraBox.
+- Latest known CI before the Bandcamp/Open Graph test additions found one stale expected remaining-platform count; that assertion was corrected. CI run #46704573440 passed unit tests, Android lint, and debug APK assembly on commit `5f4e8783`. Adapter capability flags were subsequently tightened in `af23f149`; the new head requires a fresh CI run. Apple Music previews use Apple's public iTunes Lookup API; Bilibili is limited to anonymous low-resolution single-file MP4 and does not merge DASH streams.
+- Do not merge or publish until CI passes. Do not mark any new adapter production-ready before live public URL and physical-device end-to-end verification.
+- Safety boundary: public content only. No DRM, purchase/paywall, login-wall, private-content, CAPTCHA, or anti-bot bypass.
+
+
+## Latest verification checkpoint
+
+- CI run #46704573440 passed `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` for commit `5f4e8783`.
+- Artifact `CUYAX-debug-APK` (ID `15518285899`) is available until 2026-12-08; it predates the capability-flag correction commit `af23f149`, so wait for the new head's CI artifact before device-testing the corrected build.
+- Latest source commit: `af23f14978421f0529026c2dc7ce7af1ade13a15`. All 11 experimental adapters remain unverified against live endpoints and on-device; five roadmap platforms remain `NOT_IMPLEMENTED`.
+
+
+## Current authoritative checkpoint — 2026-12-02
+
+- Active implementation branch: `feature/reddit-public-scraper`; latest PR head: `4e7871f7d62dd21da4f894454e34037105b805f0`. `main` remains unchanged at `26fcf46acb3c93ee99d5d70a760dd32445992660`.
+- Latest CI run #46707180469 **PASSED** unit tests, Android lint, debug APK assembly, checksum generation, and artifact upload. Artifact ID `15520530962`, `CUYAX-debug-APK`, 18,991,618 bytes, SHA-256 `546a65b7a8e0cb2a020561b25b4b71bb7a7371cb901522c3b6a22065dd282c4b`. [Download artifact](https://github.com/itsme-cuya/cuyax-android/actions/runs/46707180469/artifacts/15520530962).
+- Toolchain actually used: AGP `8.7.2`, Kotlin `2.1.20`, KSP `2.1.20-1.0.32`, JDK `17`, Gradle `8.12.1`; no Gradle wrapper is committed, CI uses provisioned Gradle.
+- Current source verification is CI-only. No live platform URL endpoint verification or physical-device test has been performed for the new adapters. Keep all 11 adapters `EXPERIMENTAL`; YouTube, Spotify, Douyin, RedNote/Xiaohongshu and TeraBox remain `NOT_IMPLEMENTED`.
+- Do not merge PR #1, publish a release, or claim platform success before live URL → metadata → direct media download → saved/playable file is verified on device. Keep the no-bypass safety boundaries.

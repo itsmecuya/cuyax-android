@@ -100,10 +100,19 @@ class ScraperFrameworkTest {
         val tiktok = descriptors.first { it.platformId == "tiktok" }
         assertEquals(PlatformStatus.EXPERIMENTAL, tiktok.status)
 
-        val remaining = descriptors.filter { it.platformId != "tiktok" }
-        assertEquals(15, remaining.size)
+        val reddit = descriptors.first { it.platformId == "reddit" }
+        assertEquals(PlatformStatus.EXPERIMENTAL, reddit.status)
+        assertTrue(registry.registeredScrapers().first { it.platformId == "reddit" }.isImplemented)
+        val experimentalIds = setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv", "apple_music", "bilibili")
+        experimentalIds.forEach { id ->
+            assertEquals(PlatformStatus.EXPERIMENTAL, descriptors.first { it.platformId == id }.status)
+            assertTrue(registry.registeredScrapers().first { it.platformId == id }.isImplemented)
+        }
+        val implementedIds = experimentalIds + setOf("tiktok", "reddit", "bandcamp")
+        val remaining = descriptors.filter { it.platformId !in implementedIds }
+        assertEquals(5, remaining.size)
         assertTrue(remaining.all { it.status == PlatformStatus.NOT_IMPLEMENTED })
-        assertTrue(registry.registeredScrapers().filter { it.platformId != "tiktok" }.none { it.isImplemented })
+        assertTrue(registry.registeredScrapers().filter { it.platformId !in implementedIds }.none { it.isImplemented })
     }
 
     @Test
@@ -118,20 +127,10 @@ class ScraperFrameworkTest {
         assertEquals(PlatformStatus.EXPERIMENTAL, tiktokScraper?.status)
 
         val unimplementedPlatformUrls = mapOf(
-            "https://www.instagram.com/reel/abc123/" to "instagram",
             "https://youtu.be/dQw4w9WgXcQ" to "youtube",
-            "https://fb.watch/xyz987/" to "facebook",
-            "https://x.com/user/status/456" to "x",
             "https://open.spotify.com/track/111" to "spotify",
-            "https://music.apple.com/us/album/222" to "apple_music",
-            "https://pin.it/abc" to "pinterest",
-            "https://www.threads.net/@user/post/333" to "threads",
-            "https://old.reddit.com/r/androiddev/comments/444" to "reddit",
-            "https://www.bilibili.com/video/BV1xx" to "bilibili",
-            "https://www.pixiv.net/artworks/555" to "pixiv",
             "https://www.douyin.com/video/666" to "douyin",
             "https://www.xiaohongshu.com/explore/777" to "rednote",
-            "https://artist.bandcamp.com/track/song" to "bandcamp",
             "https://1024terabox.com/s/888" to "terabox"
         )
 
@@ -196,7 +195,7 @@ class ScraperFrameworkTest {
     fun modularRegistrySelectionIsolatesPlatformsAndHandlesErrorsCleanly() = runTest {
         val registry = TargetPlatformCatalog.createDefaultRegistry()
 
-        // Replace only reddit with a test-only fixture scraper; tiktok remains untouched/NOT_IMPLEMENTED.
+        // Replace only Reddit with a test-only fixture scraper; other platform adapters remain isolated.
         val timeoutScraper = TestFixturePlatformScraper(
             platformId = "reddit",
             displayName = "Reddit",
@@ -212,9 +211,10 @@ class ScraperFrameworkTest {
         assertTrue(timeoutOutcome is ExtractionEngineOutcome.Error)
         assertTrue((timeoutOutcome as ExtractionEngineOutcome.Error).error is ExtractionError.Timeout)
 
-        // Verify adding/overriding reddit did not disturb unimplemented instagram adapter.
-        val igOutcome = shortTimeoutEngine.inspectAndExtract("https://www.instagram.com/reel/abc123/")
-        assertTrue(igOutcome is ExtractionEngineOutcome.PlatformNotImplemented)
+        // Verify adding/overriding Reddit did not disturb the independent experimental Instagram adapter.
+        val instagram = registry.findScraper("https://www.instagram.com/reel/abc123/")
+        assertEquals("instagram", instagram?.platformId)
+        assertEquals(PlatformStatus.EXPERIMENTAL, instagram?.status)
 
         // Empty variants on Success must convert to EmptyResult error.
         registry.register(
@@ -371,7 +371,9 @@ class ScraperFrameworkTest {
             val transfer = directClient.downloadToFile(queuedRequest.sourceUrl, outputPart)
             assertTrue(transfer is TransferResult.Completed)
             assertEquals(mediaPayload.size.toLong(), outputPart.length())
-            assertFalse(TargetPlatformCatalog.descriptors.filter { it.platformId != "tiktok" }.any { it.status != PlatformStatus.NOT_IMPLEMENTED })
+            val expectedExperimental = setOf("reddit", "instagram", "facebook", "x", "pinterest", "threads", "pixiv", "bandcamp", "apple_music", "bilibili")
+            assertTrue(TargetPlatformCatalog.descriptors.filter { it.platformId !in expectedExperimental && it.platformId != "tiktok" }
+                .all { it.status == PlatformStatus.NOT_IMPLEMENTED })
         } finally {
             serverSocket.close()
             executor.shutdownNow()

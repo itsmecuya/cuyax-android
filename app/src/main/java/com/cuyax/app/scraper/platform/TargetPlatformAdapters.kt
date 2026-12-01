@@ -13,6 +13,11 @@ import com.cuyax.app.scraper.contract.UrlDetector
 import com.cuyax.app.scraper.http.ScraperHeaderProfile
 import com.cuyax.app.scraper.http.ScraperHttpClient
 import com.cuyax.app.scraper.platform.tiktok.TikTokScraper
+import com.cuyax.app.scraper.platform.reddit.RedditScraper
+import com.cuyax.app.scraper.platform.opengraph.PublicOpenGraphScraper
+import com.cuyax.app.scraper.platform.bandcamp.BandcampScraper
+import com.cuyax.app.scraper.platform.applemusic.AppleMusicPreviewScraper
+import com.cuyax.app.scraper.platform.bilibili.BilibiliScraper
 
 /**
  * Modular adapter base for individual platform scrapers.
@@ -79,15 +84,14 @@ object TargetPlatformCatalog {
             platformId = "instagram",
             platformName = "Instagram",
             supportedDomains = listOf("instagram.com", "instagr.am"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsImage = true,
-                supportsCollection = true
+                supportsImage = true
             ),
-            notesEn = "Public posts/reels only; private or login-gated content never bypassed.",
-            notesId = "Hanya postingan/reel publik; konten privat atau terkunci login tidak dilewati."
+            notesEn = "Experimental single direct public media URL from Open Graph metadata; private or login-gated content is never bypassed.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph secara eksperimental; konten privat atau terkunci login tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "youtube",
@@ -107,29 +111,27 @@ object TargetPlatformCatalog {
             platformId = "facebook",
             platformName = "Facebook",
             supportedDomains = listOf("facebook.com", "fb.watch", "m.facebook.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsQualitySelection = true
+                supportsImage = true
             ),
-            notesEn = "Public Watch/Reel metadata lookup pending Phase 4 research.",
-            notesId = "Pencarian metadata Watch/Reel publik menunggu riset Fase 4."
+            notesEn = "Experimental single direct public media URL from Open Graph metadata; access restrictions are not bypassed.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph secara eksperimental; pembatasan akses tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "x",
             platformName = "X / Twitter",
             supportedDomains = listOf("x.com", "twitter.com", "mobile.twitter.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsImage = true,
-                supportsCollection = true,
-                supportsQualitySelection = true
+                supportsImage = true
             ),
-            notesEn = "Public post media variant lookup scheduled for Phase 4.",
-            notesId = "Pencarian varian media postingan publik dijadwalkan pada Fase 4."
+            notesEn = "Experimental single direct public media URL from Open Graph metadata; direct media URLs only.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph secara eksperimental."
         ),
         ScraperDescriptor(
             platformId = "spotify",
@@ -150,7 +152,7 @@ object TargetPlatformCatalog {
             platformId = "apple_music",
             platformName = "Apple Music",
             supportedDomains = listOf("music.apple.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = false,
@@ -158,79 +160,73 @@ object TargetPlatformCatalog {
                 publicAccessOnly = true,
                 drmProtectedNeverBypassed = true
             ),
-            notesEn = "DRM streams are never bypassed; public catalog/preview metadata only.",
-            notesId = "Stream DRM tidak pernah dilewati; hanya metadata katalog/pratinjau publik."
+            notesEn = "Experimental official catalog preview clips only; full subscription/DRM tracks are never extracted.",
+            notesId = "Hanya klip pratinjau katalog resmi eksperimental; trek penuh berlangganan/DRM tidak diekstrak."
         ),
         ScraperDescriptor(
             platformId = "pinterest",
             platformName = "Pinterest",
             supportedDomains = listOf("pinterest.com", "pin.it"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
                 supportsImage = true
             ),
-            notesEn = "Public pin image/video extraction planned in Phase 7.",
-            notesId = "Ekstraksi gambar/video pin publik direncanakan di Fase 7."
+            notesEn = "Experimental single direct public media URL from pin Open Graph metadata; live verification pending.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph pin secara eksperimental; verifikasi langsung menunggu."
         ),
         ScraperDescriptor(
             platformId = "threads",
             platformName = "Threads",
             supportedDomains = listOf("threads.net"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsImage = true,
-                supportsCollection = true
+                supportsImage = true
             ),
-            notesEn = "Public post media extraction planned in Phase 7.",
-            notesId = "Ekstraksi media postingan publik direncanakan di Fase 7."
+            notesEn = "Experimental single direct public media URL from post Open Graph metadata; live verification pending.",
+            notesId = "Satu URL media publik langsung dari metadata Open Graph postingan secara eksperimental; verifikasi langsung menunggu."
         ),
         ScraperDescriptor(
             platformId = "reddit",
             platformName = "Reddit",
             supportedDomains = listOf("reddit.com", "redd.it", "old.reddit.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 4",
             capabilities = ScraperCapabilities(
                 supportsVideo = true,
-                supportsAudio = true,
                 supportsImage = true,
-                supportsCollection = true,
-                supportsQualitySelection = true
+                supportsCollection = true
             ),
-            notesEn = "Public post JSON & media manifest extraction scheduled for Phase 4.",
-            notesId = "Ekstraksi JSON & manifes media postingan publik dijadwalkan pada Fase 4."
+            notesEn = "Experimental public post JSON video/image/gallery extraction; live endpoint/device verification pending.",
+            notesId = "Ekstraksi video/gambar/galeri dari JSON postingan publik secara eksperimental; verifikasi endpoint/perangkat masih menunggu."
         ),
         ScraperDescriptor(
             platformId = "bilibili",
             platformName = "Bilibili",
             supportedDomains = listOf("bilibili.com", "b23.tv"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
-                supportsVideo = true,
-                supportsAudio = true,
-                supportsQualitySelection = true
+                supportsVideo = true
             ),
-            notesEn = "Public video metadata lookup planned in Phase 7.",
-            notesId = "Pencarian metadata video publik direncanakan di Fase 7."
+            notesEn = "Experimental anonymous public single-file MP4 only; audio extraction, quality selection, login-gated qualities and DASH streams are unsupported.",
+            notesId = "Hanya satu file MP4 publik anonim secara eksperimental; ekstraksi audio, pemilihan kualitas, kualitas terkunci login, dan stream DASH tidak didukung."
         ),
         ScraperDescriptor(
             platformId = "pixiv",
             platformName = "Pixiv",
             supportedDomains = listOf("pixiv.net"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = false,
-                supportsImage = true,
-                supportsCollection = true
+                supportsImage = true
             ),
-            notesEn = "Public artwork metadata subject to public header & ToS review.",
-            notesId = "Metadata karya publik tunduk pada tinjauan header & ToS."
+            notesEn = "Experimental single public artwork preview image only; original-resolution or login-gated media is not bypassed.",
+            notesId = "Satu gambar pratinjau karya publik secara eksperimental; media resolusi asli atau terkunci login tidak dilewati."
         ),
         ScraperDescriptor(
             platformId = "douyin",
@@ -263,15 +259,15 @@ object TargetPlatformCatalog {
             platformId = "bandcamp",
             platformName = "Bandcamp",
             supportedDomains = listOf("bandcamp.com"),
-            status = PlatformStatus.NOT_IMPLEMENTED,
+            status = PlatformStatus.EXPERIMENTAL,
             plannedPhase = "Phase 7",
             capabilities = ScraperCapabilities(
                 supportsVideo = false,
                 supportsAudio = true,
                 supportsCollection = true
             ),
-            notesEn = "Public streamable track & album metadata planned in Phase 7.",
-            notesId = "Metadata trek & album publik direncanakan di Fase 7."
+            notesEn = "Experimental public MP3 stream extraction only; purchase-gated tracks are never unlocked.",
+            notesId = "Ekstraksi stream MP3 publik eksperimental; trek berbayar tidak dibuka."
         ),
         ScraperDescriptor(
             platformId = "terabox",
@@ -296,6 +292,16 @@ object TargetPlatformCatalog {
         descriptors.forEach { spec ->
             if (spec.platformId == "tiktok") {
                 registry.register(TikTokScraper(httpClient = httpClient))
+            } else if (spec.platformId == "reddit") {
+                registry.register(RedditScraper(httpClient = httpClient))
+            } else if (spec.platformId == "bandcamp") {
+                registry.register(BandcampScraper(httpClient = httpClient))
+            } else if (spec.platformId == "apple_music") {
+                registry.register(AppleMusicPreviewScraper(httpClient = httpClient))
+            } else if (spec.platformId == "bilibili") {
+                registry.register(BilibiliScraper(httpClient = httpClient))
+            } else if (spec.platformId in setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv")) {
+                registry.register(PublicOpenGraphScraper(spec = spec, httpClient = httpClient))
             } else {
                 registry.register(RoadmapPlatformStubAdapter(spec = spec, httpClient = httpClient))
             }

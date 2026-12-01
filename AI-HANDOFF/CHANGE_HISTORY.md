@@ -59,3 +59,23 @@
 - Push-triggered GitHub Actions run `46539089912` failed. Job log retrieval was unavailable through the connected GitHub interface, so the failure cause is not asserted.
 - Project uses AGP `8.7.3`; official Android docs list Gradle `8.9` as the minimum required version for AGP 8.7. Workflow currently provisions Gradle `9.3.1`; compatibility needs validation.
 - No Android Gradle tests/lint/build, release build, or physical device test has been verified on this commit.
+
+## 2026-12-01 — SCRAPER-EXPANSION-001 (Experimental Public Media Adapters)
+- Added Reddit public post JSON extraction for public video, image, and gallery media; no private or removed content access.
+- Added a conservative Open Graph/Twitter metadata adapter for Instagram, Facebook, X, Pinterest, Threads, and Pixiv public preview images. It accepts only direct HTTPS media URLs with recognized file extensions and rejects challenge pages.
+- Added Bandcamp public `data-tralbum` MP3 stream extraction. Only publicly exposed stream URLs are used; purchase-gated tracks are not unlocked.
+- Added unit tests for Reddit parsing, Open Graph direct-media validation/challenge handling, Bandcamp public MP3 parsing, and registry status honesty.
+- All new adapters remain `EXPERIMENTAL`; live endpoint and physical-device end-to-end verification is pending. Seven platforms remain `NOT_IMPLEMENTED`.
+- Work is isolated on `feature/reddit-public-scraper` in draft PR #1; no merge to `main` and no public release.
+
+## 2026-12-01 — SCRAPER-EXPANSION-001 (Apple Music Preview & Bilibili Public MP4)
+- Added Apple Music official iTunes Lookup integration for public preview clips only. Full subscription/DRM tracks are never retrieved.
+- Added Bilibili anonymous public metadata and single-file MP4 extraction using public metadata/playurl endpoints. Login-gated qualities and DASH stream merging remain unsupported.
+- Added unit tests for official preview URL validation, Bilibili page-part metadata, direct MP4/CDN validation, and restricted/unavailable stream handling.
+- Both adapters remain `EXPERIMENTAL`; live endpoint and physical-device verification is pending.
+
+
+## 2026-12-01 — SCRAPER-EXPANSION-001 CI checkpoint and capability audit
+- GitHub Actions run `46704573440` passed unit tests, Android lint, and debug APK assembly on PR merge SHA `28a5496d` (head `5f4e8783`). Artifact `CUYAX-debug-APK` ID `15518285899` uploaded successfully.
+- Static audit found several capability flags overstated what the adapters actually return. Updated the catalog: Open Graph adapters no longer claim collection or quality selection; Reddit no longer claims audio or quality selection; Bilibili no longer claims audio or quality selection; Pixiv no longer claims collection. Facebook image support is now accurately represented.
+- Latest code commit `af23f149` requires a fresh CI run. All adapters remain EXPERIMENTAL pending live endpoint and physical-device end-to-end validation; YouTube, Spotify, Douyin, RedNote, and TeraBox remain NOT_IMPLEMENTED.

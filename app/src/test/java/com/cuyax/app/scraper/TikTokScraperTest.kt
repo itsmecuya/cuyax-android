@@ -217,7 +217,8 @@ class TikTokScraperTest {
         val registry = TargetPlatformCatalog.createDefaultRegistry()
         val ig = registry.findScraper("https://www.instagram.com/reel/abc123/")
         assertEquals("instagram", ig?.platformId)
-        assertEquals(PlatformStatus.NOT_IMPLEMENTED, ig?.status)
+        assertEquals(PlatformStatus.EXPERIMENTAL, ig?.status)
+        assertTrue(ig?.isImplemented == true)
     }
 
     @Test
