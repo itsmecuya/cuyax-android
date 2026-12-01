@@ -49,9 +49,9 @@ class RedditScraperTest {
         val success = result as ExtractionResult.Success
         assertEquals("Public demo post", success.title)
         assertEquals("u/demo_user", success.authorName)
-        assertEquals(3, success.variants.size)
+        assertEquals(2, success.variants.size)
         assertTrue(success.variants.any { it.kind == MediaKind.VIDEO && it.url.contains("DASH_720") })
-        assertTrue(success.variants.any { it.kind == MediaKind.IMAGE && it.url.contains("image.jpg") })
+        assertFalse(success.variants.any { it.url.contains("image.jpg") }) // video preview is only a thumbnail
         assertTrue(success.variants.any { it.kind == MediaKind.IMAGE && it.url.contains("gallery1.jpg") })
         assertTrue(success.isCollection)
     }
