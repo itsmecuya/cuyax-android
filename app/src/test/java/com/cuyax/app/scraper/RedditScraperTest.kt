@@ -39,8 +39,8 @@ class RedditScraperTest {
                 "thumbnail":"https://preview.redd.it/thumb.jpg",
                 "media":{"reddit_video":{"fallback_url":"https://v.redd.it/abc123/DASH_720.mp4?source=fallback"}},
                 "preview":{"images":[{"source":{"url":"https://preview.redd.it/image.jpg?width=1080","mime":"image/jpeg"}}]},
-                "gallery_data":{"items":[{"media_id":"gallery1"}]},
-                "media_metadata":{"gallery1":{"s":{"u":"https://i.redd.it/gallery1.jpg"}}}
+                "gallery_data":{"items":[{"media_id":"gallery1"},{"media_id":"gallery2"}]},
+                "media_metadata":{"gallery1":{"s":{"u":"https://i.redd.it/gallery1.jpg"}},"gallery2":{"s":{"u":"https://i.redd.it/gallery2.jpg"}}}
               }}]}}
             ]
         """.trimIndent()
@@ -49,10 +49,11 @@ class RedditScraperTest {
         val success = result as ExtractionResult.Success
         assertEquals("Public demo post", success.title)
         assertEquals("u/demo_user", success.authorName)
-        assertEquals(2, success.variants.size)
+        assertEquals(3, success.variants.size)
         assertTrue(success.variants.any { it.kind == MediaKind.VIDEO && it.url.contains("DASH_720") })
         assertFalse(success.variants.any { it.url.contains("image.jpg") }) // video preview is only a thumbnail
         assertTrue(success.variants.any { it.kind == MediaKind.IMAGE && it.url.contains("gallery1.jpg") })
+        assertTrue(success.variants.any { it.kind == MediaKind.IMAGE && it.url.contains("gallery2.jpg") })
         assertTrue(success.isCollection)
     }
 
