@@ -100,10 +100,13 @@ class ScraperFrameworkTest {
         val tiktok = descriptors.first { it.platformId == "tiktok" }
         assertEquals(PlatformStatus.EXPERIMENTAL, tiktok.status)
 
-        val remaining = descriptors.filter { it.platformId != "tiktok" }
-        assertEquals(15, remaining.size)
+        val reddit = descriptors.first { it.platformId == "reddit" }
+        assertEquals(PlatformStatus.EXPERIMENTAL, reddit.status)
+        assertTrue(registry.registeredScrapers().first { it.platformId == "reddit" }.isImplemented)
+        val remaining = descriptors.filter { it.platformId != "tiktok" && it.platformId != "reddit" }
+        assertEquals(14, remaining.size)
         assertTrue(remaining.all { it.status == PlatformStatus.NOT_IMPLEMENTED })
-        assertTrue(registry.registeredScrapers().filter { it.platformId != "tiktok" }.none { it.isImplemented })
+        assertTrue(registry.registeredScrapers().filter { it.platformId != "tiktok" && it.platformId != "reddit" }.none { it.isImplemented })
     }
 
     @Test
@@ -126,7 +129,6 @@ class ScraperFrameworkTest {
             "https://music.apple.com/us/album/222" to "apple_music",
             "https://pin.it/abc" to "pinterest",
             "https://www.threads.net/@user/post/333" to "threads",
-            "https://old.reddit.com/r/androiddev/comments/444" to "reddit",
             "https://www.bilibili.com/video/BV1xx" to "bilibili",
             "https://www.pixiv.net/artworks/555" to "pixiv",
             "https://www.douyin.com/video/666" to "douyin",
