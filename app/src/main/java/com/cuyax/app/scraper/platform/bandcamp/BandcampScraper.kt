@@ -49,7 +49,7 @@ class BandcampScraper(
         }
     }
 
-    private fun parsePublicPage(html: String, sourceUrl: String): ExtractionResult {
+    internal fun parsePublicPage(html: String, sourceUrl: String): ExtractionResult {
         if (html.isBlank()) return ExtractionResult.Failure(
             ExtractionError.EmptyResult(platformId, "Bandcamp returned an empty public page.")
         )
@@ -70,9 +70,9 @@ class BandcampScraper(
             val stream = TikTokJsonReader.str(TikTokJsonReader.obj(track, "file"), "mp3-128")
                 ?: return@forEachIndexed
             val parsed = stream.toHttpUrlOrNull() ?: return@forEachIndexed
-            if (parsed.scheme != "https" ||
-                (!parsed.host.endsWith("bandcamp.com") && !parsed.host.endsWith("bcbits.com"))
-            ) return@forEachIndexed
+            val trustedHost = parsed.host == "bandcamp.com" || parsed.host.endsWith(".bandcamp.com") ||
+                parsed.host == "bcbits.com" || parsed.host.endsWith(".bcbits.com")
+            if (parsed.scheme != "https" || !trustedHost) return@forEachIndexed
             val value = parsed.toString()
             variants.putIfAbsent(
                 value,
