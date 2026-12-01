@@ -36,6 +36,10 @@ jobs:
         working-directory: .
         run: npm ci
 
+      - name: Run upstream JavaScript tests
+        working-directory: .
+        run: npm test
+
       - name: Generate Capacitor Android project files
         working-directory: .
         run: npx cap sync android
