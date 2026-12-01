@@ -50,6 +50,8 @@ jobs:
           data['name'] = 'cuyax'
           data['version'] = '4.7.0-cuyax.1'
           data['license'] = 'GPL-3.0'
+          data.setdefault('overrides', {})['brace-expansion'] = '5.1.2'
+          data['overrides']['undici'] = '7.30.2'
           data.get('scripts', {}).pop('compile:scrapers', None)
           data.get('scripts', {}).pop('cli:publish', None)
           p.write_text(json.dumps(data, indent=2) + '\n')
@@ -195,6 +197,9 @@ jobs:
           s = s.replace(marker, marker + notice, 1)
           p.write_text(s)
           PY
+
+      - name: Resolve patched npm dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts
 
       - name: Persist imported CUYAX source on feature branch
         run: |
