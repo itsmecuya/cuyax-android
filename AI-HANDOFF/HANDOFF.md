@@ -52,3 +52,12 @@
 - CI run #46704573440 passed `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug` for commit `5f4e8783`.
 - Artifact `CUYAX-debug-APK` (ID `15518285899`) is available until 2026-12-08; it predates the capability-flag correction commit `af23f149`, so wait for the new head's CI artifact before device-testing the corrected build.
 - Latest source commit: `af23f14978421f0529026c2dc7ce7af1ade13a15`. All 11 experimental adapters remain unverified against live endpoints and on-device; five roadmap platforms remain `NOT_IMPLEMENTED`.
+
+
+## Current authoritative checkpoint — 2026-12-02
+
+- Active implementation branch: `feature/reddit-public-scraper`; latest PR head: `4e7871f7d62dd21da4f894454e34037105b805f0`. `main` remains unchanged at `26fcf46acb3c93ee99d5d70a760dd32445992660`.
+- Latest CI run #46707180469 **PASSED** unit tests, Android lint, debug APK assembly, checksum generation, and artifact upload. Artifact ID `15520530962`, `CUYAX-debug-APK`, 18,991,618 bytes, SHA-256 `546a65b7a8e0cb2a020561b25b4b71bb7a7371cb901522c3b6a22065dd282c4b`. [Download artifact](https://github.com/itsme-cuya/cuyax-android/actions/runs/46707180469/artifacts/15520530962).
+- Toolchain actually used: AGP `8.7.2`, Kotlin `2.1.20`, KSP `2.1.20-1.0.32`, JDK `17`, Gradle `8.12.1`; no Gradle wrapper is committed, CI uses provisioned Gradle.
+- Current source verification is CI-only. No live platform URL endpoint verification or physical-device test has been performed for the new adapters. Keep all 11 adapters `EXPERIMENTAL`; YouTube, Spotify, Douyin, RedNote/Xiaohongshu and TeraBox remain `NOT_IMPLEMENTED`.
+- Do not merge PR #1, publish a release, or claim platform success before live URL → metadata → direct media download → saved/playable file is verified on device. Keep the no-bypass safety boundaries.
