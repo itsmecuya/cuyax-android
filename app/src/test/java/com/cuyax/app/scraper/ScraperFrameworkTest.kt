@@ -127,14 +127,9 @@ class ScraperFrameworkTest {
         assertEquals(PlatformStatus.EXPERIMENTAL, tiktokScraper?.status)
 
         val unimplementedPlatformUrls = mapOf(
-            reel/abc123/" to "instagram",
             "https://youtu.be/dQw4w9WgXcQ" to "youtube",
-            xyz987/" to "facebook",
-            user/status/456" to "x",
             "https://open.spotify.com/track/111" to "spotify",
             "https://music.apple.com/us/album/222" to "apple_music",
-            abc" to "pinterest",
-            @user/post/333" to "threads",
             "https://www.bilibili.com/video/BV1xx" to "bilibili",
             "https://www.pixiv.net/artworks/555" to "pixiv",
             "https://www.douyin.com/video/666" to "douyin",
