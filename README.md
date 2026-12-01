@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon.png" width="128" alt="Mori Logo">
+  <img src="assets/cuyax-icon.svg" width="128" alt="CUYAX Logo">
 </p>
 
 <h1 align="center">CUYAX</h1>
