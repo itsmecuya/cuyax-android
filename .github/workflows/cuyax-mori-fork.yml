@@ -96,32 +96,14 @@ jobs:
           s = s.replace('Share Mori App', 'Share CUYAX App')
           s = s.replace('/Download/Mori', '/Download/CUYAX')
           p.write_text(s)
-          readme = '''# CUYAX
-          
-          CUYAX is an Android-focused, rebranded fork of [MORI](https://github.com/coflyn/Mori) v4.7.0.
-          
-          ## Upstream and license
-          - Upstream: https://github.com/coflyn/Mori
-          - Imported upstream commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`
-          - License: GNU GPL v3.0 or later. The upstream `LICENSE` and copyright notices are retained.
-          - CUYAX modifications: application identity, Android application ID, app labels, and branding strings.
-          
-          CUYAX is an independent community fork and is not the official MORI project.
-          
-          ## Android build
-          ```bash
-          npm ci
-          npm test
-          npm run compile:scrapers
-          npx cap sync android
-          cd android
-          ./gradlew assembleDebug
-          ```
-          
-          Debug application ID: `com.cuyax.app`.
-          Only debug builds are produced by the automated workflow. No upstream release keystore or signing password is used.
-          '''
-          (root / 'README.md').write_text(readme)
+          p = root / 'README.md'
+          s = p.read_text()
+          s = s.replace('<h1 align="center">Mori</h1>', '<h1 align="center">CUYAX</h1>')
+          s = s.replace('<title>Mori</title>', '<title>CUYAX</title>')
+          notice = '\n> CUYAX is an independent rebranded fork of MORI v4.7.0.\n> Upstream source: https://github.com/coflyn/Mori\n> Imported commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`\n> License: GPL-3.0-or-later; upstream copyright and license are retained.\n\n'
+          marker = '<h1 align="center">CUYAX</h1>'
+          s = s.replace(marker, marker + notice, 1)
+          p.write_text(s)
           PY
 
       - name: Install Android NDK
