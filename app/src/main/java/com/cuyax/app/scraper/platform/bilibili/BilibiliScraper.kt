@@ -101,7 +101,8 @@ class BilibiliScraper(
         val data = TikTokJsonReader.obj(root, "data") ?: return null
         val pages = TikTokJsonReader.arr(data, "pages").orEmpty()
         val selectedPage = pages.firstOrNull { TikTokJsonReader.int(it, "page") == pageNumber }
-        val cid = TikTokJsonReader.long(selectedPage, "cid") ?: TikTokJsonReader.long(data, "cid") ?: return null
+        val cid = if (pages.isEmpty()) TikTokJsonReader.long(data, "cid") else TikTokJsonReader.long(selectedPage, "cid")
+            ?: return null
         val owner = TikTokJsonReader.obj(data, "owner")
         return VideoMetadata(
             cid = cid,
