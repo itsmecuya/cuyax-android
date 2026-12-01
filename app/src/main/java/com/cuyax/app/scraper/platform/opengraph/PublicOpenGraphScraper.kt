@@ -105,7 +105,8 @@ class PublicOpenGraphScraper(
             ?.takeIf { it.isNotBlank() }
             ?: doc.selectFirst("meta[property=og:image]")?.attr("content")?.takeIf { it.isNotBlank() }
         val isExplicitImage = ogType == "photo" || ogType == "image" ||
-            imageUrl.orEmpty().substringBefore('?').matches(Regex("(?i).+\\.(jpg|jpeg|png|webp|gif)$"))
+            (videoUrl.isNullOrBlank() && imageUrl.orEmpty().substringBefore('?')
+                .matches(Regex("(?i).+\\.(jpg|jpeg|png|webp|gif)$")))
         if (variants.isEmpty() && isExplicitImage) {
             add(imageUrl, MediaKind.IMAGE, "image/*", "$platformId-public-image")
         }
