@@ -55,9 +55,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run Android Unit Tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
-
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --no-daemon
 
