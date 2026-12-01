@@ -36,3 +36,12 @@
 3. After the failure cause and toolchain are resolved, rerun CI and verify unit tests, lint, and debug assembly. Do not treat a failed run as a passing build. Optional (if a wrapper is later generated): jalankan `gradle wrapper --gradle-version 9.3.1` di environment yang memiliki Gradle 9.3.1 terpasang dan commit file wrapper ke `main`.
 4. Setelah build & lint hijau, lanjutkan `TASK-004B` (uji tautan TikTok publik pada perangkat fisik Redmi Note 8 Pro Android 13) dan tugas roadmap berikutnya (`TASK-005` WorkManager/Room multi-slot, `TASK-006` local-first tools).
 
+## Active Public Scraper Expansion (2026-12-01)
+
+- Work is isolated on `feature/reddit-public-scraper`; draft PR: https://github.com/itsme-cuya/cuyax-android/pull/1. `main` has not been changed by this feature branch.
+- Experimental adapters now exist for TikTok, Reddit, Instagram, Facebook, X, Pinterest, Threads, Pixiv (public preview images only), and Bandcamp (publicly exposed MP3 stream URLs only).
+- Instagram/Facebook/X/Pinterest/Threads/Pixiv use conservative Open Graph/Twitter metadata and accept only direct HTTPS media URLs with recognized file extensions. Reddit uses public post JSON. Bandcamp uses public `data-tralbum` MP3 stream metadata.
+- Seven platforms remain `NOT_IMPLEMENTED`: YouTube, Spotify, Apple Music, Bilibili, Douyin, RedNote/Xiaohongshu, and TeraBox.
+- Latest known CI before the Bandcamp/Open Graph test additions found one stale expected remaining-platform count; that assertion was corrected. Latest-head unit tests, lint, and debug APK build are still pending.
+- Do not merge or publish until CI passes. Do not mark any new adapter production-ready before live public URL and physical-device end-to-end verification.
+- Safety boundary: public content only. No DRM, purchase/paywall, login-wall, private-content, CAPTCHA, or anti-bot bypass.
