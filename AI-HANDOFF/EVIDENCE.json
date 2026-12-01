@@ -230,6 +230,40 @@
       "releaseSigning": "NOT_VERIFIED",
       "physicalDevice": "NOT_RUN",
       "notes": "Seven deleted files are .gradle cache artifacts. Job logs could not be retrieved via the connected GitHub interface. Project AGP is 8.7.3; Android docs specify Gradle 8.9 minimum for AGP 8.7, while workflow currently selects Gradle 9.3.1. This mismatch is an investigation item, not a confirmed failure cause."
+    },
+    {
+      "taskId": "SCRAPER-EXPANSION-001",
+      "timestamp": "2026-12-01",
+      "environment": "GitHub repository edits and GitHub Actions CI (JDK 17, Gradle 8.12.1)",
+      "status": "IN_PROGRESS_CI_PENDING",
+      "branch": "feature/reddit-public-scraper",
+      "pullRequest": "https://github.com/itsme-cuya/cuyax-android/pull/1",
+      "implemented": [
+        "Reddit public post JSON media extraction",
+        "Instagram/Facebook/X/Pinterest/Threads public Open Graph direct-media metadata",
+        "Pixiv public preview image metadata",
+        "Bandcamp publicly exposed MP3 stream extraction"
+      ],
+      "unitTestCoverage": [
+        "Reddit URL and JSON parsing",
+        "Open Graph direct-media-only validation and challenge rejection",
+        "Bandcamp public MP3 metadata parsing and paywall-safe behavior",
+        "Registry honesty and platform status assertions"
+      ],
+      "verification": {
+        "compile": "Earlier CI run successfully compiled app and unit tests before executing tests; latest head not yet verified",
+        "unitTests": "PENDING_LATEST_HEAD",
+        "lint": "PENDING_LATEST_HEAD",
+        "debugApk": "PENDING_LATEST_HEAD",
+        "liveEndpoints": "NOT_RUN",
+        "physicalDevice": "NOT_RUN"
+      },
+      "limitations": [
+        "All new adapters remain EXPERIMENTAL.",
+        "Public page metadata may not expose direct downloadable media; no media URLs are fabricated.",
+        "YouTube, Spotify, Apple Music, Bilibili, Douyin, RedNote/Xiaohongshu and TeraBox remain NOT_IMPLEMENTED.",
+        "No DRM, paywall, login-wall, private content, CAPTCHA or anti-bot bypass."
+      ]
     }
   ]
 }
