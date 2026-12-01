@@ -49,6 +49,7 @@ jobs:
           data['name'] = 'cuyax'
           data['version'] = '4.7.0-cuyax.1'
           data['license'] = 'GPL-3.0-or-later'
+          data.get('scripts', {}).pop('compile:scrapers', None)
           p.write_text(json.dumps(data, indent=2) + '\n')
           lock = root / 'package-lock.json'
           if lock.exists():
@@ -125,9 +126,6 @@ jobs:
 
       - name: Run upstream test suite
         run: npm test
-
-      - name: Compile scraper bundle
-        run: npm run compile:scrapers
 
       - name: Sync Capacitor Android
         run: npx cap sync android
