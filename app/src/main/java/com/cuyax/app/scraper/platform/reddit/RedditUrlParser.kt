@@ -19,7 +19,7 @@ object RedditUrlParser {
         if (i < 0 || id.isNullOrBlank() || !id.matches(Regex("[a-zA-Z0-9]+"))) {
             return RedditUrlResult(false, rejectionReason = "Only individual public Reddit post URLs are supported.")
         }
-        val canonical = parsed.newBuilder().scheme("https").host("www.reddit.com").encodedPath("/comments/$id/").query(null).fragment(null).build().toString()
+        val canonical = parsed.newBuilder().scheme("https").host("www.reddit.com").query(null).fragment(null).build().toString()
         return RedditUrlResult(true, canonical)
     }
     fun jsonEndpoint(postUrl: String): String? {
