@@ -103,14 +103,14 @@ class ScraperFrameworkTest {
         val reddit = descriptors.first { it.platformId == "reddit" }
         assertEquals(PlatformStatus.EXPERIMENTAL, reddit.status)
         assertTrue(registry.registeredScrapers().first { it.platformId == "reddit" }.isImplemented)
-        val experimentalIds = setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv", "apple_music")
+        val experimentalIds = setOf("instagram", "facebook", "x", "pinterest", "threads", "pixiv", "apple_music", "bilibili")
         experimentalIds.forEach { id ->
             assertEquals(PlatformStatus.EXPERIMENTAL, descriptors.first { it.platformId == id }.status)
             assertTrue(registry.registeredScrapers().first { it.platformId == id }.isImplemented)
         }
         val implementedIds = experimentalIds + setOf("tiktok", "reddit", "bandcamp")
         val remaining = descriptors.filter { it.platformId !in implementedIds }
-        assertEquals(6, remaining.size)
+        assertEquals(5, remaining.size)
         assertTrue(remaining.all { it.status == PlatformStatus.NOT_IMPLEMENTED })
         assertTrue(registry.registeredScrapers().filter { it.platformId !in implementedIds }.none { it.isImplemented })
     }
@@ -129,7 +129,6 @@ class ScraperFrameworkTest {
         val unimplementedPlatformUrls = mapOf(
             "https://youtu.be/dQw4w9WgXcQ" to "youtube",
             "https://open.spotify.com/track/111" to "spotify",
-            "https://www.bilibili.com/video/BV1xx" to "bilibili",
             "https://www.douyin.com/video/666" to "douyin",
             "https://www.xiaohongshu.com/explore/777" to "rednote",
             "https://1024terabox.com/s/888" to "terabox"
