@@ -33,8 +33,17 @@ assert.match(files.share, /private volatile boolean httpBridgeDestroyed = false/
   "ShareActivity must track its destroyed lifecycle state");
 assert.match(files.share, /httpCancellationFlags\.put\(reqId, cancellationFlag\);[\s\S]*?if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) cancellationFlag\.set\(true\)/,
   "ShareActivity must close the race between request registration and destruction");
-assert.match(files.share, /protected void onDestroy\(\)[\s\S]*?for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}[\s\S]*?for \(Call call : activeHttpCalls\.values\(\)\)\s*\{\s*call\.cancel\(\);\s*\}[\s\S]*?executor\.shutdownNow\(\)/,
-  "ShareActivity destruction must cancel HTTP work without shutting down the shared executor");
+const shareDestroy = files.share.match(/protected void onDestroy\(\)\s*\{([\s\S]*?)\n\s*\}/);
+assert.ok(shareDestroy, "ShareActivity must implement onDestroy");
+const shareDestroyCode = shareDestroy[1].replace(/\/\/.*$/gm, "");
+assert.match(shareDestroyCode, /httpBridgeDestroyed\s*=\s*true/,
+  "ShareActivity destruction must close the HTTP bridge");
+assert.match(shareDestroyCode, /for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}/,
+  "ShareActivity destruction must cancel queued HTTP requests");
+assert.match(shareDestroyCode, /for \(Call call : activeHttpCalls\.values\(\)\)\s*\{\s*call\.cancel\(\);\s*\}/,
+  "ShareActivity destruction must cancel active HTTP calls");
+assert.doesNotMatch(shareDestroyCode, /executor\s*\.\s*shutdown(?:Now)?\s*\(/,
+  "ShareActivity destruction must not stop the shared executor used by downloads");
 
 assert.match(files.helper, /nativeBridge\.cancelHttpRequest\?\.\(reqId\)/,
   "JS timeout must invoke native cancellation when available");
