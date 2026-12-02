@@ -155,5 +155,36 @@ assert.ok(
   `README.md must contain WhatsApp channel url ${waUrl}`
 );
 
-console.log("All settings and WhatsApp channel integration tests passed successfully!");
+
+const coreContent = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/core.js"),
+  "utf8"
+);
+assert.ok(
+  coreContent.includes('export const GITHUB_REPO = "itsme-cuya/CUYAX";'),
+  "Update checks must use the public CUYAX release repository"
+);
+assert.ok(
+  !coreContent.includes("itsme-cuya/cuyax-android"),
+  "The private development repository must not be used as the public update endpoint"
+);
+
+for (const loc of ["id", "en"]) {
+  const aboutLocale = fs.readFileSync(
+    path.join(rootDir, `public/js/i18n/locales/${loc}.js`),
+    "utf8"
+  );
+  assert.ok(
+    aboutLocale.includes("GPL-3.0") &&
+      aboutLocale.includes("without warranty") ||
+      (loc === "id" && aboutLocale.includes("tanpa garansi")),
+    `Locale ${loc}.js must include GPL license and no-warranty notice in About`
+  );
+  assert.ok(
+    aboutLocale.includes("https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE"),
+    `Locale ${loc}.js must link to the public GPL license text`
+  );
+}
+
+console.log("All settings, release endpoint, GPL notice, and WhatsApp channel integration tests passed successfully!");
 
