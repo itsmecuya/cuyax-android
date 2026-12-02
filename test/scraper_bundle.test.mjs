@@ -7,6 +7,19 @@ const bundle = await readFile(
   "utf8",
 );
 const previousWindow = globalThis.window;
+const previousLocalStorage = globalThis.localStorage;
+const storage = new Map();
+globalThis.localStorage = {
+  getItem(key) {
+    return storage.has(key) ? storage.get(key) : null;
+  },
+  setItem(key, value) {
+    storage.set(key, String(value));
+  },
+  removeItem(key) {
+    storage.delete(key);
+  },
+};
 globalThis.window = {
   __moriDeps: {
     utils: {},
@@ -18,7 +31,7 @@ globalThis.window = {
 try {
   const factory = new Function(
     bundle +
-      "\nreturn typeof __MoriCoreScrapers !== 'undefined' ? __MoriCoreScrapers : null;",
+      "\\nreturn typeof __MoriCoreScrapers !== 'undefined' ? __MoriCoreScrapers : null;",
   );
   const scrapers = factory();
 
@@ -49,12 +62,69 @@ try {
       `Expected scraper export ${method}`,
     );
   }
+
+  // Deterministic helper contracts: no external services or platform bypasses.
+  assert.deepEqual(scrapers.createScraperResult(true, { title: "fixture" }), {
+    status: true,
+    result: { title: "fixture" },
+  });
+  assert.deepEqual(
+    scrapers.createScraperResult(false, "fixture failure", 429),
+    { status: false, message: "fixture failure", statusCode: 429 },
+  );
+  assert.deepEqual(
+    scrapers.createScraperResult(false, new Error("network fixture")),
+    { status: false, message: "network fixture" },
+  );
+
+  assert.deepEqual(
+    scrapers.parseJsonResponse('{"ok":true,"items":[1,2]}', "Fixture"),
+    { ok: true, items: [1, 2] },
+  );
+  const objectResponse = { ok: true };
+  assert.equal(
+    scrapers.parseJsonResponse(objectResponse, "Fixture"),
+    objectResponse,
+  );
+  assert.throws(
+    () => scrapers.parseJsonResponse("<html>blocked</html>", "Fixture"),
+    /HTML error page/,
+  );
+  assert.throws(
+    () => scrapers.parseJsonResponse("not-json", "Fixture"),
+    /invalid response format/,
+  );
+  assert.throws(
+    () => scrapers.parseJsonResponse(null, "Fixture"),
+    /empty response/,
+  );
+
+  assert.equal(scrapers.getRequestTimeout(), 30_000);
+  storage.set("mori_request_timeout", "45");
+  assert.equal(scrapers.getRequestTimeout(), 45_000);
+  storage.set("mori_request_timeout", "5");
+  assert.equal(scrapers.getRequestTimeout(), 5_000);
+  storage.set("mori_request_timeout", "180");
+  assert.equal(scrapers.getRequestTimeout(), 180_000);
+  for (const invalid of ["4", "181", "0", "abc", ""]) {
+    storage.set("mori_request_timeout", invalid);
+    assert.equal(
+      scrapers.getRequestTimeout(),
+      30_000,
+      `Invalid timeout ${JSON.stringify(invalid)} must use default`,
+    );
+  }
 } finally {
   if (previousWindow === undefined) {
     delete globalThis.window;
   } else {
     globalThis.window = previousWindow;
   }
+  if (previousLocalStorage === undefined) {
+    delete globalThis.localStorage;
+  } else {
+    globalThis.localStorage = previousLocalStorage;
+  }
 }
 
-console.log("MORI scraper bundle initialization and exports passed!");
+console.log("MORI scraper bundle initialization, exports, and helper contracts passed!");
