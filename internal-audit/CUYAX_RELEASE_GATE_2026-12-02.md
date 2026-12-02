@@ -188,3 +188,11 @@ The remaining blockers are external or require the user's exact original logo: (
 - These are now available as conversation attachments, so the earlier "logo not supplied" blocker is resolved. They have NOT yet been committed into the repository or integrated into Android resources; binary transfer and build verification remain outstanding.
 - Preserve the two files as separate resources: the launcher icon uses the icon artwork, while the splash/loading screen uses the full artwork. Do not crop, redraw, recolor, or merge them. Use Android-compatible WebP resources and verify rounded launcher masking and splash background blending on device.
 - The three `libmorisec.so` binaries are confirmed identical to the pinned upstream MORI commit, but that is provenance only, not a license grant or corresponding-source compliance. The upstream commit introduced them without native source/build inputs, and the required native source/build recipe remains unavailable in the inspected upstream tree. Keep public source/APK release blocked until rights and corresponding source are resolved.
+
+
+## Recheck of upstream MORI current default branch (2026-12-03)
+
+- GitHub API reports `coflyn/Mori` default branch `main` at commit `cf1612ba0aa81bbc5570e602e67d65586d7f0eba` (repository last pushed 2026-12-02).
+- A complete recursive tree listing at that exact commit contains 373 entries. It still contains the same three ABI-specific `libmorisec.so` files with the same blob SHAs and byte sizes recorded above.
+- The tree contains no `.c`, `.cpp`, `morisec.h`, `CMakeLists.txt`, or scraper source/build script matching the previously missing source paths. This is a current-tree recheck, not proof that no private or separately distributed source exists.
+- The public upstream repository metadata declares GPL-3.0. This does not by itself establish that the native binary has no additional third-party components or that the corresponding source/build inputs are available. The CUYAX distribution should retain GPL and notices and remain blocked until the source provider confirms the native component's complete source and redistribution conditions.
