@@ -12,6 +12,7 @@ import {
   howToUseBtn,
   aboutAppBtn,
   shareAppBtn,
+  reportBugBtn,
 } from "./core.js";
 
 export function isNewerVersion(latest, current) {
@@ -378,7 +379,7 @@ shareAppBtn?.addEventListener("click", async () => {
     await Share.share({
       title: "CUYAX App",
       text: lang["share-msg"],
-      url: "https://github.com/itsme-cuya/cuyax-android",
+      url: "https://github.com/itsme-cuya/CUYAX",
       dialogTitle: "Share CUYAX",
     });
   } else {
@@ -386,7 +387,7 @@ shareAppBtn?.addEventListener("click", async () => {
       navigator.share({
         title: "CUYAX App",
         text: lang["share-msg"],
-        url: "https://github.com/itsme-cuya/cuyax-android",
+        url: "https://github.com/itsme-cuya/CUYAX",
       });
     } else {
       showToast(t("toast-share-not-supported"));
@@ -414,3 +415,10 @@ window.testUpdatePopup = (mockVersion = "4.5.3") => {
   );
 };
 
+
+
+// Open a prefilled WhatsApp message for CUYAX bug reports.
+reportBugBtn?.addEventListener("click", () => {
+  const message = encodeURIComponent("Halo CUYAX, saya ingin melaporkan bug:\\n\\nVersi aplikasi: \\nPerangkat/Android: \\nPlatform/link: \\nKendala: ");
+  openExternalUrl(`https://wa.me/628172300004?text=${message}`);
+});
