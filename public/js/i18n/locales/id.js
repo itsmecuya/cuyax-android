@@ -1,5 +1,5 @@
 export default {
-  "about-text": "CUYAX adalah pengunduh media berbasis proyek open-source MORI (GPL-3.0).",
+  "about-text": "CUYAX adalah aplikasi pengunduh media yang dikembangkan dengan bantuan berbagai alat AI gratis dan teknologi open-source.",
   "anim-fast": "Cepat",
   "anim-normal": "Normal",
   "anim-off": "Mati",
