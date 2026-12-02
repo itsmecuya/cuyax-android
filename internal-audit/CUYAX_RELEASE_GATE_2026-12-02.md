@@ -115,3 +115,17 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - The emulator action's script shell did not expose `RUNNER_TEMP`; therefore relying on that environment variable inside the action was invalid even though the ordinary GitHub Actions staging step had populated the file successfully.
 - Corrected the smoke test in commit `fc29b24c0f022d43638fac8fcedf3b5cf12984b0`: the entire smoke test now runs inside one `bash -c` invocation, and the staging path is interpolated by GitHub Actions using `${{ runner.temp }}` rather than read from an unavailable action-shell environment variable.
 - This is a targeted workflow correction based on the observed failure, not a confirmed successful emulator test. Verify the resulting single CI run before claiming install/launch or artifact success. Do not manually rerun or start additional workflows if the PR-triggered run is already queued or in progress.
+
+## CI run #163: emulator ADB offline polling and quota optimization (2026-12-02)
+
+- Run #163 (46847842886, job 143344630150) passed JavaScript tests, Capacitor sync, Gradle setup, Android Lint, debug APK assembly, and staging the APK.
+- The emulator action remained at its boot stage. The user's observed log repeatedly shows `adb -s emulator-5554 shell getprop sys.boot_completed` failing with `adb: device offline`. The action's upstream implementation polls every 2 seconds and logs each failed ADB command as a warning until the boot timeout; this is the source of the repeated log spam. It is an emulator/ADB boot-readiness problem, not evidence of a CUYAX application crash or failed APK installation (installation had not yet started).
+- The action's documented default `emulator-boot-timeout` is 600 seconds. A 120-second timeout is now configured for any deliberate emulator run.
+- CI workflow update commit: `6dc6781476c6b46b733b0307274a7dc71638e637`.
+  - Normal pull-request CI now runs JS tests, Capacitor sync, Android Lint, APK build, package/runtime-asset verification, checksum, and uploads the debug artifact without starting the emulator.
+  - Emulator smoke testing is opt-in via manual `workflow_dispatch` input `run_emulator=true`; no more automatic 10-minute ADB polling on every PR update.
+  - Emulator boot timeout reduced to 120 seconds for manual runs.
+  - Artifact retention reduced from 7 days to 3 days.
+  - `internal-audit/**` is excluded from push and pull-request workflow path filters, so internal audit-only updates do not consume Android CI runs.
+- Do not claim run #163 produced an artifact; its emulator stage was still running when the workflow was changed, and artifact upload had not yet been reached.
+- The new workflow configuration has been committed but still requires its single PR-triggered CI run to validate the non-emulator build-and-artifact path. Do not manually rerun unless that run fails and the logs identify a fixable cause.
