@@ -555,12 +555,12 @@
 }
 
 .gallery-item.is-favorite {
-  border-color: rgba(255, 59, 92, 0.45);
+  border-color: rgba(255, 79, 163, 0.45);
 }
 
 .gallery-item.is-favorite:hover {
-  border-color: rgba(255, 59, 92, 0.85);
-  box-shadow: 0 8px 24px rgba(255, 59, 92, 0.15);
+  border-color: rgba(255, 79, 163, 0.85);
+  box-shadow: 0 8px 24px rgba(255, 79, 163, 0.15);
 }
 
 .gallery-fav-badge {
