@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main ]
 
+# Keep only the newest CI attempt for this branch/PR to avoid wasting runner quota.
+concurrency:
+  group: cuyax-android-ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
