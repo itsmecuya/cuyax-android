@@ -202,7 +202,7 @@
 .settings-item.stacked-item .info-val {
   word-break: break-all;
   font-size: 0.82rem;
-  background: rgba(var(--primary-rgb, 120, 120, 120), 0.08);
+  background: rgba(var(--primary-rgb, 255, 79, 163), 0.08);
   padding: 8px 12px;
   border-radius: var(--radius-lg, 10px);
   border: 1px dashed var(--primary);
@@ -266,7 +266,7 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--primary-rgb, 120, 120, 120), 0.3) transparent;
+  scrollbar-color: rgba(var(--primary-rgb, 255, 79, 163), 0.3) transparent;
   z-index: 99999 !important;
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
   animation: dropdownFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -282,7 +282,7 @@
 }
 
 .dropdown-menu::-webkit-scrollbar-thumb {
-  background: rgba(var(--primary-rgb, 120, 120, 120), 0.3);
+  background: rgba(var(--primary-rgb, 255, 79, 163), 0.3);
   border-radius: 4px;
 }
 
