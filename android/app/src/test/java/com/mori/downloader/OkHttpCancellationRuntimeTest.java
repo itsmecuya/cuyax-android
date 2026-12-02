@@ -39,7 +39,7 @@ public class OkHttpCancellationRuntimeTest {
         ExecutorService serverExecutor = Executors.newSingleThreadExecutor();
         ExecutorService readerExecutor = Executors.newSingleThreadExecutor();
 
-        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             server.setSoTimeout(5000);
             Future<?> serverTask = serverExecutor.submit(() -> {
                 try (Socket socket = server.accept()) {
@@ -66,7 +66,10 @@ public class OkHttpCancellationRuntimeTest {
                     output.write('B');
                     output.flush();
                 } catch (IOException e) {
-                    throw new RuntimeException(e);
+                    // A peer disconnect after cancellation is the expected outcome.
+                    if (responseStarted.getCount() != 0) {
+                        throw new RuntimeException(e);
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new RuntimeException(e);
