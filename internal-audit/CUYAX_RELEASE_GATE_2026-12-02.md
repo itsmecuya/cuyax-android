@@ -129,3 +129,13 @@ This is an internal engineering checklist, not a legal opinion and not a public 
   - `internal-audit/**` is excluded from push and pull-request workflow path filters, so internal audit-only updates do not consume Android CI runs.
 - Do not claim run #163 produced an artifact; its emulator stage was still running when the workflow was changed, and artifact upload had not yet been reached.
 - The new workflow configuration has been committed but still requires its single PR-triggered CI run to validate the non-emulator build-and-artifact path. Do not manually rerun unless that run fails and the logs identify a fixable cause.
+
+## CUYAX 1.0.0 version alignment (2026-12-02)
+
+- User selected independent product version `1.0.0`; this replaces the earlier proposed `4.7.0-cuyax.1`.
+- Confirmed in the private repository: Android `versionName "1.0.0"`, `versionCode 35`, `applicationId "com.cuyax.app"`, npm package version `1.0.0`, package-lock root version `1.0.0`, and frontend `APP_VERSION = "1.0.0"`.
+- The MORI fork-import workflow's scripted Android version replacement now targets `1.0.0`; do not run that workflow because it replaces the working tree with upstream source and assigns its run number as versionCode.
+- Added a CUYAX 1.0.0 changelog entry and clarified the changelog title while retaining upstream historical entries.
+- CI run #206 (`46881683950`) was pending/queued when checked; it had no jobs yet. Wait for this run's result rather than dispatching another workflow.
+- Public repository `itsme-cuya/CUYAX` remains unchanged (README, LICENSE, and .gitignore only). No tag, APK, AAB, or public GitHub Release has been created.
+- Release remains blocked by missing corresponding source/build inputs for the three `libmorisec.so` binaries and missing scraper source/build tooling. The exact original CUYAX logo is also still needed for launcher/splash completion.
