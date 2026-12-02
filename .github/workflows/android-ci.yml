@@ -68,6 +68,17 @@ jobs:
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      - name: Stage debug APK for emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          mkdir -p "$RUNNER_TEMP/cuyax"
+          cp "$APK" "$RUNNER_TEMP/cuyax/cuyax-debug.apk"
+          test -s "$RUNNER_TEMP/cuyax/cuyax-debug.apk"
+          echo "Staged debug APK: $RUNNER_TEMP/cuyax/cuyax-debug.apk ($(stat -c '%s' "$RUNNER_TEMP/cuyax/cuyax-debug.apk") bytes)"
+
       - name: Reclaim runner disk space before emulator
         run: |
           rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists" "$GITHUB_WORKSPACE/node_modules"
@@ -88,8 +99,9 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK="$(find "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' -print -quit)"
-            test -n "$APK" && test -s "$APK"
+            APK="$RUNNER_TEMP/cuyax/cuyax-debug.apk"
+            echo "Using staged APK: $APK"
+            test -s "$APK"
             adb logcat -c
             adb install "$APK"
             adb shell monkey -p com.cuyax.app 1
