@@ -5,3 +5,4 @@ import "./tools.test.mjs";
 import "./tool_history.test.mjs";
 import "./scraper_bundle.test.mjs";
 import "./native_biometric_patch.test.mjs";
+import "./native_http_cancellation.test.mjs";
