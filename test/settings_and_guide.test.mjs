@@ -263,3 +263,13 @@ assert.ok(
   !nativeStyles.includes("windowLightNavigationBar"),
   "Base values/styles.xml must not use API 27-only windowLightNavigationBar with minSdk 24"
 );
+
+
+// 8. Verify Android launch splash uses CUYAX branding rather than inherited MORI raster artwork.
+assert.ok(
+  nativeStyles.includes('windowSplashScreenBackground">#0b090d') &&
+    nativeStyles.includes('windowSplashScreenAnimatedIcon">@drawable/ic_launcher_legacy') &&
+    nativeStyles.includes('postSplashScreenTheme">@style/AppTheme.NoActionBar') &&
+    !nativeStyles.includes('@drawable/splash'),
+  "Android launch splash must use the CUYAX black background and approved black-pink vector mark"
+);

@@ -22,7 +22,10 @@
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">#0b090d</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_legacy</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:background">#0b090d</item>
         <item name="colorAccent">#ff4fa3</item>
         <item name="android:statusBarColor">#0b090d</item>
         <item name="android:navigationBarColor">#0b090d</item>
