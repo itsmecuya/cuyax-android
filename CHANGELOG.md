@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.0] - 2026-12-02
+
+### CUYAX First Branded Release
+
+- Establish CUYAX as an independently versioned product, separate from the MORI upstream version number.
+- Set Android `versionName`, package metadata, and in-app update comparison to `1.0.0`.
+- Preserve Android `versionCode 35`, package ID `com.cuyax.app`, and the CUYAX release signing identity.
+- Retain MORI attribution and GPL-3.0 licensing notices for upstream-derived components.
+
 ## [4.7.0] - 2026-11-29
 
 ### Added
