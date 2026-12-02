@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/github/repo-size/coflyn/Mori?style=flat-square&color=purple" alt="Repo Size">
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20CLI-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform">
-  <a href="https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d"><img src="https://img.shields.io/badge/WhatsApp-Channel-25D366?style=flat-square&logo=whatsapp&logoColor=white" alt="WhatsApp Channel"></a>
+  <a href="https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d"><img src="https://img.shields.io/badge/WhatsApp-Channel-25D366?style=flat-square&logo=whatsapp&logoColor=white" alt="WhatsApp Channel"></a>
 </p>
 
 <div align="center">
@@ -364,6 +364,6 @@ Mori is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
 ---
 
 Developed by coflyn.  
-WhatsApp Channel: https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d  
+WhatsApp Channel: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d  
 GitHub: https://github.com/coflyn  
 Instagram: @\_coflyn
