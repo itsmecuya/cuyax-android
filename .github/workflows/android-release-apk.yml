@@ -111,10 +111,11 @@ jobs:
             exit 1
           fi
           export CUYAX_CERT_SHA256="$NORMALIZED_CERT_SHA256"
+          export CUYAX_APK_PATH="$APK_PATH"
           python3 - <<'PYEOF' > app/build/outputs/apk/release/release-build-metadata.json
           import hashlib, json, os, re
 
-          apk_path = "app/build/outputs/apk/release/app-release.apk"
+          apk_path = os.environ["CUYAX_APK_PATH"]
           aab_path = "app/build/outputs/bundle/release/app-release.aab"
           meta_path = "app/build/outputs/apk/release/output-metadata.json"
           gradle_path = "app/build.gradle"
@@ -204,10 +205,10 @@ jobs:
         with:
           name: CUYAX-release-APK
           path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/release/output-metadata.json
-            app/build/outputs/apk/release/release-build-metadata.json
-            app/build/outputs/apk/release/release-build-metadata.txt
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/release/output-metadata.json
+            android/app/build/outputs/apk/release/release-build-metadata.json
+            android/app/build/outputs/apk/release/release-build-metadata.txt
           retention-days: 30
           if-no-files-found: error
 
@@ -216,8 +217,8 @@ jobs:
         with:
           name: CUYAX-release-AAB
           path: |
-            app/build/outputs/bundle/release/app-release.aab
-            app/build/outputs/apk/release/release-build-metadata.json
-            app/build/outputs/apk/release/release-build-metadata.txt
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/release-build-metadata.json
+            android/app/build/outputs/apk/release/release-build-metadata.txt
           retention-days: 30
           if-no-files-found: error
