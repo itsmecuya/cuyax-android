@@ -8,6 +8,11 @@ on:
         required: false
         default: 'Manual debug APK build for device verification'
         type: string
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/android-debug-apk.yml'
 
 permissions:
   contents: read
@@ -16,6 +21,9 @@ jobs:
   build-debug-apk:
     name: Test and Build CUYAX Debug APK
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
 
     steps:
       - name: Checkout repository
@@ -27,35 +35,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
 
       - name: Run Android unit tests
         run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew :app:testDebugUnitTest --no-daemon
-          else
-            echo "Gradle wrapper (./gradlew) not found; using Gradle from setup-gradle."
-            gradle :app:testDebugUnitTest --no-daemon
-          fi
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest
 
       - name: Build Android debug APK
-        run: |
-          if [ -f "./gradlew" ]; then
-            ./gradlew :app:assembleDebug --no-daemon
-          else
-            gradle :app:assembleDebug --no-daemon
-          fi
+        run: ./gradlew --no-daemon :app:assembleDebug
 
       - name: Verify APK and generate build metadata
         env:
           INPUT_RUN_REASON: ${{ inputs.run_reason }}
         run: |
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-
           if [ ! -f "$APK_PATH" ]; then
             echo "::error::Expected APK not found at $APK_PATH"
             exit 1
@@ -69,7 +64,7 @@ jobs:
 
           apk_path = "app/build/outputs/apk/debug/app-debug.apk"
           meta_path = "app/build/outputs/apk/debug/output-metadata.json"
-          gradle_path = "app/build.gradle.kts"
+          gradle_path = "app/build.gradle"
           app_id = "unknown"
           version_code = "unknown"
           version_name = "unknown"
@@ -126,7 +121,6 @@ jobs:
 
           echo "APK size: $APK_SIZE bytes"
           echo "APK SHA-256: $APK_SHA256"
-
           {
             echo "### CUYAX Debug APK Build Metadata"
             echo ""
@@ -140,9 +134,9 @@ jobs:
         with:
           name: CUYAX-debug-APK
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/debug/output-metadata.json
-            app/build/outputs/apk/debug/build-metadata.json
-            app/build/outputs/apk/debug/build-metadata.txt
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/output-metadata.json
+            android/app/build/outputs/apk/debug/build-metadata.json
+            android/app/build/outputs/apk/debug/build-metadata.txt
           retention-days: 30
           if-no-files-found: error
