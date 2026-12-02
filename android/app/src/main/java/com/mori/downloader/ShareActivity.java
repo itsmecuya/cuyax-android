@@ -368,6 +368,7 @@ public class ShareActivity extends AppCompatActivity {
         }
 
         private String httpRequest(String optionsJson, String reqId) {
+            Call call = null;
             try {
                 JSONObject opts = new JSONObject(optionsJson);
                 String url        = opts.getString("url");
@@ -413,7 +414,7 @@ public class ShareActivity extends AppCompatActivity {
                     rb = rb.delete();
                 }
 
-                Call call = client.newCall(rb.build());
+                call = client.newCall(rb.build());
                 if (reqId != null && !reqId.isEmpty()) {
                     activeHttpCalls.put(reqId, call);
                     java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
@@ -456,8 +457,9 @@ public class ShareActivity extends AppCompatActivity {
 
             } catch (Exception e) {
                 Log.e(TAG, "httpRequest error: " + e.getMessage());
-                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId);
-                return "{\"status\":0,\"data\":\"\",\"error\":\"" + e.getMessage().replace("\"", "'") + "\"}";
+                if (reqId != null && !reqId.isEmpty() && call != null) activeHttpCalls.remove(reqId, call);
+                String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
+                return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
             }
         }
 
