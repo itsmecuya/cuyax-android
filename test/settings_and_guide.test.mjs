@@ -211,17 +211,11 @@ for (const loc of ["id", "en"]) {
     path.join(rootDir, `public/js/i18n/locales/${loc}.js`),
     "utf8"
   );
+  const aboutText = aboutLocale.match(/"about-text": "([^"]*)"/)?.[1] ?? "";
   assert.ok(
-    aboutLocale.includes("GPL-3.0") &&
-      (aboutLocale.includes("without warranty") ||
-        (loc === "id" && aboutLocale.includes("tanpa garansi"))) &&
-      (aboutLocale.includes("Copyright") ||
-        aboutLocale.includes("Hak cipta")),
-    `Locale ${loc}.js must include GPL, copyright, and no-warranty notices in About`
-  );
-  assert.ok(
-    aboutLocale.includes("https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE"),
-    `Locale ${loc}.js must link to the public GPL license text`
+    aboutText.includes("CUYAX") &&
+      !/GPL-3\.0|MORI|Coflyn|without warranty|tanpa garansi/i.test(aboutText),
+    `Locale ${loc}.js About copy must stay focused on the CUYAX product, not legal boilerplate or upstream branding`
   );
   assert.ok(
     aboutLocale.includes("https://github.com/itsme-cuya/CUYAX") &&
