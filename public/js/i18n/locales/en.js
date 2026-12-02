@@ -1,5 +1,5 @@
 export default {
-  "about-text": "CUYAX is a media downloader based on the open-source MORI project (GPL-3.0).",
+  "about-text": "CUYAX is a media downloader developed with the help of free AI tools and open-source technology.",
   "anim-fast": "Fast",
   "anim-normal": "Normal",
   "anim-off": "Off",
