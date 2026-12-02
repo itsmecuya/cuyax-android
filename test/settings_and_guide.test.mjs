@@ -176,9 +176,11 @@ for (const loc of ["id", "en"]) {
   );
   assert.ok(
     aboutLocale.includes("GPL-3.0") &&
-      aboutLocale.includes("without warranty") ||
-      (loc === "id" && aboutLocale.includes("tanpa garansi")),
-    `Locale ${loc}.js must include GPL license and no-warranty notice in About`
+      (aboutLocale.includes("without warranty") ||
+        (loc === "id" && aboutLocale.includes("tanpa garansi"))) &&
+      (aboutLocale.includes("Copyright") ||
+        aboutLocale.includes("Hak cipta")),
+    `Locale ${loc}.js must include GPL, copyright, and no-warranty notices in About`
   );
   assert.ok(
     aboutLocale.includes("https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE"),
