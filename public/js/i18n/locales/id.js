@@ -1,5 +1,5 @@
 export default {
-  "about-text": "CUYAX adalah aplikasi pengunduh media yang dikembangkan dengan bantuan berbagai alat AI gratis dan teknologi open-source.",
+  "about-text": "CUYAX adalah aplikasi pengunduh media yang dikembangkan dengan bantuan berbagai alat AI gratis dan teknologi open-source.<br><br><strong>Lisensi & hak pengguna</strong><br>CUYAX didistribusikan di bawah GNU General Public License versi 3 (GPL-3.0). Anda berhak mempelajari, mengubah, dan mendistribusikan ulang program sesuai ketentuan lisensi. Perangkat lunak ini diberikan tanpa garansi sejauh diizinkan oleh hukum. Pemberitahuan hak cipta dan lisensi dari komponen upstream tetap dipertahankan.<br><a href=\"https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE\" target=\"_blank\" rel=\"noopener noreferrer\">Baca GNU GPL-3.0</a>",
   "anim-fast": "Cepat",
   "anim-normal": "Normal",
   "anim-off": "Mati",
