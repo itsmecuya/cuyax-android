@@ -1,90 +1,44 @@
-# Panduan instalasi dan penggunaan Mori
+# Panduan Pengguna CUYAX Android
 
-Bahasa lain: [English](../GUIDE.md) · [简体中文](GUIDE-zh-CN.md) · [Español](GUIDE-es.md)
+CUYAX adalah aplikasi pengunduh media Android berbasis proyek open-source MORI yang disesuaikan dengan identitas CUYAX.
 
-Pembaruan dan info: [Saluran WhatsApp](https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A)
+- Repo resmi: https://github.com/itsme-cuya/CUYAX
+- Saluran WhatsApp: https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d
+- Laporan bug: https://wa.me/628172300004
 
-## Download rilis
+## Unduh dan instalasi
 
-Download file resmi dari [GitHub Releases](https://github.com/coflyn/Mori/releases) atau pasang lewat npm.
+Build Android resmi akan diterbitkan melalui [halaman GitHub Releases CUYAX](https://github.com/itsme-cuya/CUYAX/releases).
 
-| Platform | File | Cara pasang |
-| :--- | :--- | :--- |
-| Android | `Mori v{VERSION}.apk` | Install langsung |
-| iOS | `Mori v{VERSION}.ipa` | Sideload (AltStore, TrollStore, Scarlet) |
-| Desktop CLI | `@coflyn/mori` | `npx @coflyn/mori` atau `npm i -g @coflyn/mori` |
+**Saat ini belum ada rilis APK CUYAX publik.** Jangan memasang APK dari mirror tidak resmi atau menganggap APK MORI upstream sebagai rilis CUYAX. Setiap rilis binary publik wajib disertai source code yang sesuai dan pemberitahuan GPL-3.0 yang diwajibkan.
 
-## Instalasi Android
+Jika APK resmi sudah tersedia:
 
-### Instalasi standar
-1. Download `Mori v{VERSION}.apk`.
-2. Buka file APK dan pilih Install.
-3. Berikan izin penyimpanan saat diminta.
+1. Unduh APK dari halaman CUYAX Releases.
+2. Buka APK di perangkat Android.
+3. Jika diminta, izinkan browser atau file manager memasang aplikasi dari sumber tersebut.
+4. Periksa izin yang diminta, lalu selesaikan instalasi.
 
-### Peringatan Play Protect
-Mori didistribusikan di luar Google Play Store tanpa sertifikat komersial, jadi Play Protect mungkin memunculkan peringatan:
-1. Pilih Detail Lainnya (More Details).
-2. Pilih Tetap Install (Install Anyway).
-3. Kamu bisa cek file APK di [VirusTotal](https://www.virustotal.com/) sebelum memasang.
+## Mengunduh media
 
-## Desktop CLI
+1. Salin tautan media dari platform yang didukung, atau gunakan menu Bagikan dan pilih CUYAX jika tersedia.
+2. Buka CUYAX dan tempel tautan jika belum dibagikan langsung ke aplikasi.
+3. Tekan **Analisis** dan tunggu daftar format media tersedia.
+4. Pilih format atau kualitas yang diinginkan.
+5. Tekan **Unduh** dan tunggu hingga proses selesai.
+6. Temukan hasil unduhan di Riwayat aplikasi dan lokasi penyimpanan perangkat yang dipilih.
 
-Jalankan Mori langsung lewat terminal:
+Unduhan TikTok dan Instagram telah dikonfirmasi melalui pengujian perangkat fisik. Ketersediaan platform lain dapat berubah dan tidak boleh dianggap berfungsi hanya karena namanya tercantum di antarmuka. Layanan pihak ketiga dapat mengubah situs, API, atau aturan akses kapan saja.
 
-```bash
-# Langsung jalankan
-npx @coflyn/mori
+## Pemecahan masalah
 
-# Atau install global
-npm install -g @coflyn/mori
-mori
-```
+- **Analisis gagal:** Pastikan tautan bersifat publik dan tersalin lengkap, lalu coba kembali.
+- **Unduhan gagal:** Coba lagi nanti atau laporkan platform, versi aplikasi, versi Android, dan contoh URL yang sudah dibersihkan dari informasi pribadi.
+- **Platform berhenti berfungsi:** Layanan tersebut mungkin telah berubah. Laporkan kendalanya; jangan mencoba melewati CAPTCHA, autentikasi, atau perlindungan anti-bot.
+- **Instalasi diblokir:** Gunakan hanya APK yang ditautkan dari halaman CUYAX Releases resmi. Jangan menonaktifkan perlindungan keamanan Android untuk file dari sumber yang tidak dikenal.
 
-Lihat [dokumentasi CLI](../cli/README.md) untuk daftar perintah lengkap.
+## Lisensi dan source code
 
-## Sideload iOS
+CUYAX didistribusikan di bawah GNU General Public License versi 3 (GPL-3.0). Teks lisensi lengkap tersedia di [repo publik](https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE). Pemberitahuan hak cipta dan lisensi asli MORI serta komponen pihak ketiga harus tetap dipertahankan.
 
-Pasang `Mori v{VERSION}.ipa` menggunakan salah satu alat ini:
-
-### AltStore atau Sideloadly
-Bisa untuk semua versi iOS tanpa jailbreak. Memerlukan komputer untuk pemasangan awal.
-1. Pasang [AltStore](https://altstore.io/) atau [Sideloadly](https://sideloadly.io/) di komputer.
-2. Download `Mori v{VERSION}.ipa`.
-3. Sambungkan iPhone lewat kabel USB dan pasang IPA memakai Apple ID.
-4. AltStore memperbarui sertifikat tiap 7 hari lewat Wi-Fi.
-
-### TrollStore
-Untuk iOS 14.0 sampai 16.6.1 dan iOS 17.0.
-1. Buka file IPA yang sudah didownload di TrollStore.
-2. Pilih Install. Aplikasi aktif permanen tanpa batas 7 hari dan tanpa perlu komputer lagi.
-
-### Scarlet atau Esign
-Pasang langsung di HP memakai sertifikat enterprise tanpa komputer.
-1. Buka Scarlet atau Esign di iPhone.
-2. Masukkan `Mori v{VERSION}.ipa` lalu pilih Sign & Install.
-
-## Cara pakai
-
-1. Download cepat:
-   Salin link dari platform yang didukung, buka Mori, pilih Analisis, tentukan format, lalu pilih Download.
-2. Menu berbagi (Android):
-   Pilih opsi Bagikan (Share) di TikTok, Instagram, atau YouTube, lalu pilih Mori untuk mengunduh tanpa keluar aplikasi.
-3. Mode batch:
-   Tempel beberapa URL sekaligus (pisahkan dengan baris baru atau spasi) di kolom input.
-4. Playlist dan album:
-   Tempel link playlist Spotify, Apple Music, atau YouTube, lalu pilih Download Semua.
-5. Gabung gambar ke PDF:
-   Untuk postingan berisi banyak gambar, pilih opsi gabung ke PDF untuk menyatukan semua foto dalam satu file.
-6. Kunci aplikasi:
-   Aktifkan PIN atau sidik jari/Face ID di Pengaturan > Umum > Kunci Aplikasi.
-
-## Privasi
-
-Mori tidak memiliki iklan, analitik, atau pelacak latar belakang. Pemrosesan link dan penyimpanan file berjalan langsung di perangkat kamu. File rilis bisa diperiksa di [VirusTotal](https://www.virustotal.com/).
-
----
-
-Dikembangkan oleh coflyn.  
-Saluran WhatsApp: https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A  
-GitHub: https://github.com/coflyn  
-Instagram: @\_coflyn
+Repo pengembangan CUYAX bersifat Private. Tidak boleh ada APK publik yang diterbitkan sebelum source code yang benar-benar sesuai dengan binary beserta seluruh pemberitahuan wajib tersedia untuk publik bersama rilis tersebut.
