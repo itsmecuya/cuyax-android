@@ -93,7 +93,9 @@ public class OkHttpCancellationRuntimeTest {
                 InputStream input = body.byteStream();
                 assertEquals('A', input.read());
 
-                Future<Integer> blockedRead = readerExecutor.submit(input::read);
+                Future<Integer> blockedRead = readerExecutor.submit(() -> {
+                    return input.read();
+                });
                 call.cancel();
 
                 try {
