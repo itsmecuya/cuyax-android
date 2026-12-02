@@ -63,13 +63,19 @@ jobs:
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      - name: Reclaim runner disk space before emulator
+        run: |
+          rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists" "$GITHUB_WORKSPACE/node_modules"
+          sudo apt-get clean
+          df -h /
+
       - name: Android emulator launch smoke test
         # Emulator availability is supplementary; it must not block APK verification/upload.
         continue-on-error: true
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 33
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_2
           disable-animations: true
