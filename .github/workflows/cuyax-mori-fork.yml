@@ -1,4 +1,4 @@
-name: CUYAX MORI Fork Import + Android Build
+name: ARCHIVED - Legacy upstream import (disabled)
 
 on:
   workflow_dispatch:
@@ -8,10 +8,11 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   import-and-build:
+    if: false # Permanently disabled: this legacy workflow replaces the working tree with upstream source.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
