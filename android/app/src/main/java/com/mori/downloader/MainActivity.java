@@ -117,6 +117,7 @@ public class MainActivity extends BridgeActivity {
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final java.util.concurrent.ConcurrentHashMap<String, Call> activeHttpCalls = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicBoolean> httpCancellationFlags = new java.util.concurrent.ConcurrentHashMap<>();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFolderCallbackId = null;
 
@@ -213,6 +214,8 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void httpRequestAsync(String optionsJson, String reqId) {
+            final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
+            if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
             executor.execute(() -> {
                 String result;
                 try {
@@ -239,6 +242,7 @@ public class MainActivity extends BridgeActivity {
                         Log.e("MoriMain", "httpRequestAsync callback error: " + e.getMessage());
                     }
                 });
+                if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
             });
         }
 
@@ -250,6 +254,8 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void cancelHttpRequest(String reqId) {
             if (reqId == null || reqId.isEmpty()) return;
+            java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
+            if (flag != null) flag.set(true);
             Call call = activeHttpCalls.get(reqId);
             if (call != null) call.cancel();
         }
@@ -315,7 +321,11 @@ public class MainActivity extends BridgeActivity {
                 }
 
                 Call call = client.newCall(rb.build());
-                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.put(reqId, call);
+                if (reqId != null && !reqId.isEmpty()) {
+                    activeHttpCalls.put(reqId, call);
+                    java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
+                    if (flag != null && flag.get()) call.cancel();
+                }
                 Response res = call.execute();
 
                 JSONObject resHeaders = new JSONObject();
