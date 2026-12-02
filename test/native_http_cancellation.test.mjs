@@ -29,6 +29,10 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
     name + " must preserve the synchronous bridge API");
 }
 
+assert.match(files.share, /private volatile boolean httpBridgeDestroyed = false/,
+  "ShareActivity must track its destroyed lifecycle state");
+assert.match(files.share, /httpCancellationFlags\.put\(reqId, cancellationFlag\);[\s\S]*?if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) cancellationFlag\.set\(true\)/,
+  "ShareActivity must close the race between request registration and destruction");
 assert.match(files.share, /protected void onDestroy\(\)[\s\S]*?for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}[\s\S]*?for \(Call call : activeHttpCalls\.values\(\)\)\s*\{\s*call\.cancel\(\);\s*\}[\s\S]*?executor\.shutdownNow\(\)/,
   "ShareActivity destruction must cancel HTTP work without shutting down the shared executor");
 
