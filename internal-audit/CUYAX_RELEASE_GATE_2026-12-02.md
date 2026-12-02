@@ -1,0 +1,44 @@
+# CUYAX Internal Release Gate Audit
+
+Audit date: 2026-12-02
+Scope: `feature/mori-fork-baseline` and pinned upstream MORI commit `fa31ce070be8889f175b5b423eaaa54803c87a03`.
+
+This is an internal engineering checklist, not a legal opinion and not a public release statement.
+
+## Current disposition
+
+**NO PUBLIC APK OR SOURCE RELEASE YET.** The debug build is not a production release. Keep the development repository private and PR #2 in Draft until the blockers below are resolved and explicitly approved.
+
+## Confirmed evidence
+
+1. The three Android native libraries are present in the fork and have exactly the same Git blob SHA and byte size as the corresponding files in the pinned upstream MORI commit:
+   - `android/app/src/main/jniLibs/arm64-v8a/libmorisec.so` — blob `e7c94037a8ddb3502551de33bc246a9e338d146a`, 6,864 bytes.
+   - `android/app/src/main/jniLibs/armeabi-v7a/libmorisec.so` — blob `70739c40cd4dd78d264730c78b27e5c3a0b557d2`, 6,184 bytes.
+   - `android/app/src/main/jniLibs/x86_64/libmorisec.so` — blob `b82ae605a9a5d39d296212157fe2115c5feb0e49`, 6,512 bytes.
+2. Upstream introduced these libraries in commit `5ca7c10d3a1f46043dc2ac58633979f637311bfb` (2026-09-06), titled “feat: secure scraper core with native engine & okhttp bridge”.
+3. That upstream commit added the binary `.so` files without corresponding C/C++ source files in the commit diff. It also added these ignore entries to `.gitignore`: `src-scrapers/`, `scripts/`, and `android/app/src/main/cpp/`.
+4. Upstream Java loads `morisec` and declares `getEngineSecurityKeyNative(Context, String)` in `MainActivity.java`. The ShareActivity bridge calls the Java native method.
+5. The active JavaScript bundle does not contain a direct `getEngineSecurityKey` or `getScrapersBinaryBase64` call in the inspected source search. This is source-level evidence only; it is not proof that the native library is unused at runtime.
+6. Upstream CHANGELOG describes a native security architecture using precompiled native binaries for desktop/iOS targets, but the Android JNI library's complete source and reproducible build process have not been located.
+7. The public `itsme-cuya/CUYAX` repository currently has no corresponding source distribution or APK release. Do not publish the APK until the complete corresponding source and required notices are prepared.
+
+## Release blockers
+
+- Locate or obtain the exact source and build instructions for all three Android `libmorisec.so` binaries, including any generated/intermediate source and build scripts required by the applicable license.
+- Locate the excluded scraper source/build tooling (`src-scrapers/`, relevant `scripts/`) and establish which generated outputs are shipped in `public/js/scrapers/bundle.js`, `public/js/scrapers.bin`, and the APK.
+- Verify the license and source-distribution obligations for all bundled dependencies, native libraries, generated bundles, and the patched `@capgo/capacitor-native-biometric@7.6.0` package.
+- Prepare an exact corresponding-source archive/repository for the exact APK commit, preserving GPL-3.0 texts, upstream notices, modification notices, and third-party notices.
+- Confirm reproducible build inputs and verify that the source distribution corresponds to the APK hash.
+- Complete physical device testing for the changed build and real download tests for each claimed platform. CI emulator launch does not prove scraper endpoint success.
+
+## UI / branding regression gate
+
+- Preserve the existing CUYAX logo asset; do not redraw or replace it.
+- Keep black surfaces and pink `#ff4fa3` brand accent across home, gallery, history, modals, and settings.
+- Favorite states in gallery/history/modals must use CUYAX pink, not the old MORI red.
+- Preserve the exact user-provided settings links and About/legal text; the Original Source License UI row remains absent while license files/notices remain in the distribution.
+
+## Safety / release controls
+
+- Do not edit `main`, merge PR #2, change repository visibility, publish a release, or install/clear app data on the user's phone without explicit approval.
+- Keep all credentials, signing keys, and private handoff/audit material out of the public source distribution.
