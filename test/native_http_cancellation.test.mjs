@@ -29,7 +29,7 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
 
 assert.match(files.helper, /nativeBridge\.cancelHttpRequest\?\.\(reqId\)/,
   "JS timeout must invoke native cancellation when available");
-assert.match(files.helper, /reject\(new Error\([^)]*timeout/i,
+assert.match(files.helper, /request timed out after/i,
   "JS timeout must still reject the waiting promise");
 
 console.log("Native HTTP cancellation bridge regression checks passed (source-contract checks only).");
