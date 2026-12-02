@@ -4,8 +4,9 @@ import { showToast } from "../../utils/index.js";
 import { currentLang, darkModeToggle } from "../core.js";
 import { syncSettingToNative } from "./nativeSync.js";
 
+// CUYAX brand accent: keep the signature pink in both appearance modes.
 const accentColors = {
-  black: { light: "#1a1917", dark: "#fffbf2" },
+  black: { light: "#ff4fa3", dark: "#ff4fa3" },
 };
 
 export function applyColorAccent() {
