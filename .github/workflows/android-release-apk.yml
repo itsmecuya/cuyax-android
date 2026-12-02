@@ -116,9 +116,9 @@ jobs:
           CERT_SHA256="unavailable"
           if [ -n "$APKSIGNER" ]; then
             CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK_PATH")
-            CERT_SHA256=$(printf '%s\n' "$CERT_OUTPUT" | grep -i "SHA-256 digest" | head -n 1 | awk -F': ' '{print $2}' | tr -d '\r')
+            CERT_SHA256=$(printf '%s\n' "$CERT_OUTPUT" | grep -i "SHA-256 digest:" | grep -Eo '([[:xdigit:]]{2}:){31}[[:xdigit:]]{2}|[[:xdigit:]]{64}' | head -n 1 | tr -d ':')
           else
-            CERT_SHA256=$(keytool -printcert -jarfile "$APK_PATH" | grep -i "SHA256:" | head -n 1 | awk -F': ' '{print $2}' | tr -d '\r')
+            CERT_SHA256=$(keytool -printcert -jarfile "$APK_PATH" | grep -i "SHA256:" | grep -Eo '([[:xdigit:]]{2}:){31}[[:xdigit:]]{2}|[[:xdigit:]]{64}' | head -n 1 | tr -d ':')
           fi
 
           EXPECTED_CERT_SHA256="3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856"
