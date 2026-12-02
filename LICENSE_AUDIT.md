@@ -62,3 +62,15 @@ The splash remains intentionally independent from the adaptive launcher icon. Cu
 - `AndroidManifest.xml` now points `android:icon` and `android:roundIcon` to the adaptive resources `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`.
 - Adaptive icon XMLs are present under `mipmap-anydpi-v26` and reference `@drawable/ic_launcher_background` plus `@drawable/ic_launcher_foreground` (the foreground vector is under `drawable-v24`).
 - Splash theme is separate and currently references the legacy vector. The user-provided WebP splash/icon assets are not yet present in Git history; this remains an integration blocker, not a completed change.
+
+
+## Duplicate license-file assessment
+
+The repository has both a root `LICENSE` and `cli/LICENSE`. Their Git blob SHA is identical, so the text is duplicated byte-for-byte. They serve different distribution scopes: the root project declares GPL-3.0, while the `cli` workspace package declares GPL-3.0-or-later and includes its own license file in its npm package `files` list. Do not delete either copy as "useless" without restructuring the package distribution and confirming the applicable license obligations. The duplication itself does not create a new license or change the license terms.
+
+## What is not yet verified
+
+- No resolved Gradle dependency report was available through the repository source inspection, so transitive Android runtime licenses remain unknown.
+- No exact release APK was available to inspect in this audit session; no APK SBOM, merged manifest inspection, or packaged notice verification is claimed.
+- The user-provided 1024×1024 WebP launcher and splash artwork is present as conversation attachments, but not committed into this branch. The current source still contains the existing adaptive vector launcher art and legacy/vector splash resources.
+- No build, emulator run, or physical-device test was executed from this repository branch during this audit.
