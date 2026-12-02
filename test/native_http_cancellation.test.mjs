@@ -33,9 +33,23 @@ assert.match(files.share, /private volatile boolean httpBridgeDestroyed = false/
   "ShareActivity must track its destroyed lifecycle state");
 assert.match(files.share, /httpCancellationFlags\.put\(reqId, cancellationFlag\);[\s\S]*?if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) cancellationFlag\.set\(true\)/,
   "ShareActivity must close the race between request registration and destruction");
-const shareDestroy = files.share.match(/protected void onDestroy\(\)\s*\{([\s\S]*?)\n\s*\}/);
-assert.ok(shareDestroy, "ShareActivity must implement onDestroy");
-const shareDestroyCode = shareDestroy[1].replace(/\/\/.*$/gm, "");
+const shareDestroyStart = files.share.indexOf("protected void onDestroy()");
+assert.notEqual(shareDestroyStart, -1, "ShareActivity must implement onDestroy");
+const shareDestroyOpen = files.share.indexOf("{", shareDestroyStart);
+assert.notEqual(shareDestroyOpen, -1, "ShareActivity onDestroy must have a body");
+let shareDestroyDepth = 0;
+let shareDestroyEnd = -1;
+for (let i = shareDestroyOpen; i < files.share.length; i++) {
+  if (files.share[i] === "{") shareDestroyDepth++;
+  else if (files.share[i] === "}" && --shareDestroyDepth === 0) {
+    shareDestroyEnd = i;
+    break;
+  }
+}
+assert.notEqual(shareDestroyEnd, -1, "ShareActivity onDestroy body must be balanced");
+const shareDestroyCode = files.share.slice(shareDestroyOpen + 1, shareDestroyEnd)
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\/\/.*$/gm, "");
 assert.match(shareDestroyCode, /httpBridgeDestroyed\s*=\s*true/,
   "ShareActivity destruction must close the HTTP bridge");
 assert.match(shareDestroyCode, /for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}/,
