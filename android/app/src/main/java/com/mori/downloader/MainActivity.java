@@ -51,6 +51,7 @@ import java.util.Set;
 import java.util.Collections;
 import org.json.JSONArray;
  
+import okhttp3.Call;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.Headers;
@@ -115,6 +116,7 @@ public class MainActivity extends BridgeActivity {
             .build();
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final java.util.concurrent.ConcurrentHashMap<String, Call> activeHttpCalls = new java.util.concurrent.ConcurrentHashMap<>();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFolderCallbackId = null;
 
@@ -214,7 +216,7 @@ public class MainActivity extends BridgeActivity {
             executor.execute(() -> {
                 String result;
                 try {
-                    result = httpRequest(optionsJson);
+                    result = httpRequest(optionsJson, reqId);
                 } catch (Throwable t) {
                     String msg = t.getMessage() != null ? t.getMessage().replace("\"", "'") : t.getClass().getSimpleName();
                     result = "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
@@ -242,6 +244,17 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public String httpRequest(String optionsJson) {
+            return httpRequest(optionsJson, null);
+        }
+
+        @JavascriptInterface
+        public void cancelHttpRequest(String reqId) {
+            if (reqId == null || reqId.isEmpty()) return;
+            Call call = activeHttpCalls.get(reqId);
+            if (call != null) call.cancel();
+        }
+
+        private String httpRequest(String optionsJson, String reqId) {
             try {
                 JSONObject opts = new JSONObject(optionsJson);
                 String url        = opts.getString("url");
@@ -301,7 +314,14 @@ public class MainActivity extends BridgeActivity {
                     rb = rb.get();
                 }
 
-                Response res = client.newCall(rb.build()).execute();
+                Call call = client.newCall(rb.build());
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.put(reqId, call);
+                Response res;
+                try {
+                    res = call.execute();
+                } finally {
+                    if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
+                }
 
                 JSONObject resHeaders = new JSONObject();
                 for (String name : res.headers().names()) {

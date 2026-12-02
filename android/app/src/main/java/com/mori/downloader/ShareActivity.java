@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import okhttp3.Call;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.Headers;
@@ -65,6 +66,7 @@ public class ShareActivity extends AppCompatActivity {
     private WebView webView;
     private String sharedUrl = "";
     private ExecutorService executor = Executors.newCachedThreadPool();
+    private final java.util.concurrent.ConcurrentHashMap<String, Call> activeHttpCalls = new java.util.concurrent.ConcurrentHashMap<>();
     private Handler mainHandler = new Handler(Looper.getMainLooper());
     private int notifCounter = 0;
 
@@ -295,13 +297,27 @@ public class ShareActivity extends AppCompatActivity {
         @JavascriptInterface
         public void httpRequestAsync(String optionsJson, String reqId) {
             executor.execute(() -> {
-                String result = httpRequest(optionsJson);
+                String result;
+                try {
+                    result = httpRequest(optionsJson, reqId);
+                } catch (Throwable t) {
+                    JSONObject error = new JSONObject();
+                    try {
+                        error.put("status", 0);
+                        error.put("data", "");
+                        error.put("error", t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+                    } catch (Exception ignored) {}
+                    result = error.toString();
+                }
+                final String callbackResult = result;
                 mainHandler.post(() -> {
+                    WebView target = webView;
+                    if (target == null || isFinishing() || isDestroyed()) return;
                     String js = "if (window.__moriShareCallbacks && window.__moriShareCallbacks['" + reqId + "']) { " +
-                                "  window.__moriShareCallbacks['" + reqId + "'](" + JSONObject.quote(result) + "); " +
+                                "  window.__moriShareCallbacks['" + reqId + "'](" + JSONObject.quote(callbackResult) + "); " +
                                 "  delete window.__moriShareCallbacks['" + reqId + "']; " +
                                 "}";
-                    webView.evaluateJavascript(js, null);
+                    target.evaluateJavascript(js, null);
                 });
             });
         }
@@ -316,6 +332,17 @@ public class ShareActivity extends AppCompatActivity {
          */
         @JavascriptInterface
         public String httpRequest(String optionsJson) {
+            return httpRequest(optionsJson, null);
+        }
+
+        @JavascriptInterface
+        public void cancelHttpRequest(String reqId) {
+            if (reqId == null || reqId.isEmpty()) return;
+            Call call = activeHttpCalls.get(reqId);
+            if (call != null) call.cancel();
+        }
+
+        private String httpRequest(String optionsJson, String reqId) {
             try {
                 JSONObject opts = new JSONObject(optionsJson);
                 String url        = opts.getString("url");
@@ -361,7 +388,14 @@ public class ShareActivity extends AppCompatActivity {
                     rb = rb.delete();
                 }
 
-                Response res = client.newCall(rb.build()).execute();
+                Call call = client.newCall(rb.build());
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.put(reqId, call);
+                Response res;
+                try {
+                    res = call.execute();
+                } finally {
+                    if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
+                }
 
                 JSONObject resHeaders = new JSONObject();
                 for (String name : res.headers().names()) {
