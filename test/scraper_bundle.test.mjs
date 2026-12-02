@@ -31,7 +31,7 @@ globalThis.window = {
 try {
   const factory = new Function(
     bundle +
-      "\\nreturn typeof __MoriCoreScrapers !== 'undefined' ? __MoriCoreScrapers : null;",
+      "\nreturn typeof __MoriCoreScrapers !== 'undefined' ? __MoriCoreScrapers : null;",
   );
   const scrapers = factory();
 
