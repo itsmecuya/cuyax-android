@@ -120,16 +120,16 @@ jobs:
           }
           with open(os.path.join(meta_dir, "build-metadata.json"), "w", encoding="utf-8") as f:
               json.dump(payload, f, indent=2)
-              f.write("\\n")
+              f.write(chr(10))
           with open(os.path.join(meta_dir, "SHA256SUMS.txt"), "w", encoding="utf-8") as f:
-              f.write(f'{h.hexdigest()}  {os.path.basename(apk_path)}\\n')
+              f.write(f'{h.hexdigest()}  {os.path.basename(apk_path)}' + chr(10))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("### CUYAX Debug APK\\n\\n")
-              f.write(f'- APK: `{apk_path}`\\n')
-              f.write(f'- Size: {payload["apkSizeBytes"]} bytes\\n')
-              f.write(f'- SHA-256: `{h.hexdigest()}`\\n')
-              f.write(f'- Package: `{app_id}`\\n')
-              f.write(f'- Version: `{version_name}` (code {version_code})\\n')
+              f.write("### CUYAX Debug APK" + chr(10) + chr(10))
+              f.write(f'- APK: `{apk_path}`' + chr(10))
+              f.write(f'- Size: {payload["apkSizeBytes"]} bytes' + chr(10))
+              f.write(f'- SHA-256: `{h.hexdigest()}`' + chr(10))
+              f.write(f'- Package: `{app_id}`' + chr(10))
+              f.write(f'- Version: `{version_name}` (code {version_code})' + chr(10))
           print(json.dumps(payload, indent=2))
           PYEOF
 
