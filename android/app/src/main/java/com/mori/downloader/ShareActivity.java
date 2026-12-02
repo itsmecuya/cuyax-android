@@ -136,8 +136,18 @@ public class ShareActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // Cancel only HTTP bridge work. Keep the shared executor alive because
+        // background download tasks must be allowed to finish.
+        for (java.util.concurrent.atomic.AtomicBoolean flag : httpCancellationFlags.values()) {
+            flag.set(true);
+        }
+        for (Call call : activeHttpCalls.values()) {
+            call.cancel();
+        }
+
         if (webView != null) {
             webView.destroy();
+            webView = null;
         }
         // Do NOT call executor.shutdownNow() here so background download tasks keep running!
         super.onDestroy();
