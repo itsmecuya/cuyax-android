@@ -59,3 +59,11 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - The upstream changelog describes scrapers.bin as a precompiled scraper bridge; ShareActivity exposes it through getScrapersBinaryBase64(). The fork's active web loader search did not find a call site, but the bridge and asset remain in the source audit until runtime use and exact artifact correspondence are conclusively tested.
 - Native Android styles were updated on feature/mori-fork-baseline in commit 4c42c9b11b1c6c57ef6fd662f9fbff1368a9b294: AppCompat default theme now uses DayNight NoActionBar, and native status/navigation bars use CUYAX dark surfaces with pink accent #ff4fa3. The MORI splash drawable and launcher assets were intentionally left untouched pending the exact original CUYAX logo.
 - The two previously checked CI runs remained at the API 33 emulator launch step when last queried; all earlier JS tests, lint, and debug APK assembly steps had passed. No verification/checksum/upload artifact was produced at that time. The theme update requires a fresh CI result before its build status can be claimed.
+
+
+## CI lint correction (2026-12-02)
+
+- Workflow run #151 for commit 8d983744833d28d283a94adf3878df2f0f68760a failed at Android Lint because android:windowLightNavigationBar is API 27 while minSdk is 24. This was introduced in the native theme alignment.
+- Removed the API-27-only attribute from the base values/styles.xml (the default remains dark navigation-bar icons on the dark bar), retained the dark system bar colors and pink accent, and added a JavaScript regression assertion for native palette plus absence of the unsupported base attribute.
+- Fix commit: 72c2739da058c906990fb31e715bff6e1cd6be91. Test commit: 1c6bad1f54a89006d6df70112fb92734d3554ffd.
+- The test commit currently has no reported combined status. Do not claim the corrected lint or build passed until a new CI result is visible.
