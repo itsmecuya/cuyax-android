@@ -1,16 +1,17 @@
 /* Variables, Themes & Presets */
 
 :root {
-  --bg-color: #fffbf2;
-  --bg-rgb: 255, 251, 242;
-  --surface: #f7f3e9;
-  --surface-rgb: 247, 243, 233;
-  --primary: #1a1917;
-  --primary-rgb: 26, 25, 23;
-  --on-primary: #fffbf2;
-  --text-main: #1a1917;
-  --text-secondary: #6e6a64;
-  --border-color: rgba(26, 25, 23, 0.12);
+  /* CUYAX signature palette: deep black with vivid pink accents */
+  --bg-color: #0b090d;
+  --bg-rgb: 11, 9, 13;
+  --surface: #17121a;
+  --surface-rgb: 23, 18, 26;
+  --primary: #ff4fa3;
+  --primary-rgb: 255, 79, 163;
+  --on-primary: #100a10;
+  --text-main: #f8f1f6;
+  --text-secondary: #b9aab5;
+  --border-color: rgba(255, 79, 163, 0.16);
   --radius-xs: 2px;
   --radius-s: 3px;
   --radius-m: 4px;
@@ -24,16 +25,16 @@
 }
 
 [data-theme="dark"] {
-  --bg-color: #141416;
-  --bg-rgb: 20, 20, 22;
-  --surface: #1e1e22;
-  --surface-rgb: 30, 30, 34;
-  --primary: #f8f8fa;
-  --primary-rgb: 248, 248, 250;
-  --on-primary: #141416;
-  --text-main: #f8f8fa;
-  --text-secondary: #94949e;
-  --border-color: rgba(248, 248, 250, 0.12);
+  --bg-color: #0b090d;
+  --bg-rgb: 11, 9, 13;
+  --surface: #17121a;
+  --surface-rgb: 23, 18, 26;
+  --primary: #ff4fa3;
+  --primary-rgb: 255, 79, 163;
+  --on-primary: #100a10;
+  --text-main: #f8f1f6;
+  --text-secondary: #b9aab5;
+  --border-color: rgba(255, 79, 163, 0.16);
 }
 
 /* Font Presets */
