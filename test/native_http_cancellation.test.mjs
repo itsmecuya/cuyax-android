@@ -29,6 +29,9 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
     name + " must preserve the synchronous bridge API");
 }
 
+assert.match(files.share, /protected void onDestroy\(\)[\s\S]*?for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}[\s\S]*?for \(Call call : activeHttpCalls\.values\(\)\)\s*\{\s*call\.cancel\(\);\s*\}[\s\S]*?executor\.shutdownNow\(\)/,
+  "ShareActivity destruction must cancel HTTP work without shutting down the shared executor");
+
 assert.match(files.helper, /nativeBridge\.cancelHttpRequest\?\.\(reqId\)/,
   "JS timeout must invoke native cancellation when available");
 assert.match(files.helper, /request timed out after/i,
