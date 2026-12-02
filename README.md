@@ -8,11 +8,31 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Version-1.0.0-ff4fa3?style=flat-square" alt="Version 1.0.0">
-  <img src="https://img.shields.io/badge/Android-Downloader-17121a?style=flat-square" alt="Android downloader">
-  <a href="https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d"><img src="https://img.shields.io/badge/WhatsApp-ITSME.CUYA-25D366?style=flat-square&logo=whatsapp&logoColor=white" alt="ITSME.CUYA channel"></a>
+  <img src="https://img.shields.io/badge/Android-Media%20Downloader-17121a?style=flat-square" alt="Android media downloader">
+  <a href="https://github.com/itsme-cuya/CUYAX/releases"><img src="https://img.shields.io/badge/Download-GitHub%20Releases-ff4fa3?style=flat-square" alt="GitHub Releases"></a>
 </p>
 
-CUYAX is an Android media downloader for saving supported videos, photos, and audio directly to your device. It includes download management and built-in media utilities, with a dark interface and pink accents.
+**CUYAX** is an Android media downloader with a distinct black-and-pink identity. The first release focuses on its core downloader experience: take a supported media link, fetch available media, and save it directly to the device.
+
+## Current release scope
+
+- Core media downloader and download management.
+- Share or paste supported media links into CUYAX.
+- WhatsApp connection and configured channel shortcut.
+- Dark interface with CUYAX black-and-pink branding.
+
+### Tools status
+
+The Tools menu is still an early-stage area and is not yet considered fully reliable:
+
+| Tool | Current status |
+|---|---|
+| Image to PDF | Known issue; currently not working correctly |
+| TikTok User Finder | Known issue; requires repair |
+| Username Checker | Results need accuracy improvements |
+| MORI Username Checker | Results need accuracy improvements |
+
+These limitations do not change the current focus of the first release: the downloader has passed the user's physical-device smoke test. Tools improvements are planned for subsequent updates.
 
 ## Screenshots
 
@@ -23,21 +43,18 @@ CUYAX is an Android media downloader for saving supported videos, photos, and au
   <img src="assets/4.webp" width="24%" alt="CUYAX screenshot 4">
 </p>
 
-## Installation
+## Download
 
-The public release is being prepared. No official installable release is published yet.
+Official Android builds will be published on [CUYAX GitHub Releases](https://github.com/itsme-cuya/CUYAX/releases). Only builds explicitly marked as releases should be treated as public downloads.
 
-When available, verified APK builds will be published in [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases).
+## Project identity
 
-## Project
-
-- Product: **CUYAX**
+- Product name: **CUYAX**
 - Current app version: **1.0.0**
 - Android application ID: `com.cuyax.app`
-- Development repository: private repository; not intended as a public download endpoint.
-- Public project page: [itsme-cuya/CUYAX](https://github.com/itsme-cuya/CUYAX)
-- Updates and announcements: [WhatsApp Channel ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d)
-- Bug reports: [WhatsApp support](https://wa.me/628172300004)
+- Development source: this private repository.
+- Public release page: [itsme-cuya/CUYAX](https://github.com/itsme-cuya/CUYAX)
+- Support: [WhatsApp](https://wa.me/628172300004)
 
 ## Build from source
 
@@ -53,6 +70,8 @@ cd android
 
 The debug APK is generated under `android/app/build/outputs/apk/debug/`.
 
-## License
+## License and source availability
 
-This distribution includes software governed by the GNU General Public License v3.0. See [LICENSE](LICENSE) and the applicable third-party notices for the corresponding terms.
+CUYAX is distributed under the GNU General Public License v3.0. Preserve the applicable upstream copyright and license notices. For every public binary release, the corresponding complete source code and required notices must be made available to recipients, even though the day-to-day development repository remains private. The public release must include a corresponding source archive or an equivalent GPL-compliant source offer.
+
+See [LICENSE](LICENSE) and applicable third-party notices.
