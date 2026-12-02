@@ -123,7 +123,8 @@ try {
   globalThis.window.MoriMainBridge = {
     httpRequestAsync(optionsJson, reqId) {
       bridgeRequest = JSON.parse(optionsJson);
-      globalThis.window.__moriNativeCallbacks[reqId](
+      const callback = globalThis.window.__moriNativeCallbacks[reqId];
+      callback(
         JSON.stringify({
           status: 200,
           headers: { "content-type": "application/json" },
@@ -131,6 +132,7 @@ try {
           url: "https://fixture.invalid/resolve",
         }),
       );
+      delete globalThis.window.__moriNativeCallbacks[reqId];
     },
   };
   const bridgeResult = await scrapers.scraperFetch(
@@ -158,9 +160,11 @@ try {
   assert.equal(Object.keys(globalThis.window.__moriNativeCallbacks).length, 0);
 
   globalThis.window.MoriMainBridge.httpRequestAsync = (optionsJson, reqId) => {
-    globalThis.window.__moriNativeCallbacks[reqId](
+    const callback = globalThis.window.__moriNativeCallbacks[reqId];
+    callback(
       JSON.stringify({ status: 0, error: "fixture transport failure" }),
     );
+    delete globalThis.window.__moriNativeCallbacks[reqId];
   };
   await assert.rejects(
     scrapers.scraperFetch(
