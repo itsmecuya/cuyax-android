@@ -1,6 +1,6 @@
 # CUYAX Changelog
 
-All notable changes to **CUYAX** will be documented here. Upstream MORI history is retained below for attribution and traceability.
+All notable changes to **CUYAX** are documented here. Historical entries are preserved for project traceability.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
