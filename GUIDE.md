@@ -3,7 +3,7 @@
 CUYAX is an Android media downloader based on the open-source MORI project and customized for the CUYAX experience.
 
 - Official repository: https://github.com/itsme-cuya/CUYAX
-- WhatsApp channel: https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d
+- WhatsApp channel: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d
 - Bug reports: https://wa.me/628172300004
 
 ## Download and installation
