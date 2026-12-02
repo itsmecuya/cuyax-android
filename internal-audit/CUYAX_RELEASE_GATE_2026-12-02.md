@@ -84,3 +84,11 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - The adaptive launcher background vector still contains upstream colors `#101828` and `#F97316`; its foreground vector is a white outline/download-arrow mark. The fallback launcher background color resource is white. These remain legacy launcher resources and are not the approved old CUYAX logo.
 - No launcher or splash image was altered. Keep this blocker open until the exact original CUYAX logo is supplied; do not invent a replacement or claim launcher/splash branding is complete.
 - CI run #156 was observed after the emulator-path fix: JavaScript tests and Capacitor sync passed; Android Lint was still running at the time of this audit update. Run #155 was cancelled as superseded. No new emulator install, APK verification, checksum, or artifact upload success is claimed here.
+
+
+## CI run #157: emulator APK handoff failure and correction (2026-12-02)
+
+- Run #157 (46839334607) passed JavaScript tests, Android Lint, and :app:assembleDebug; the emulator booted. The emulator smoke script then exited before installation because its APK lookup returned an empty path. The later package verification, checksum, and artifact upload steps were skipped; no artifact was produced.
+- Job log confirms the failure occurred at the APK non-empty/file-exists test, immediately after the emulator action started. This is an artifact-path handoff failure, not evidence of an application crash or an APK installation failure.
+- Corrected the workflow to explicitly stage the built APK to $RUNNER_TEMP/cuyax/cuyax-debug.apk in a normal runner step before emulator startup, verify the staged file exists, and use that exact path in the emulator script. Workflow fix commit: d56d59317792aef52757a022039cd053f0f9f60b.
+- Await a new CI run to verify that the staged file is visible inside the emulator action and that install/launch, package checks, checksum, and artifact upload complete. Do not claim success until that run finishes.
