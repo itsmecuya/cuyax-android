@@ -31,3 +31,7 @@ Las descargas se procesan en tu dispositivo. Respeta las condiciones de las plat
 ## Licencia
 
 CUYAX incluye componentes distribuidos bajo GPL-3.0 y otras condiciones de terceros. Consulta [LICENSE](../LICENSE) y los avisos aplicables de terceros.
+
+## Canal oficial
+
+Sigue el canal oficial de novedades de CUYAX: [ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d).

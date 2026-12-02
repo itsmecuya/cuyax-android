@@ -31,3 +31,7 @@ CUYAX 是一款 Android 媒体下载应用，可将受支持平台上的视频�
 ## 许可证
 
 CUYAX 包含依据 GPL-3.0 及其他第三方条款分发的组件。请查看 [LICENSE](../LICENSE) 和适用的第三方声明。
+
+## 官方频道
+
+关注 CUYAX 官方更新频道：[ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d)。

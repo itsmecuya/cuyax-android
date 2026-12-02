@@ -31,3 +31,7 @@ Downloads are processed on your device. Be mindful of platform terms, copyright,
 ## License
 
 CUYAX includes components distributed under GPL-3.0 and other third-party terms. See the repository's [LICENSE](https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE) and applicable third-party notices.
+
+## Official channel
+
+Follow the official CUYAX updates channel: [ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d).

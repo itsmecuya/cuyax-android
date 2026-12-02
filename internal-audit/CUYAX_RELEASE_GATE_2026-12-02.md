@@ -160,3 +160,10 @@ The remaining blockers are external or require the user's exact original logo: (
 - The user explicitly approved the existing CUYAX black/pink SVG mark for the current release; it may be used as the current official logo and launcher identity. The user may choose to change it later. This supersedes the previous hold pending the legacy logo.
 - Restored the current approved SVG mark to the four README language variants and aligned the Android adaptive launcher vector/background with the same black/pink C-and-download-arrow concept.
 - The original legacy logo is no longer a release blocker. The launcher PNG fallbacks, all splash-density variants, iOS icon and splash assets still need a visual/technical branding consistency check before a cross-platform release; Android adaptive vector assets were updated only.
+
+
+## CI regression follow-up (2026-12-02)
+
+- The documentation-only rewrite removed the official WhatsApp channel URL from `GUIDE.md`, while the existing integration test explicitly requires it. CI runs `46885538515`, `46886524930`, and `46887037224` all stopped at `Run upstream JavaScript tests` with this same assertion; Android lint/build were not reached.
+- Restored the official `ITSME.CUYA` channel link to the English, Indonesian, Spanish, and Chinese user guides. This is a compatibility/documentation correction, not a change to runtime channel behavior.
+- The approved black/pink CUYAX mark is now restored to the four README variants and Android adaptive icon vector/background. Current logo approval supersedes the earlier legacy-logo hold. Legacy raster fallback icons, splash assets and iOS branding still need separate verification.

@@ -31,3 +31,7 @@ Unduhan diproses di perangkat kamu. Perhatikan ketentuan platform, hak cipta, da
 ## Lisensi
 
 CUYAX menyertakan komponen yang didistribusikan berdasarkan GPL-3.0 dan ketentuan pihak ketiga lainnya. Lihat [LICENSE](../LICENSE) serta pemberitahuan komponen pihak ketiga yang berlaku.
+
+## Kanal resmi
+
+Ikuti kanal informasi resmi CUYAX: [ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d).
