@@ -49,3 +49,13 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 
 - Do not edit `main`, merge PR #2, change repository visibility, publish a release, or install/clear app data on the user's phone without explicit approval.
 - Keep all credentials, signing keys, and private handoff/audit material out of the public source distribution.
+
+
+## Follow-up findings and native theme update (2026-12-02)
+
+- The pinned upstream .gitignore explicitly excludes src-scrapers/, scripts/, and android/app/src/main/cpp/. Fetching scripts/compile-scrapers.mjs, scraper source examples, and android/app/src/main/cpp/CMakeLists.txt at the pinned upstream commit returns Not Found. This confirms that the source/build inputs are not present in the pinned upstream Git tree; it does not establish whether the upstream author can provide them separately.
+- The upstream README and CONTRIBUTING guide describe scraper source under src-scrapers/ and a build script at scripts/compile-scrapers.mjs, but those paths are absent at the pinned commit. This is an additional corresponding-source reproducibility blocker.
+- Upstream Android build.gradle conditionally enables CMake only if android/app/src/main/cpp/CMakeLists.txt exists, while still packaging prebuilt libmorisec.so binaries. The pinned tree has no CMake file. No native source/build recipe has been established.
+- The upstream changelog describes scrapers.bin as a precompiled scraper bridge; ShareActivity exposes it through getScrapersBinaryBase64(). The fork's active web loader search did not find a call site, but the bridge and asset remain in the source audit until runtime use and exact artifact correspondence are conclusively tested.
+- Native Android styles were updated on feature/mori-fork-baseline in commit 4c42c9b11b1c6c57ef6fd662f9fbff1368a9b294: AppCompat default theme now uses DayNight NoActionBar, and native status/navigation bars use CUYAX dark surfaces with pink accent #ff4fa3. The MORI splash drawable and launcher assets were intentionally left untouched pending the exact original CUYAX logo.
+- The two previously checked CI runs remained at the API 33 emulator launch step when last queried; all earlier JS tests, lint, and debug APK assembly steps had passed. No verification/checksum/upload artifact was produced at that time. The theme update requires a fresh CI result before its build status can be claimed.
