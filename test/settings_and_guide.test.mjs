@@ -188,5 +188,26 @@ for (const loc of ["id", "en"]) {
   );
 }
 
-console.log("All settings, release endpoint, GPL notice, and WhatsApp channel integration tests passed successfully!");
+
+assert.ok(
+  !htmlContent.includes("Original Source License"),
+  "The old Original Source License settings row must remain removed"
+);
+assert.ok(
+  htmlContent.includes('href="https://github.com/itsme-cuya/CUYAX"') &&
+    htmlContent.includes('href="https://www.instagram.com/itsme.cuya/"'),
+  "About page must link to the CUYAX repository and developer Instagram"
+);
+
+const updateModule = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/update.js"),
+  "utf8"
+);
+assert.ok(
+  updateModule.includes("https://github.com/itsme-cuya/CUYAX") &&
+    updateModule.includes("https://wa.me/628172300004"),
+  "Share and bug-report actions must use the configured public CUYAX and WhatsApp links"
+);
+
+console.log("All CUYAX settings, release endpoint, GPL notice, and contact integration tests passed successfully!");
 
