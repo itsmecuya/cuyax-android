@@ -242,17 +242,18 @@ public class MainActivity extends BridgeActivity {
                     result = "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
                 }
                 final String finalResult = result;
+                final String quotedReqId = JSONObject.quote(reqId != null ? reqId : "");
                 mainHandler.post(() -> {
                     if (httpBridgeDestroyed || isFinishing() || isDestroyed()) return;
                     try {
                         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
                         if (webView != null) {
-                            String js = "if (window.__moriNativeCallbacks && window.__moriNativeCallbacks['" + reqId + "']) { " +
-                                        "  window.__moriNativeCallbacks['" + reqId + "'](" + JSONObject.quote(finalResult) + "); " +
-                                        "  delete window.__moriNativeCallbacks['" + reqId + "']; " +
-                                        "} else if (window.__moriShareCallbacks && window.__moriShareCallbacks['" + reqId + "']) { " +
-                                        "  window.__moriShareCallbacks['" + reqId + "'](" + JSONObject.quote(finalResult) + "); " +
-                                        "  delete window.__moriShareCallbacks['" + reqId + "']; " +
+                            String js = "if (window.__moriNativeCallbacks && window.__moriNativeCallbacks[" + quotedReqId + "]) { " +
+                                        "  window.__moriNativeCallbacks[" + quotedReqId + "](" + JSONObject.quote(finalResult) + "); " +
+                                        "  delete window.__moriNativeCallbacks[" + quotedReqId + "]; " +
+                                        "} else if (window.__moriShareCallbacks && window.__moriShareCallbacks[" + quotedReqId + "]) { " +
+                                        "  window.__moriShareCallbacks[" + quotedReqId + "](" + JSONObject.quote(finalResult) + "); " +
+                                        "  delete window.__moriShareCallbacks[" + quotedReqId + "]; " +
                                         "}";
                             webView.evaluateJavascript(js, null);
                         }
