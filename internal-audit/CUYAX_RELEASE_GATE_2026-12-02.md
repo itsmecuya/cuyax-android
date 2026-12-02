@@ -139,3 +139,17 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - CI run #206 (`46881683950`) was pending/queued when checked; it had no jobs yet. Wait for this run's result rather than dispatching another workflow.
 - Public repository `itsme-cuya/CUYAX` remains unchanged (README, LICENSE, and .gitignore only). No tag, APK, AAB, or public GitHub Release has been created.
 - Release remains blocked by missing corresponding source/build inputs for the three `libmorisec.so` binaries and missing scraper source/build tooling. The exact original CUYAX logo is also still needed for launcher/splash completion.
+
+
+## Final repository tree verification (2026-12-02, 19:xx WIB)
+
+- Current private branch `main` tree contains `assets/cuyax-icon.svg` and screenshot assets `assets/1.webp` through `assets/4.webp`. The SVG is a CUYAX-styled black/pink mark, but it is **not confirmed as the user's original legacy logo**. The user explicitly requires the old logo to be preserved exactly and forbids recreation, replacement, or modification. Therefore the README logo display has been removed from all four language variants until the original approved logo file is supplied; the existing SVG is retained untouched and must not be treated as the approved launcher identity.
+- Android launcher icon and splash resources remain inherited MORI assets. They must not be replaced by the unapproved SVG or any newly generated substitute. This remains a release blocker.
+- The current tree contains JavaScript scraper runtime files `public/js/scrapers/index.js`, `httpHelper.js`, and the generated `bundle.js`; it does **not** contain `src-scrapers/`, `scripts/compile-scrapers.mjs`, or a scraper source map. The bundle exists, but its original editable source/build inputs are still missing.
+- The three ABI-specific `libmorisec.so` files remain present. Java still declares and calls the JNI security bridge, so deleting or bypassing these libraries without a replacement implementation would risk breaking app behavior. No native source or reproducible build instructions have been found; do not strip these binaries as a cosmetic cleanup.
+- `public/scrapers-version.json` currently declares `minAppVersion: "4.3.0"` while the CUYAX app is independently versioned as `1.0.0`. Repository search found no active consumer of `minAppVersion`; record this as legacy metadata requiring a deliberate compatibility decision before enabling OTA scraper updates, not as proof of a runtime defect.
+- The README variants no longer display the unapproved interim SVG as the official logo. Screenshots remain linked and available. No app code, native binaries, signing configuration, public repository, tag, or release was changed by this documentation/audit update.
+
+## Remaining release gate
+
+The remaining blockers are external or require the user's exact original logo: (1) obtain/locate original CUYAX logo asset, (2) obtain corresponding native JNI source/build inputs or a legally and technically sound replacement, (3) obtain scraper source/build inputs for the shipped generated bundle, (4) complete third-party license/source audit, (5) verify release artifact corresponds to the complete source, and (6) perform physical-device and real-platform download testing. Until then, do not publish APK/AAB/source or claim CUYAX 1.0.0 is production-ready.

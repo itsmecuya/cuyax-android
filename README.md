@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/cuyax-icon.svg" width="128" alt="CUYAX">
-</p>
-
 <h1 align="center">CUYAX</h1>
 
 <p align="center"><strong>Save anything, from anywhere.</strong></p>
