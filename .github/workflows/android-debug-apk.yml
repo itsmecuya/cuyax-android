@@ -8,11 +8,6 @@ on:
         required: false
         default: 'Manual debug APK build for device verification'
         type: string
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/android-debug-apk.yml'
 
 permissions:
   contents: read
@@ -21,63 +16,80 @@ jobs:
   build-debug-apk:
     name: Test and Build CUYAX Debug APK
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Run upstream JavaScript tests
+        env:
+          CI: "true"
+        run: npm test
+
+      - name: Generate Capacitor Android project files
+        run: npx cap sync android
+
       - name: Run Android unit tests
+        working-directory: android
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:testDebugUnitTest
 
       - name: Build Android debug APK
+        working-directory: android
         run: ./gradlew --no-daemon :app:assembleDebug
 
       - name: Verify APK and generate build metadata
+        working-directory: android
         env:
           INPUT_RUN_REASON: ${{ inputs.run_reason }}
         run: |
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -f "$APK_PATH" ]; then
-            echo "::error::Expected APK not found at $APK_PATH"
+          set -euo pipefail
+          APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK_PATH" ] || [ ! -s "$APK_PATH" ]; then
+            echo "::error::No non-empty debug APK found"
+            find app/build/outputs/apk -maxdepth 4 -type f -print || true
             exit 1
           fi
 
-          APK_SIZE=$(stat -c%s "$APK_PATH")
-          APK_SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')
-
-          python3 - <<'PYEOF' > app/build/outputs/apk/debug/build-metadata.json
+          META_DIR="$(dirname "$APK_PATH")"
+          echo "APK_PATH=$APK_PATH" >> "$GITHUB_ENV"
+          python3 - <<'PYEOF'
           import hashlib, json, os, re
 
-          apk_path = "app/build/outputs/apk/debug/app-debug.apk"
-          meta_path = "app/build/outputs/apk/debug/output-metadata.json"
+          apk_path = os.environ["APK_PATH"]
+          meta_dir = os.path.dirname(apk_path)
+          meta_path = os.path.join(meta_dir, "output-metadata.json")
           gradle_path = "app/build.gradle"
           app_id = "unknown"
           version_code = "unknown"
           version_name = "unknown"
-          namespace = "com.cuyax.app"
+          namespace = "unknown"
 
-          apk_size = os.path.getsize(apk_path)
           h = hashlib.sha256()
           with open(apk_path, "rb") as f:
-              for chunk in iter(lambda: f.read(65536), b""):
+              for chunk in iter(lambda: f.read(1024 * 1024), b""):
                   h.update(chunk)
-          apk_sha256 = h.hexdigest()
 
-          if os.path.exists(meta_path):
+          if os.path.isfile(meta_path):
               with open(meta_path, "r", encoding="utf-8") as f:
                   data = json.load(f)
               app_id = data.get("applicationId", app_id)
@@ -86,19 +98,18 @@ jobs:
                   version_code = elements[0].get("versionCode", version_code)
                   version_name = elements[0].get("versionName", version_name)
 
-          if os.path.exists(gradle_path):
-              with open(gradle_path, "r", encoding="utf-8") as f:
-                  gradle_text = f.read()
-              m = re.search(r'namespace\s*=\s*"([^"]+)"', gradle_text)
-              if m:
-                  namespace = m.group(1)
+          with open(gradle_path, "r", encoding="utf-8") as f:
+              gradle_text = f.read()
+          m = re.search(r'namespace\\s*=\\s*"([^"]+)"', gradle_text)
+          if m:
+              namespace = m.group(1)
 
           payload = {
               "project": "CUYAX",
               "artifactName": "CUYAX-debug-APK",
               "apkPath": apk_path,
-              "apkSizeBytes": apk_size,
-              "apkSha256": apk_sha256,
+              "apkSizeBytes": os.path.getsize(apk_path),
+              "apkSha256": h.hexdigest(),
               "namespace": namespace,
               "packageId": app_id,
               "versionCode": version_code,
@@ -108,35 +119,29 @@ jobs:
               "workflowRunId": os.environ.get("GITHUB_RUN_ID", ""),
               "runReason": os.environ.get("INPUT_RUN_REASON", "")
           }
+          with open(os.path.join(meta_dir, "build-metadata.json"), "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2)
+              f.write("\\n")
+          with open(os.path.join(meta_dir, "SHA256SUMS.txt"), "w", encoding="utf-8") as f:
+              f.write(f'{h.hexdigest()}  {os.path.basename(apk_path)}\\n')
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("### CUYAX Debug APK\\n\\n")
+              f.write(f'- APK: `{apk_path}`\\n')
+              f.write(f'- Size: {payload["apkSizeBytes"]} bytes\\n')
+              f.write(f'- SHA-256: `{h.hexdigest()}`\\n')
+              f.write(f'- Package: `{app_id}`\\n')
+              f.write(f'- Version: `{version_name}` (code {version_code})\\n')
           print(json.dumps(payload, indent=2))
           PYEOF
-
-          python3 - <<'PYEOF' > app/build/outputs/apk/debug/build-metadata.txt
-          import json
-          with open("app/build/outputs/apk/debug/build-metadata.json", "r", encoding="utf-8") as f:
-              d = json.load(f)
-          for k, v in d.items():
-              print(f"{k}={v}")
-          PYEOF
-
-          echo "APK size: $APK_SIZE bytes"
-          echo "APK SHA-256: $APK_SHA256"
-          {
-            echo "### CUYAX Debug APK Build Metadata"
-            echo ""
-            echo '```text'
-            cat app/build/outputs/apk/debug/build-metadata.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload CUYAX Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: CUYAX-debug-APK
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/apk/debug/output-metadata.json
             android/app/build/outputs/apk/debug/build-metadata.json
-            android/app/build/outputs/apk/debug/build-metadata.txt
+            android/app/build/outputs/apk/debug/SHA256SUMS.txt
           retention-days: 30
           if-no-files-found: error
