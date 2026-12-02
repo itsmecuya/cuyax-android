@@ -75,3 +75,12 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - Root cause: the emulator action does not reliably share the Gradle run-step working directory. The script used a path relative to an assumed working directory.
 - Corrected the emulator script to resolve the APK from the absolute `$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug` directory. Fix commit: 9e5326671888bfff28057df53faaf17d4c5755f4.
 - The GitHub connector commit did not produce a visible new pull_request workflow run at the time of this audit check. Re-verify CI on the updated PR head before claiming emulator/install/artifact success.
+
+
+## Targeted UI palette and launcher-resource audit (2026-12-02)
+
+- Scanned the branch's primary web CSS files (base, components, gallery, history, home, modals, settings, tools, RTL, and aggregate style). No legacy MORI favorite accent values `#ff3b5c` or `255, 59, 92` were found in these files. The main brand token remains CUYAX pink `#ff4fa3`.
+- Red, green, blue, and amber values still exist in modal/home/gallery/settings styles for destructive actions, errors, success states, and other semantic feedback. Do not globally replace these status colors with pink; doing so would reduce status clarity and is not a remaining brand-accent regression by itself.
+- The adaptive launcher background vector still contains upstream colors `#101828` and `#F97316`; its foreground vector is a white outline/download-arrow mark. The fallback launcher background color resource is white. These remain legacy launcher resources and are not the approved old CUYAX logo.
+- No launcher or splash image was altered. Keep this blocker open until the exact original CUYAX logo is supplied; do not invent a replacement or claim launcher/splash branding is complete.
+- CI run #156 was observed after the emulator-path fix: JavaScript tests and Capacitor sync passed; Android Lint was still running at the time of this audit update. Run #155 was cancelled as superseded. No new emulator install, APK verification, checksum, or artifact upload success is claimed here.
