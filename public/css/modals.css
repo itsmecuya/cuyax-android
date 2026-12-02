@@ -320,9 +320,9 @@
 }
 
 .modal-fav-btn:hover {
-  border-color: #ff3b5c;
-  color: #ff3b5c;
-  background: rgba(255, 59, 92, 0.1);
+  border-color: #ff4fa3;
+  color: #ff4fa3;
+  background: rgba(255, 79, 163, 0.1);
   transform: scale(1.08);
 }
 
@@ -331,14 +331,14 @@
 }
 
 .modal-fav-btn.active {
-  border-color: #ff3b5c;
-  color: #ff3b5c;
-  background: rgba(255, 59, 92, 0.15);
+  border-color: #ff4fa3;
+  color: #ff4fa3;
+  background: rgba(255, 79, 163, 0.15);
 }
 
 .modal-fav-btn.active .heart-icon {
-  fill: #ff3b5c;
-  stroke: #ff3b5c;
+  fill: #ff4fa3;
+  stroke: #ff4fa3;
   animation: heartPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
