@@ -86,3 +86,31 @@ The repository has both a root `LICENSE` and `cli/LICENSE`. Their Git blob SHA i
 ## Existing CI coverage (workflow inspection only)
 
 The repository's `.github/workflows/android-ci.yml` is configured for pull requests and pushes to `main`. It runs `npm ci`, `npm test`, `npx cap sync android`, Android lint, and a debug APK assembly. The API 33 emulator smoke test is explicitly opt-in through `workflow_dispatch`; it is not part of the normal PR job. This audit did not dispatch a workflow or claim a test result. Draft PR creation may cause the configured pull-request CI to run automatically; no manual workflow dispatch was made.
+
+
+## Android source dependency inventory (declared, not resolved)
+
+Inspected `android/app/build.gradle`, `android/variables.gradle`, `android/build.gradle`, and generated `android/app/capacitor.build.gradle`.
+
+Direct app declarations include:
+- AndroidX AppCompat `1.7.1`, CoordinatorLayout `1.3.0`, Core SplashScreen `1.2.0`.
+- Capacitor Android project and generated Cordova plugin project.
+- OkHttp `4.12.0`.
+- Test-only JUnit `4.13.2`, AndroidX Test JUnit `1.3.0`, and Espresso `3.7.0`.
+- Build plugins declared in the root Gradle build include Android Gradle Plugin `8.13.0` and Google Services plugin `4.4.4`.
+
+Generated Capacitor app dependencies include Capacitor Community Media, App, Clipboard, Filesystem, Haptics, Network, Share, and Capgo Native Biometric. The npm package versions are declared in root `package.json`; the actual Gradle-resolved Android artifacts and their transitive licenses still require a Gradle dependency report.
+
+The app packages three native binaries named `libmorisec.so` under arm64-v8a, armeabi-v7a, and x86_64. Their provenance, source availability, copyright/license terms, and whether they are generated or third-party binaries have not been established by repository metadata inspected here. This is a release-blocking provenance/notice question until documented by the maintainer.
+
+The repository also has `patches/capgo-native-biometric/LICENSE` and `NOTICE.md`; preserve both while the patched plugin is included. The native biometric patch and all transitive Android artifacts should be included in the eventual binary notice inventory.
+
+## Next evidence required for a complete Android audit
+
+1. Run `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` and retain the exact output.
+2. Inspect resolved AAR/JAR metadata and embedded `META-INF/LICENSE*`, `NOTICE*`, and POM license declarations.
+3. Establish the source/provenance and redistribution terms for each `libmorisec.so` ABI binary.
+4. Generate a release APK SBOM and verify required license/notice files are actually included or otherwise made available as required.
+5. Review the upstream origin and license notices for copied Java/Kotlin/JavaScript sources and bundled web assets.
+
+No dependency resolution, binary extraction, SBOM generation, or APK notice test was run in this source-only audit.
