@@ -52,10 +52,10 @@ public class OkHttpCancellationRuntimeTest {
                     }
 
                     OutputStream output = socket.getOutputStream();
-                    output.write(("HTTP/1.1 200 OK\\r\\n"
-                            + "Content-Type: application/octet-stream\\r\\n"
-                            + "Content-Length: 2\\r\\n"
-                            + "Connection: close\\r\\n\\r\\n"
+                    output.write(("HTTP/1.1 200 OK\r\n"
+                            + "Content-Type: application/octet-stream\r\n"
+                            + "Content-Length: 2\r\n"
+                            + "Connection: close\r\n\r\n"
                             + "A").getBytes(StandardCharsets.US_ASCII));
                     output.flush();
                     responseStarted.countDown();
