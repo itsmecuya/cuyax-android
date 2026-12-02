@@ -74,3 +74,15 @@ The repository has both a root `LICENSE` and `cli/LICENSE`. Their Git blob SHA i
 - No exact release APK was available to inspect in this audit session; no APK SBOM, merged manifest inspection, or packaged notice verification is claimed.
 - The user-provided 1024×1024 WebP launcher and splash artwork is present as conversation attachments, but not committed into this branch. The current source still contains the existing adaptive vector launcher art and legacy/vector splash resources.
 - No build, emulator run, or physical-device test was executed from this repository branch during this audit.
+
+
+## Root and CLI license declaration distinction
+
+- Root `package.json` declares `GPL-3.0` for the CUYAX repository/package.
+- The nested npm workspace `cli/package.json` identifies itself as `@coflyn/mori`, names `coflyn` as author, points to `coflyn/Mori`, and declares `GPL-3.0-or-later`. Its npm `files` allowlist explicitly includes `LICENSE`.
+- Both root `LICENSE` and `cli/LICENSE` currently have the same Git blob SHA (identical text). The CLI package still needs its own license file in its package contents; the identical text should not be interpreted as proof that the two package declarations are identical.
+- Do not change either declaration or remove either license file as a cosmetic cleanup. Confirm upstream provenance, copyright ownership, and whether the Android app incorporates or distributes CLI source before attempting any relicensing or redistribution conclusion.
+
+## Existing CI coverage (workflow inspection only)
+
+The repository's `.github/workflows/android-ci.yml` is configured for pull requests and pushes to `main`. It runs `npm ci`, `npm test`, `npx cap sync android`, Android lint, and a debug APK assembly. The API 33 emulator smoke test is explicitly opt-in through `workflow_dispatch`; it is not part of the normal PR job. This audit did not dispatch a workflow or claim a test result. Draft PR creation may cause the configured pull-request CI to run automatically; no manual workflow dispatch was made.
