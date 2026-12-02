@@ -55,9 +55,13 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
     assert.match(source, /mainHandler\.post\(\(\) -> \{\s*if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) return;/,
       name + " must not deliver JavaScript callbacks after destruction");
   } else {
-    assert.match(source, /mainHandler\.post\(\(\) -> \{\s*WebView target = webView;\s*if \(target == null \|\| isFinishing\(\) \|\| isDestroyed\(\)\) return;/,
+    assert.match(source, /mainHandler\.post\(\(\) -> \{\s*WebView target = webView;\s*if \(httpBridgeDestroyed \|\| target == null \|\| isFinishing\(\) \|\| isDestroyed\(\)\) return;/,
       name + " must not deliver JavaScript callbacks after its WebView is destroyed");
   }
+  assert.match(source, /JSONObject\.quote\(reqId != null \? reqId : ""\)/,
+    name + " must safely quote request IDs before embedding them in JavaScript");
+  assert.match(source, /window\.__mori(?:Native|Share)Callbacks\[" \+ quotedReqId \+ "\]/,
+    name + " must use the safely quoted request ID as the callback key");
   const destroySignature = name === "MainActivity" ? "public void onDestroy()" : "protected void onDestroy()";
   const destroyCode = extractMethodBody(source, destroySignature, name + " onDestroy");
   assert.match(destroyCode, /httpBridgeDestroyed\s*=\s*true/,
