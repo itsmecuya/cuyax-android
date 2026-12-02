@@ -51,6 +51,8 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
     name + " must track its destroyed lifecycle state");
   assert.match(source, /httpCancellationFlags\.put\(reqId, cancellationFlag\);[\s\S]*?if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) cancellationFlag\.set\(true\)/,
     name + " must close the race between request registration and destruction");
+  assert.match(source, /mainHandler\.post\(\(\) -> \{\s*if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) return;/,
+    name + " must not deliver JavaScript callbacks after destruction");
   const destroyCode = extractMethodBody(source, "protected void onDestroy()", name + " onDestroy");
   assert.match(destroyCode, /httpBridgeDestroyed\s*=\s*true/,
     name + " destruction must close the HTTP bridge");
