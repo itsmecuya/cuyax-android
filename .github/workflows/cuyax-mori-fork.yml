@@ -50,7 +50,7 @@ jobs:
           p = root / 'package.json'
           data = json.loads(p.read_text())
           data['name'] = 'cuyax'
-          data['version'] = '4.7.0-cuyax.1'
+          data['version'] = '1.0.0'
           data['license'] = 'GPL-3.0'
           data.setdefault('overrides', {})['brace-expansion'] = '5.1.2'
           data['overrides']['undici'] = '7.30.2'
@@ -78,7 +78,7 @@ jobs:
           gradle = re.sub(r'^\s*ndkVersion\s*=.*\n', '', gradle, flags=re.M)
           gradle = gradle.replace('applicationId "com.mori.downloader"', 'applicationId "com.cuyax.app"')
           gradle = re.sub(r'^\s*versionCode\s+\d+', f'versionCode {os.environ.get("GITHUB_RUN_NUMBER", "1")}', gradle, count=1, flags=re.M)
-          gradle = gradle.replace('versionName "4.7.0"', 'versionName "4.7.0-cuyax.1"')
+          gradle = gradle.replace('versionName "4.7.0"', 'versionName "1.0.0"')
           gradle = re.sub(r'\n    signingConfigs \{\s*release \{.*?\n    \}\s*\}\s*(?=    buildTypes)', '\n', gradle, flags=re.S)
           gradle = re.sub(r'\n\s*if \(file\(.release\.keystore.\)\.exists\(\)\) \{\s*signingConfig signingConfigs\.release\s*\}', '', gradle)
           sign_start = gradle.find('    signingConfigs {')
@@ -176,7 +176,7 @@ jobs:
           # Use CUYAX-owned repository metadata and download folders; never auto-update from upstream MORI.
           p = root / 'public/js/modules/core.js'
           s = p.read_text()
-          s = s.replace('APP_VERSION = "4.7.0"', 'APP_VERSION = "4.7.0-cuyax.1"')
+          s = s.replace('APP_VERSION = "4.7.0"', 'APP_VERSION = "1.0.0"')
           s = s.replace('GITHUB_REPO = "coflyn/Mori"', 'GITHUB_REPO = "itsme-cuya/cuyax-android"')
           s = s.replace('Download/Mori', 'Download/CUYAX')
           p.write_text(s)
