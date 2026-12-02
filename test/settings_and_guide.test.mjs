@@ -242,3 +242,17 @@ assert.ok(
 
 console.log("All CUYAX settings, release endpoint, GPL notice, and contact integration tests passed successfully!");
 
+
+// 7. Verify native Android shell keeps the CUYAX black-pink palette and minSdk compatibility
+const nativeStyles = fs.readFileSync(
+  path.join(rootDir, "android/app/src/main/res/values/styles.xml"),
+  "utf8"
+);
+assert.ok(
+  nativeStyles.includes("#0b090d") && nativeStyles.includes("#17121a") && nativeStyles.includes("#ff4fa3"),
+  "Native Android themes must use CUYAX dark surfaces and pink accent"
+);
+assert.ok(
+  !nativeStyles.includes("windowLightNavigationBar"),
+  "Base values/styles.xml must not use API 27-only windowLightNavigationBar with minSdk 24"
+);
