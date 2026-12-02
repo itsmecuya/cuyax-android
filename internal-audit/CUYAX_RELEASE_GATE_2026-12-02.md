@@ -92,3 +92,17 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - Job log confirms the failure occurred at the APK non-empty/file-exists test, immediately after the emulator action started. This is an artifact-path handoff failure, not evidence of an application crash or an APK installation failure.
 - Corrected the workflow to explicitly stage the built APK to $RUNNER_TEMP/cuyax/cuyax-debug.apk in a normal runner step before emulator startup, verify the staged file exists, and use that exact path in the emulator script. Workflow fix commit: d56d59317792aef52757a022039cd053f0f9f60b.
 - Await a new CI run to verify that the staged file is visible inside the emulator action and that install/launch, package checks, checksum, and artifact upload complete. Do not claim success until that run finishes.
+
+
+## Latest upstream default-branch source availability check (2026-12-02)
+
+- Rechecked the current public upstream repository (Coflyn/Mori default branch, including the currently indexed commit `1f64053032f12350b78f80c93f876053b1fb7c46`) rather than relying only on the pinned v4.7.0 baseline.
+- The README still documents `src-scrapers/` and `scripts/compile-scrapers.mjs`, but direct GitHub contents lookups for `scripts/compile-scrapers.mjs`, `src-scrapers/index.js`, `src-scrapers/tiktok.js`, `src-scrapers/README.md`, and `android/app/src/main/cpp/CMakeLists.txt` all return Not Found on the current default branch.
+- Current upstream `MainActivity.java` and `ShareActivity.java` still call `System.loadLibrary("morisec")`; `MainActivity` declares `getEngineSecurityKeyNative(...)`, and the ShareActivity bridge calls it. This confirms the native library is loaded and the bridge is live in Java, even though the inspected active JavaScript source has no call site for the bridge method.
+- Current upstream `android/app/build.gradle` still packages ABI-specific prebuilt `libmorisec.so` files and conditionally enables CMake only when the missing CMakeLists file exists. No corresponding native source or reproducible native build recipe was found in either the pinned baseline or the current upstream default branch.
+- This strengthens the source-correspondence blocker: do not remove the `.so` libraries or publish an APK until the upstream author/source provider supplies the complete applicable native source and build inputs, or the native component is replaced with an independently authored, tested implementation under a compliant licensing plan.
+
+## CI run #158 status
+
+- The run associated with the workflow-fix commit was created as run #158 (`46842305133`) but was cancelled before the build steps began. No new emulator validation or APK artifact resulted from that attempt.
+- The staged-APK workflow fix remains unverified. Check the next PR-triggered run before claiming the path handoff issue is resolved.
