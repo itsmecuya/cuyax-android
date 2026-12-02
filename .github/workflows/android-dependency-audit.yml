@@ -59,7 +59,7 @@ jobs:
           ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > build/reports/dependency-audit/releaseRuntimeClasspath.txt
           test -s build/reports/dependency-audit/debugRuntimeClasspath.txt
           test -s build/reports/dependency-audit/releaseRuntimeClasspath.txt
-          grep -E '(^|\\---|\\+---).*(FAILED|UNRESOLVED)' build/reports/dependency-audit/*.txt && exit 1 || true
+          grep -E '(FAILED|UNRESOLVED)' build/reports/dependency-audit/*.txt && exit 1 || true
 
       - name: Upload resolved dependency reports
         uses: actions/upload-artifact@v4
