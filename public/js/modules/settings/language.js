@@ -520,7 +520,7 @@ export function initLanguageAndNavigation() {
   const waChannelAboutBtn = document.getElementById("waChannelAboutBtn");
   waChannelAboutBtn?.addEventListener("click", (e) => {
     e.preventDefault();
-    openExternalUrl("https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A");
+    openExternalUrl("https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d");
   });
 
   // 6. Close dropdowns when clicking outside
