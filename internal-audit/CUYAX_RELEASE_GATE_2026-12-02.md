@@ -153,3 +153,10 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 ## Remaining release gate
 
 The remaining blockers are external or require the user's exact original logo: (1) obtain/locate original CUYAX logo asset, (2) obtain corresponding native JNI source/build inputs or a legally and technically sound replacement, (3) obtain scraper source/build inputs for the shipped generated bundle, (4) complete third-party license/source audit, (5) verify release artifact corresponds to the complete source, and (6) perform physical-device and real-platform download testing. Until then, do not publish APK/AAB/source or claim CUYAX 1.0.0 is production-ready.
+
+
+## Branding approval update (2026-12-02)
+
+- The user explicitly approved the existing CUYAX black/pink SVG mark for the current release; it may be used as the current official logo and launcher identity. The user may choose to change it later. This supersedes the previous hold pending the legacy logo.
+- Restored the current approved SVG mark to the four README language variants and aligned the Android adaptive launcher vector/background with the same black/pink C-and-download-arrow concept.
+- The original legacy logo is no longer a release blocker. The launcher PNG fallbacks, all splash-density variants, iOS icon and splash assets still need a visual/technical branding consistency check before a cross-platform release; Android adaptive vector assets were updated only.

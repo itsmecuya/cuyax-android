@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="../assets/cuyax-icon.svg" width="128" alt="CUYAX black and pink icon">
+</p>
+
 <h1 align="center">CUYAX</h1>
 
 <p align="center"><strong>Unduh apa saja, dari mana saja.</strong></p>
