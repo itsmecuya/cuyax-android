@@ -118,6 +118,7 @@ public class MainActivity extends BridgeActivity {
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final java.util.concurrent.ConcurrentHashMap<String, Call> activeHttpCalls = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicBoolean> httpCancellationFlags = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean httpBridgeDestroyed = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFolderCallbackId = null;
 
@@ -163,6 +164,19 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {}
         }
         return "";
+    }
+
+    @Override
+    protected void onDestroy() {
+        httpBridgeDestroyed = true;
+        // Cancel only HTTP bridge work; the shared executor may serve other tasks.
+        for (java.util.concurrent.atomic.AtomicBoolean flag : httpCancellationFlags.values()) {
+            flag.set(true);
+        }
+        for (Call call : activeHttpCalls.values()) {
+            call.cancel();
+        }
+        super.onDestroy();
     }
 
     @Override
@@ -216,6 +230,8 @@ public class MainActivity extends BridgeActivity {
         public void httpRequestAsync(String optionsJson, String reqId) {
             final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
             if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
+            // Re-check after registration to close the race with onDestroy().
+            if (httpBridgeDestroyed || isFinishing() || isDestroyed()) cancellationFlag.set(true);
             try {
                 executor.execute(() -> {
                 String result;
@@ -227,6 +243,7 @@ public class MainActivity extends BridgeActivity {
                 }
                 final String finalResult = result;
                 mainHandler.post(() -> {
+                    if (httpBridgeDestroyed || isFinishing() || isDestroyed()) return;
                     try {
                         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
                         if (webView != null) {
