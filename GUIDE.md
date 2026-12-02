@@ -1,4 +1,4 @@
-# Mori installation and user guide
+# CUYAX Android user guide
 
 Translations: [简体中文](translations/GUIDE-zh-CN.md) · [Bahasa Indonesia](translations/GUIDE-id.md) · [Español](translations/GUIDE-es.md)
 
@@ -6,23 +6,21 @@ Updates and announcements: [WhatsApp Channel](https://whatsapp.com/channel/0029V
 
 ## Download releases
 
-Download binaries from [GitHub Releases](https://github.com/coflyn/Mori/releases) or install via npm.
+CUYAX Android releases will be published on the [official CUYAX GitHub Releases page](https://github.com/itsme-cuya/CUYAX/releases). No public CUYAX APK release is available yet. Do not treat upstream MORI binaries as CUYAX releases.
 
 | Platform | File | Method |
 | :--- | :--- | :--- |
-| Android | `Mori v{VERSION}.apk` | Direct install |
-| iOS | `Mori v{VERSION}.ipa` | Sideload (AltStore, TrollStore, Scarlet) |
-| Desktop CLI | `@coflyn/mori` | `npx @coflyn/mori` or `npm i -g @coflyn/mori` |
+| Android | `CUYAX v{VERSION}.apk` (when released) | Direct install |
 
 ## Android installation
 
 ### Standard install
-1. Download `Mori v{VERSION}.apk`.
+1. Download the CUYAX APK from the official CUYAX Releases page when a release is available.
 2. Open the APK and tap Install.
 3. Grant storage permissions when prompted.
 
 ### Blocked by Play Protect
-Mori is distributed outside Google Play without commercial certificates, so Play Protect may show a warning:
+If CUYAX is distributed outside Google Play, Play Protect may show a warning:
 1. Tap More Details.
 2. Tap Install Anyway.
 3. You can verify the APK on [VirusTotal](https://www.virustotal.com/) before installing.
