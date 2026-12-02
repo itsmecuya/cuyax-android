@@ -2,7 +2,7 @@
 
 Translations: [简体中文](translations/GUIDE-zh-CN.md) · [Bahasa Indonesia](translations/GUIDE-id.md) · [Español](translations/GUIDE-es.md)
 
-Updates and announcements: [WhatsApp Channel](https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A)
+Updates and announcements: [WhatsApp Channel](https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d)
 
 ## Download releases
 
@@ -85,6 +85,6 @@ Mori has no ads, analytics, or background tracking. Network requests and file sa
 ---
 
 Developed by coflyn.  
-WhatsApp Channel: https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A  
+WhatsApp Channel: https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d  
 GitHub: https://github.com/coflyn  
 Instagram: @\_coflyn
