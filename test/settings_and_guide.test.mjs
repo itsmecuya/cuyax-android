@@ -89,7 +89,7 @@ assert.match(
 const htmlContent = fs.readFileSync(
   path.join(rootDir, "public/index.html"),
   "utf8"
-);
+).replace(/\r\n?/g, "\n");
 const waUrl = "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d";
 
 // Check default dropdown display in HTML
