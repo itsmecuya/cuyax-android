@@ -114,3 +114,12 @@ The repository also has `patches/capgo-native-biometric/LICENSE` and `NOTICE.md`
 5. Review the upstream origin and license notices for copied Java/Kotlin/JavaScript sources and bundled web assets.
 
 No dependency resolution, binary extraction, SBOM generation, or APK notice test was run in this source-only audit.
+
+
+## User-supplied approved branding assets — 2026-12-03
+
+The user supplied the two previously missing original CUYAX artwork files as conversation attachments:
+- Launcher icon: `cuyax_launcher_icon_original.webp`, 1024×1024, 7,094 bytes, SHA-256 `cb1745271fdeebca0e6311a913d95de5b5ce331cf22736347d5978e82b8d05c8`.
+- Splash/loading artwork: `cuyax_launcher_full.webp`, 1024×1024, 17,866 bytes, SHA-256 `540ea5a3eaefd4589a6b5e28275bfe9ef827f2c335f2973534813d24a36e9af5`.
+
+This resolves the missing-artwork input requirement. It does not mean the assets have been committed or integrated: the GitHub write path available in this session has not yet transferred these binary attachments into Git objects. Keep launcher and splash as separate assets; do not redraw, crop, recolor, or combine them. After transfer, validate Android resource packaging and physical rounded-mask/background appearance.
