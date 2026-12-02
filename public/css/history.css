@@ -200,11 +200,11 @@
 }
 
 .history-item.is-favorite {
-  border-color: rgba(255, 59, 92, 0.4);
+  border-color: rgba(255, 79, 163, 0.4);
   background: linear-gradient(
     90deg,
     var(--surface) 0%,
-    rgba(255, 59, 92, 0.04) 100%
+    rgba(255, 79, 163, 0.04) 100%
   );
 }
 
@@ -226,7 +226,7 @@
 }
 
 .hist-fav-btn:hover {
-  color: #ff3b5c;
+  color: #ff4fa3;
   transform: scale(1.15);
 }
 
@@ -235,12 +235,12 @@
 }
 
 .hist-fav-btn.active {
-  color: #ff3b5c;
+  color: #ff4fa3;
 }
 
 .hist-fav-btn.active .heart-icon {
-  fill: #ff3b5c;
-  stroke: #ff3b5c;
+  fill: #ff4fa3;
+  stroke: #ff4fa3;
   animation: heartPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
