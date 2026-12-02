@@ -8,6 +8,23 @@ const files = {
   helper: await readFile(new URL("public/js/scrapers/httpHelper.js", root), "utf8"),
 };
 
+function extractMethodBody(source, signature, label) {
+  const start = source.indexOf(signature);
+  assert.notEqual(start, -1, label + " must exist");
+  const open = source.indexOf("{", start);
+  assert.notEqual(open, -1, label + " must have a body");
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}" && --depth === 0) {
+      return source.slice(open + 1, i)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\/\/.*$/gm, "");
+    }
+  }
+  assert.fail(label + " body must have balanced braces");
+}
+
 for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", files.share]]) {
   assert.match(source, /ConcurrentHashMap<String, Call> activeHttpCalls/,
     name + " must track active OkHttp calls by request ID");
@@ -29,35 +46,22 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
     name + " must preserve the synchronous bridge API");
 }
 
-assert.match(files.share, /private volatile boolean httpBridgeDestroyed = false/,
-  "ShareActivity must track its destroyed lifecycle state");
-assert.match(files.share, /httpCancellationFlags\.put\(reqId, cancellationFlag\);[\s\S]*?if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) cancellationFlag\.set\(true\)/,
-  "ShareActivity must close the race between request registration and destruction");
-const shareDestroyStart = files.share.indexOf("protected void onDestroy()");
-assert.notEqual(shareDestroyStart, -1, "ShareActivity must implement onDestroy");
-const shareDestroyOpen = files.share.indexOf("{", shareDestroyStart);
-assert.notEqual(shareDestroyOpen, -1, "ShareActivity onDestroy must have a body");
-let shareDestroyDepth = 0;
-let shareDestroyEnd = -1;
-for (let i = shareDestroyOpen; i < files.share.length; i++) {
-  if (files.share[i] === "{") shareDestroyDepth++;
-  else if (files.share[i] === "}" && --shareDestroyDepth === 0) {
-    shareDestroyEnd = i;
-    break;
-  }
+for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", files.share]]) {
+  assert.match(source, /private volatile boolean httpBridgeDestroyed = false/,
+    name + " must track its destroyed lifecycle state");
+  assert.match(source, /httpCancellationFlags\.put\(reqId, cancellationFlag\);[\s\S]*?if \(httpBridgeDestroyed \|\| isFinishing\(\) \|\| isDestroyed\(\)\) cancellationFlag\.set\(true\)/,
+    name + " must close the race between request registration and destruction");
+  const destroyCode = extractMethodBody(source, "protected void onDestroy()", name + " onDestroy");
+  assert.match(destroyCode, /httpBridgeDestroyed\s*=\s*true/,
+    name + " destruction must close the HTTP bridge");
+  assert.match(destroyCode, /for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}/,
+    name + " destruction must cancel queued HTTP requests");
+  assert.match(destroyCode, /for \(Call call : activeHttpCalls\.values\(\)\)\s*\{\s*call\.cancel\(\);\s*\}/,
+    name + " destruction must cancel active HTTP calls");
+  assert.doesNotMatch(destroyCode, /executor\s*\.\s*shutdown(?:Now)?\s*\(/,
+    name + " destruction must not stop the shared executor");
 }
-assert.notEqual(shareDestroyEnd, -1, "ShareActivity onDestroy body must be balanced");
-const shareDestroyCode = files.share.slice(shareDestroyOpen + 1, shareDestroyEnd)
-  .replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/\/\/.*$/gm, "");
-assert.match(shareDestroyCode, /httpBridgeDestroyed\s*=\s*true/,
-  "ShareActivity destruction must close the HTTP bridge");
-assert.match(shareDestroyCode, /for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}/,
-  "ShareActivity destruction must cancel queued HTTP requests");
-assert.match(shareDestroyCode, /for \(Call call : activeHttpCalls\.values\(\)\)\s*\{\s*call\.cancel\(\);\s*\}/,
-  "ShareActivity destruction must cancel active HTTP calls");
-assert.doesNotMatch(shareDestroyCode, /executor\s*\.\s*shutdown(?:Now)?\s*\(/,
-  "ShareActivity destruction must not stop the shared executor used by downloads");
+
 
 assert.match(files.helper, /nativeBridge\.cancelHttpRequest\?\.\(reqId\)/,
   "JS timeout must invoke native cancellation when available");
