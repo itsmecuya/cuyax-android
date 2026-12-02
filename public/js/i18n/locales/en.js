@@ -1,5 +1,5 @@
 export default {
-  "about-text": "CUYAX is an independently developed media downloader built with the help of free AI tools and open-source technology.<br><br><strong>License & user rights</strong><br>CUYAX is distributed under the GNU General Public License version 3 (GPL-3.0). You may study, modify, and redistribute the program under the license terms. The software is provided without warranty to the extent permitted by law. Copyright: © 2026 CUYAX contributors. <strong>Source attribution:</strong> Certain CUYAX components are developed from the MORI v4.7.0 codebase by Coflyn and contributors. Upstream copyright notices and license terms are retained in accordance with GPL-3.0.<br><a href=\"https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE\" target=\"_blank\" rel=\"noopener noreferrer\">Read GNU GPL-3.0</a>",
+  "about-text": "CUYAX is a media downloader for saving videos, photos, and audio from supported platforms. Simple, fast, and built around the CUYAX experience.",
   "anim-fast": "Fast",
   "anim-normal": "Normal",
   "anim-off": "Off",
