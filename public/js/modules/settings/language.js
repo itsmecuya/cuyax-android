@@ -503,10 +503,10 @@ export function initLanguageAndNavigation() {
   reportBugBtn?.addEventListener("click", () => {
     const deviceInfo = `Model: ${navigator.userAgent}\nPlatform: ${platformVal?.textContent || "Unknown"}\nVersion: ${APP_VERSION}`;
     const text = encodeURIComponent(
-      `Hi coflyn, I found a bug in Mori App:\n\n[BUG DESCRIPTION HERE]\n\n---\nDevice Info:\n${deviceInfo}`,
+      `Halo CUYAX, saya ingin melaporkan bug:\n\n[DESKRIPSI BUG DI SINI]\n\n---\nInfo Perangkat:\n${deviceInfo}`,
     );
-    const whatsappUrl = `whatsapp://send?phone=6285194858996&text=${text}`;
-    const whatsappWebUrl = `https://wa.me/6285194858996?text=${text}`;
+    const whatsappUrl = `whatsapp://send?phone=628172300004&text=${text}`;
+    const whatsappWebUrl = `https://wa.me/628172300004?text=${text}`;
     const lang = translations[currentLang] || translations.en;
     showToast(lang["label-opening-wa"] || "Opening WhatsApp...");
     if (window.Capacitor?.isNativePlatform?.()) {
