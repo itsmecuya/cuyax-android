@@ -22,6 +22,13 @@ assert.match(
   "mori_ui_corner default in appearance.js must be 'sharp'"
 );
 
+// CUYAX must retain its black-pink identity after appearance initialization.
+assert.match(
+  appearanceContent,
+  /black:\s*\{\s*light:\s*"#ff4fa3",\s*dark:\s*"#ff4fa3"\s*\}/,
+  "CUYAX pink accent must remain consistent in light and dark appearance modes"
+);
+
 // 2. Verify language.js defaults
 const languageContent = fs.readFileSync(
   path.join(rootDir, "public/js/modules/settings/language.js"),
