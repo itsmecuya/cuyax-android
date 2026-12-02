@@ -67,3 +67,11 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - Removed the API-27-only attribute from the base values/styles.xml (the default remains dark navigation-bar icons on the dark bar), retained the dark system bar colors and pink accent, and added a JavaScript regression assertion for native palette plus absence of the unsupported base attribute.
 - Fix commit: 72c2739da058c906990fb31e715bff6e1cd6be91. Test commit: 1c6bad1f54a89006d6df70112fb92734d3554ffd.
 - The test commit currently has no reported combined status. Do not claim the corrected lint or build passed until a new CI result is visible.
+
+
+## Emulator smoke-test path correction (2026-12-02)
+
+- CI run #154 passed JavaScript tests, Capacitor sync, Android Lint, and :app:assembleDebug. The emulator booted successfully, but its smoke script failed before installation because it could not locate the APK using a relative path.
+- Root cause: the emulator action does not reliably share the Gradle run-step working directory. The script used a path relative to an assumed working directory.
+- Corrected the emulator script to resolve the APK from the absolute `$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug` directory. Fix commit: 9e5326671888bfff28057df53faaf17d4c5755f4.
+- The GitHub connector commit did not produce a visible new pull_request workflow run at the time of this audit check. Re-verify CI on the updated PR head before claiming emulator/install/artifact success.
