@@ -106,3 +106,12 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 
 - The run associated with the workflow-fix commit was created as run #158 (`46842305133`) but was cancelled before the build steps began. No new emulator validation or APK artifact resulted from that attempt.
 - The staged-APK workflow fix remains unverified. Check the next PR-triggered run before claiming the path handoff issue is resolved.
+
+
+## CI run #158 root cause and final shell-context correction (2026-12-02)
+
+- Retrieved the complete log for rerun job 143326422027 from run #158. The emulator booted, but the action invoked each line in its `script` input as a separate `/usr/bin/sh -c` process.
+- Evidence in the log: `APK="$RUNNER_TEMP/cuyax/cuyax-debug.apk"` was executed in one process, while the following `echo "Using staged APK: $APK"` ran in another and printed an empty value. The subsequent `test -s "$APK"` therefore failed before `adb install`. This also means the previous multi-line smoke script's `PID` variable and loop state could not safely persist between lines.
+- The emulator action's script shell did not expose `RUNNER_TEMP`; therefore relying on that environment variable inside the action was invalid even though the ordinary GitHub Actions staging step had populated the file successfully.
+- Corrected the smoke test in commit `fc29b24c0f022d43638fac8fcedf3b5cf12984b0`: the entire smoke test now runs inside one `bash -c` invocation, and the staging path is interpolated by GitHub Actions using `${{ runner.temp }}` rather than read from an unavailable action-shell environment variable.
+- This is a targeted workflow correction based on the observed failure, not a confirmed successful emulator test. Verify the resulting single CI run before claiming install/launch or artifact success. Do not manually rerun or start additional workflows if the PR-triggered run is already queued or in progress.
