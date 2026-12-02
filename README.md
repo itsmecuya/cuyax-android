@@ -19,6 +19,7 @@
 - Core media downloader and download management.
 - Share or paste supported media links into CUYAX.
 - WhatsApp connection and configured channel shortcut.
+- Official WhatsApp community channel: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d
 - Dark interface with CUYAX black-and-pink branding.
 
 ### Tools status
