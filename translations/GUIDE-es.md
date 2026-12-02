@@ -1,90 +1,33 @@
-# Guía de instalación y uso de Mori
+# CUYAX — Guía de instalación y uso
 
-Otros idiomas: [English](../GUIDE.md) · [简体中文](GUIDE-zh-CN.md) · [Bahasa Indonesia](GUIDE-id.md)
+CUYAX es una aplicación Android para descargar videos, fotos y audio compatibles directamente en tu dispositivo.
 
-Novedades y avisos: [Canal de WhatsApp](https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A)
+## Estado de publicación
 
-## Descargar versiones
+Todavía no hay un APK oficial de CUYAX publicado al público. Instala únicamente versiones publicadas en la página oficial de [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases). No confíes en mirrors no oficiales ni en archivos que afirmen ser versiones oficiales.
 
-Descarga los binarios desde [GitHub Releases](https://github.com/coflyn/Mori/releases) o instala mediante npm.
+## Instalación
 
-| Plataforma | Archivo | Método de instalación |
-| :--- | :--- | :--- |
-| Android | `Mori v{VERSION}.apk` | Instalación directa |
-| iOS | `Mori v{VERSION}.ipa` | Sideload (AltStore, TrollStore, Scarlet) |
-| CLI de escritorio | `@coflyn/mori` | `npx @coflyn/mori` o `npm i -g @coflyn/mori` |
+Cuando se publique un APK oficial:
 
-## Instalación en Android
+1. Descarga el APK desde la página oficial de CUYAX Releases.
+2. Abre el archivo APK en tu dispositivo Android.
+3. Revisa el aviso de instalación de Android y continúa solo si el paquete procede de la página oficial.
+4. Abre CUYAX después de instalarlo.
 
-### Instalación estándar
-1. Descarga `Mori v{VERSION}.apk`.
-2. Abre el archivo y presiona Instalar.
-3. Otorga los permisos de almacenamiento cuando los solicite.
+## Uso básico
 
-### Aviso de Play Protect
-Mori se distribuye fuera de Google Play Store sin certificados comerciales, por lo que Play Protect puede mostrar un aviso:
-1. Presiona Más detalles.
-2. Presiona Instalar de todas formas.
-3. Puedes analizar el APK en [VirusTotal](https://www.virustotal.com/) antes de instalar.
+1. Copia un enlace multimedia de una plataforma compatible.
+2. Abre CUYAX y pega el enlace, o utiliza el menú Compartir de Android cuando esté disponible.
+3. Elige el formato o la calidad disponibles.
+4. Inicia la descarga y consulta su progreso en CUYAX.
 
-## CLI de escritorio
+Los formatos y resultados dependen de la plataforma de origen y de su disponibilidad actual.
 
-Ejecuta Mori desde la terminal:
+## Privacidad y seguridad
 
-```bash
-# Ejecutar directamente
-npx @coflyn/mori
+Las descargas se procesan en tu dispositivo. Respeta las condiciones de las plataformas, los derechos de autor y la legislación local al guardar o compartir contenido. No instales APK de fuentes no oficiales.
 
-# O instalar de forma global
-npm install -g @coflyn/mori
-mori
-```
+## Licencia
 
-Consulta la [documentación de la CLI](../cli/README.md) para ver los comandos y opciones disponibles.
-
-## Sideload en iOS
-
-Instala `Mori v{VERSION}.ipa` con una de estas herramientas:
-
-### AltStore o Sideloadly
-Funciona en cualquier versión de iOS sin jailbreak. Requiere una computadora para la configuración inicial.
-1. Instala [AltStore](https://altstore.io/) o [Sideloadly](https://sideloadly.io/) en tu computadora.
-2. Descarga `Mori v{VERSION}.ipa`.
-3. Conecta el iPhone por USB e instala el archivo con tu Apple ID.
-4. AltStore renueva las firmas cada 7 días por Wi-Fi.
-
-### TrollStore
-Para iOS 14.0 a 16.6.1 e iOS 17.0.
-1. Abre el archivo descargado en TrollStore.
-2. Presiona Instalar. Queda instalado de forma permanente sin caducidad de 7 días.
-
-### Scarlet o Esign
-Instalación directa en el dispositivo mediante certificados de empresa, sin computadora.
-1. Abre Scarlet o Esign en el iPhone.
-2. Importa `Mori v{VERSION}.ipa` y presiona Firmar e instalar.
-
-## Uso
-
-1. Descarga directa:
-   Copia un enlace de cualquier plataforma compatible, abre Mori, presiona Analizar, elige el formato y presiona Descargar.
-2. Menú compartir (Android):
-   Presiona Compartir en TikTok, Instagram o YouTube y selecciona Mori para guardar sin salir de la app.
-3. Descargas por lotes:
-   Pega varios enlaces separados por saltos de línea o espacios en el campo de texto.
-4. Listas y álbumes:
-   Pega el enlace de una lista de Spotify, Apple Music o YouTube y presiona Descargar todo.
-5. Exportar imágenes a PDF:
-   En publicaciones con varias fotos, selecciona la opción para consolidarlas en un solo documento PDF.
-6. Bloqueo de la app:
-   Activa un PIN o biometría en Ajustes > General > Bloqueo de aplicación.
-
-## Privacidad
-
-Mori no incluye anuncios, análisis ni rastreadores en segundo plano. Las peticiones de red y el guardado de archivos se ejecutan en tu propio dispositivo. Puedes analizar los archivos descargados en [VirusTotal](https://www.virustotal.com/).
-
----
-
-Desarrollado por coflyn.  
-Canal de WhatsApp: https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A  
-GitHub: https://github.com/coflyn  
-Instagram: @\_coflyn
+CUYAX incluye componentes distribuidos bajo GPL-3.0 y otras condiciones de terceros. Consulta [LICENSE](../LICENSE) y los avisos aplicables de terceros.
