@@ -100,9 +100,8 @@ jobs:
 
           with open(gradle_path, "r", encoding="utf-8") as f:
               gradle_text = f.read()
-          m = re.search(r'namespace\\s*=\\s*"([^"]+)"', gradle_text)
-          if m:
-              namespace = m.group(1)
+          if 'namespace = "' in gradle_text:
+              namespace = gradle_text.split('namespace = "', 1)[1].split('"', 1)[0]
 
           payload = {
               "project": "CUYAX",
