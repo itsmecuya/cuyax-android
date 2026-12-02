@@ -22,7 +22,7 @@ globalThis.localStorage = {
 };
 globalThis.window = {
   __moriDeps: {
-    utils: {},
+    utils: { getUserAgent: () => "CUYAX-Test-UA" },
     urlUtils: {},
     core: {},
   },
@@ -114,6 +114,61 @@ try {
       `Invalid timeout ${JSON.stringify(invalid)} must use default`,
     );
   }
+
+  // Exercise the native Android HTTP bridge with a deterministic fixture.
+  // This validates request serialization and callback handling without network access.
+  storage.clear();
+  storage.set("mori_header_spoofing", "false");
+  let bridgeRequest;
+  globalThis.window.MoriMainBridge = {
+    httpRequestAsync(optionsJson, reqId) {
+      bridgeRequest = JSON.parse(optionsJson);
+      globalThis.window.__moriNativeCallbacks[reqId](
+        JSON.stringify({
+          status: 200,
+          headers: { "content-type": "application/json" },
+          data: '{"downloadUrl":"https://cdn.example.invalid/video.mp4"}',
+          url: "https://fixture.invalid/resolve",
+        }),
+      );
+    },
+  };
+  const bridgeResult = await scrapers.scraperFetch(
+    {
+      url: "https://fixture.invalid/resolve",
+      method: "POST",
+      data: { url: "https://source.example.invalid/watch/123" },
+      params: { token: "fixture token" },
+    },
+    "Fixture",
+  );
+  assert.deepEqual(bridgeResult, {
+    downloadUrl: "https://cdn.example.invalid/video.mp4",
+  });
+  assert.equal(bridgeRequest.method, "POST");
+  assert.equal(
+    bridgeRequest.url,
+    "https://fixture.invalid/resolve?token=fixture+token",
+  );
+  assert.equal(
+    bridgeRequest.data,
+    JSON.stringify({ url: "https://source.example.invalid/watch/123" }),
+  );
+  assert.equal(bridgeRequest.headers["User-Agent"], "CUYAX-Test-UA");
+  assert.equal(Object.keys(globalThis.window.__moriNativeCallbacks).length, 0);
+
+  globalThis.window.MoriMainBridge.httpRequestAsync = (optionsJson, reqId) => {
+    globalThis.window.__moriNativeCallbacks[reqId](
+      JSON.stringify({ status: 0, error: "fixture transport failure" }),
+    );
+  };
+  await assert.rejects(
+    scrapers.scraperFetch(
+      { url: "https://fixture.invalid/fail", method: "GET" },
+      "Fixture",
+    ),
+    /Fixture request failed: fixture transport failure/,
+  );
 } finally {
   if (previousWindow === undefined) {
     delete globalThis.window;
