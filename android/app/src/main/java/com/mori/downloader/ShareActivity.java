@@ -68,6 +68,7 @@ public class ShareActivity extends AppCompatActivity {
     private ExecutorService executor = Executors.newCachedThreadPool();
     private final java.util.concurrent.ConcurrentHashMap<String, Call> activeHttpCalls = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicBoolean> httpCancellationFlags = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean httpBridgeDestroyed = false;
     private Handler mainHandler = new Handler(Looper.getMainLooper());
     private int notifCounter = 0;
 
@@ -136,6 +137,7 @@ public class ShareActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        httpBridgeDestroyed = true;
         // Cancel only HTTP bridge work. Keep the shared executor alive because
         // background download tasks must be allowed to finish.
         for (java.util.concurrent.atomic.AtomicBoolean flag : httpCancellationFlags.values()) {
@@ -309,6 +311,8 @@ public class ShareActivity extends AppCompatActivity {
         public void httpRequestAsync(String optionsJson, String reqId) {
             final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
             if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
+            // Re-check after registration to close the race with onDestroy().
+            if (httpBridgeDestroyed || isFinishing() || isDestroyed()) cancellationFlag.set(true);
             try {
                 executor.execute(() -> {
                 String result;
