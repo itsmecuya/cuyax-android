@@ -381,7 +381,7 @@ input[type="text"]:focus {
   font-weight: 600;
   font-family: inherit;
   color: var(--text-main);
-  background: rgba(var(--primary-rgb, 120, 120, 120), 0.08);
+  background: rgba(var(--primary-rgb, 255, 79, 163), 0.08);
   border: 1px solid var(--primary);
   border-radius: var(--radius-m, 6px);
   padding: 6px 10px;
@@ -395,7 +395,7 @@ input[type="text"]:focus {
 }
 
 .copy-caption-btn {
-  background: rgba(var(--primary-rgb, 120, 120, 120), 0.08);
+  background: rgba(var(--primary-rgb, 255, 79, 163), 0.08);
   border: 1px solid var(--primary);
   border-radius: var(--radius-m, 6px);
   color: var(--text-main);
@@ -410,7 +410,7 @@ input[type="text"]:focus {
 }
 
 .copy-caption-btn:hover {
-  background: rgba(var(--primary-rgb, 120, 120, 120), 0.16);
+  background: rgba(var(--primary-rgb, 255, 79, 163), 0.16);
   transform: translateY(-1px);
 }
 
