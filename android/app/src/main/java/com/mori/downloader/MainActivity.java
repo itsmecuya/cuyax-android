@@ -167,7 +167,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         httpBridgeDestroyed = true;
         // Cancel only HTTP bridge work; the shared executor may serve other tasks.
         for (java.util.concurrent.atomic.AtomicBoolean flag : httpCancellationFlags.values()) {
