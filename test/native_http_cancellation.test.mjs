@@ -58,7 +58,8 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
     assert.match(source, /mainHandler\.post\(\(\) -> \{\s*WebView target = webView;\s*if \(target == null \|\| isFinishing\(\) \|\| isDestroyed\(\)\) return;/,
       name + " must not deliver JavaScript callbacks after its WebView is destroyed");
   }
-  const destroyCode = extractMethodBody(source, "protected void onDestroy()", name + " onDestroy");
+  const destroySignature = name === "MainActivity" ? "public void onDestroy()" : "protected void onDestroy()";
+  const destroyCode = extractMethodBody(source, destroySignature, name + " onDestroy");
   assert.match(destroyCode, /httpBridgeDestroyed\s*=\s*true/,
     name + " destruction must close the HTTP bridge");
   assert.match(destroyCode, /for \(java\.util\.concurrent\.atomic\.AtomicBoolean flag : httpCancellationFlags\.values\(\)\)\s*\{\s*flag\.set\(true\);\s*\}/,
