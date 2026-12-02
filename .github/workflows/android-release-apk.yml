@@ -42,17 +42,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '8.14.3'
 
       - name: Run Android unit tests
+        working-directory: android
         run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew :app:testDebugUnitTest --no-daemon
-          else
-            echo "Gradle wrapper (./gradlew) not found; using Gradle from setup-gradle."
-            gradle :app:testDebugUnitTest --no-daemon
-          fi
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon
 
       - name: Decode release keystore into runner temporary directory
         env:
@@ -68,6 +64,7 @@ jobs:
           fi
 
       - name: Build signed Release APK and AAB (com.cuyax.app)
+        working-directory: android
         env:
           CUYAX_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/cuyax-release.jks
           CUYAX_RELEASE_STORE_PASSWORD: ${{ secrets.CUYAX_RELEASE_STORE_PASSWORD }}
@@ -81,14 +78,16 @@ jobs:
           fi
 
       - name: Verify signed APK identity, signature SHA-256, and metadata
+        working-directory: android
         env:
           INPUT_RUN_REASON: ${{ inputs.run_reason }}
         run: |
-          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
 
-          if [ ! -f "$APK_PATH" ]; then
-            echo "::error::Expected signed release APK not found at $APK_PATH (unsigned builds are not permitted in this workflow)."
+          if [ -z "$APK_PATH" ] || [ ! -s "$APK_PATH" ]; then
+            echo "::error::Expected signed release APK not found in app/build/outputs/apk/release (unsigned builds are not permitted)."
+            find app/build/outputs/apk -maxdepth 3 -type f -print || true
             exit 1
           fi
           if [ ! -f "$AAB_PATH" ]; then
@@ -105,14 +104,20 @@ jobs:
             CERT_SHA256=$(keytool -printcert -jarfile "$APK_PATH" | grep -i "SHA256:" | head -n 1 | awk -F': ' '{print $2}' | tr -d '\r')
           fi
 
-          export CUYAX_CERT_SHA256="$CERT_SHA256"
+          EXPECTED_CERT_SHA256="3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856"
+          NORMALIZED_CERT_SHA256="$(printf '%s' "$CERT_SHA256" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          if [ "$NORMALIZED_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Release signing certificate mismatch. Expected CUYAX keystore fingerprint $EXPECTED_CERT_SHA256 but got $NORMALIZED_CERT_SHA256"
+            exit 1
+          fi
+          export CUYAX_CERT_SHA256="$NORMALIZED_CERT_SHA256"
           python3 - <<'PYEOF' > app/build/outputs/apk/release/release-build-metadata.json
           import hashlib, json, os, re
 
           apk_path = "app/build/outputs/apk/release/app-release.apk"
           aab_path = "app/build/outputs/bundle/release/app-release.aab"
           meta_path = "app/build/outputs/apk/release/output-metadata.json"
-          gradle_path = "app/build.gradle.kts"
+          gradle_path = "app/build.gradle"
           app_id = "unknown"
           version_code = "unknown"
           version_name = "unknown"
@@ -199,7 +204,7 @@ jobs:
         with:
           name: CUYAX-release-APK
           path: |
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/release/output-metadata.json
             app/build/outputs/apk/release/release-build-metadata.json
             app/build/outputs/apk/release/release-build-metadata.txt
