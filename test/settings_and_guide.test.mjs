@@ -58,6 +58,12 @@ const languageContent = fs.readFileSync(
   path.join(rootDir, "public/js/modules/settings/language.js"),
   "utf8"
 );
+assert.ok(
+  languageContent.includes('whatsapp://send?phone=628172300004') &&
+    languageContent.includes('https://wa.me/628172300004') &&
+    !languageContent.includes('6285194858996'),
+  "Settings bug-report action must use CUYAX support number in native and web WhatsApp links"
+);
 assert.match(
   languageContent,
   /storageKey === "mori_text_size"\s*\?\s*"small"/,
