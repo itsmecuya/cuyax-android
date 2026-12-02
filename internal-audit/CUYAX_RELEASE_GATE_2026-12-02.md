@@ -22,6 +22,13 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 6. Upstream CHANGELOG describes a native security architecture using precompiled native binaries for desktop/iOS targets, but the Android JNI library's complete source and reproducible build process have not been located.
 7. The public `itsme-cuya/CUYAX` repository currently has no corresponding source distribution or APK release. Do not publish the APK until the complete corresponding source and required notices are prepared.
 
+## Logo / splash blocker
+
+- The current `assets/icon.png` is byte-identical to upstream MORI's icon (Git blob `edffc76d2d57ebc964a83638519a8daad21d13b0`); visual inspection shows the MORI mark, not the user's requested old CUYAX logo.
+- The current `public/assets/cuyax-icon.svg` is an orange circular download-arrow mark. Prior user context says the current logo is disliked, and the exact approved old CUYAX logo file/image has not been located.
+- Android launcher icon resources (`android/app/src/main/res/mipmap-*/ic_launcher*.png`) and splash assets are still upstream MORI assets in the pinned fork baseline.
+- Do not replace these with an invented logo. The exact old CUYAX logo asset is required before safely regenerating launcher icons and splash screens.
+
 ## Release blockers
 
 - Locate or obtain the exact source and build instructions for all three Android `libmorisec.so` binaries, including any generated/intermediate source and build scripts required by the applicable license.
