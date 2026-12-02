@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import okhttp3.Call;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.Headers;
@@ -65,6 +66,9 @@ public class ShareActivity extends AppCompatActivity {
     private WebView webView;
     private String sharedUrl = "";
     private ExecutorService executor = Executors.newCachedThreadPool();
+    private final java.util.concurrent.ConcurrentHashMap<String, Call> activeHttpCalls = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicBoolean> httpCancellationFlags = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean httpBridgeDestroyed = false;
     private Handler mainHandler = new Handler(Looper.getMainLooper());
     private int notifCounter = 0;
 
@@ -133,8 +137,19 @@ public class ShareActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        httpBridgeDestroyed = true;
+        // Cancel only HTTP bridge work. Keep the shared executor alive because
+        // background download tasks must be allowed to finish.
+        for (java.util.concurrent.atomic.AtomicBoolean flag : httpCancellationFlags.values()) {
+            flag.set(true);
+        }
+        for (Call call : activeHttpCalls.values()) {
+            call.cancel();
+        }
+
         if (webView != null) {
             webView.destroy();
+            webView = null;
         }
         // Do NOT call executor.shutdownNow() here so background download tasks keep running!
         super.onDestroy();
@@ -294,16 +309,41 @@ public class ShareActivity extends AppCompatActivity {
          */
         @JavascriptInterface
         public void httpRequestAsync(String optionsJson, String reqId) {
-            executor.execute(() -> {
-                String result = httpRequest(optionsJson);
+            final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
+            if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
+            // Re-check after registration to close the race with onDestroy().
+            if (httpBridgeDestroyed || isFinishing() || isDestroyed()) cancellationFlag.set(true);
+            try {
+                executor.execute(() -> {
+                String result;
+                try {
+                    result = httpRequest(optionsJson, reqId);
+                } catch (Throwable t) {
+                    JSONObject error = new JSONObject();
+                    try {
+                        error.put("status", 0);
+                        error.put("data", "");
+                        error.put("error", t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+                    } catch (Exception ignored) {}
+                    result = error.toString();
+                }
+                final String callbackResult = result;
+                final String quotedReqId = JSONObject.quote(reqId != null ? reqId : "");
                 mainHandler.post(() -> {
-                    String js = "if (window.__moriShareCallbacks && window.__moriShareCallbacks['" + reqId + "']) { " +
-                                "  window.__moriShareCallbacks['" + reqId + "'](" + JSONObject.quote(result) + "); " +
-                                "  delete window.__moriShareCallbacks['" + reqId + "']; " +
+                    WebView target = webView;
+                    if (httpBridgeDestroyed || target == null || isFinishing() || isDestroyed()) return;
+                    String js = "if (window.__moriShareCallbacks && window.__moriShareCallbacks[" + quotedReqId + "]) { " +
+                                "  window.__moriShareCallbacks[" + quotedReqId + "](" + JSONObject.quote(callbackResult) + "); " +
+                                "  delete window.__moriShareCallbacks[" + quotedReqId + "]; " +
                                 "}";
-                    webView.evaluateJavascript(js, null);
+                    target.evaluateJavascript(js, null);
                 });
-            });
+                if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
+                });
+            } catch (RuntimeException rejected) {
+                if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
+                Log.e(TAG, "httpRequestAsync executor rejected request", rejected);
+            }
         }
 
         /**
@@ -316,6 +356,20 @@ public class ShareActivity extends AppCompatActivity {
          */
         @JavascriptInterface
         public String httpRequest(String optionsJson) {
+            return httpRequest(optionsJson, null);
+        }
+
+        @JavascriptInterface
+        public void cancelHttpRequest(String reqId) {
+            if (reqId == null || reqId.isEmpty()) return;
+            java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
+            if (flag != null) flag.set(true);
+            Call call = activeHttpCalls.get(reqId);
+            if (call != null) call.cancel();
+        }
+
+        private String httpRequest(String optionsJson, String reqId) {
+            Call call = null;
             try {
                 JSONObject opts = new JSONObject(optionsJson);
                 String url        = opts.getString("url");
@@ -361,7 +415,13 @@ public class ShareActivity extends AppCompatActivity {
                     rb = rb.delete();
                 }
 
-                Response res = client.newCall(rb.build()).execute();
+                call = client.newCall(rb.build());
+                if (reqId != null && !reqId.isEmpty()) {
+                    activeHttpCalls.put(reqId, call);
+                    java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
+                    if (flag != null && flag.get()) call.cancel();
+                }
+                Response res = call.execute();
 
                 JSONObject resHeaders = new JSONObject();
                 for (String name : res.headers().names()) {
@@ -387,6 +447,8 @@ public class ShareActivity extends AppCompatActivity {
                     resData = res.body() != null ? res.body().string() : "";
                 }
 
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
+
                 JSONObject result = new JSONObject();
                 result.put("status", res.code());
                 result.put("headers", resHeaders);
@@ -396,7 +458,9 @@ public class ShareActivity extends AppCompatActivity {
 
             } catch (Exception e) {
                 Log.e(TAG, "httpRequest error: " + e.getMessage());
-                return "{\"status\":0,\"data\":\"\",\"error\":\"" + e.getMessage().replace("\"", "'") + "\"}";
+                if (reqId != null && !reqId.isEmpty() && call != null) activeHttpCalls.remove(reqId, call);
+                String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
+                return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
             }
         }
 

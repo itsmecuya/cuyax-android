@@ -156,6 +156,9 @@ export async function scraperFetch(options, serverName = "Server") {
       if (!window.__moriNativeCallbacks) window.__moriNativeCallbacks = {};
       const timeoutMs = getRequestTimeout();
       const timer = setTimeout(() => {
+        try {
+          nativeBridge.cancelHttpRequest?.(reqId);
+        } catch (_) {}
         delete window.__moriNativeCallbacks[reqId];
         if (window.__moriShareCallbacks)
           delete window.__moriShareCallbacks[reqId];

@@ -51,6 +51,7 @@ import java.util.Set;
 import java.util.Collections;
 import org.json.JSONArray;
  
+import okhttp3.Call;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.Headers;
@@ -115,6 +116,9 @@ public class MainActivity extends BridgeActivity {
             .build();
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final java.util.concurrent.ConcurrentHashMap<String, Call> activeHttpCalls = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicBoolean> httpCancellationFlags = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean httpBridgeDestroyed = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFolderCallbackId = null;
 
@@ -160,6 +164,19 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {}
         }
         return "";
+    }
+
+    @Override
+    public void onDestroy() {
+        httpBridgeDestroyed = true;
+        // Cancel only HTTP bridge work; the shared executor may serve other tasks.
+        for (java.util.concurrent.atomic.AtomicBoolean flag : httpCancellationFlags.values()) {
+            flag.set(true);
+        }
+        for (Call call : activeHttpCalls.values()) {
+            call.cancel();
+        }
+        super.onDestroy();
     }
 
     @Override
@@ -211,25 +228,32 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void httpRequestAsync(String optionsJson, String reqId) {
-            executor.execute(() -> {
+            final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
+            if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
+            // Re-check after registration to close the race with onDestroy().
+            if (httpBridgeDestroyed || isFinishing() || isDestroyed()) cancellationFlag.set(true);
+            try {
+                executor.execute(() -> {
                 String result;
                 try {
-                    result = httpRequest(optionsJson);
+                    result = httpRequest(optionsJson, reqId);
                 } catch (Throwable t) {
                     String msg = t.getMessage() != null ? t.getMessage().replace("\"", "'") : t.getClass().getSimpleName();
                     result = "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
                 }
                 final String finalResult = result;
+                final String quotedReqId = JSONObject.quote(reqId != null ? reqId : "");
                 mainHandler.post(() -> {
+                    if (httpBridgeDestroyed || isFinishing() || isDestroyed()) return;
                     try {
                         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
                         if (webView != null) {
-                            String js = "if (window.__moriNativeCallbacks && window.__moriNativeCallbacks['" + reqId + "']) { " +
-                                        "  window.__moriNativeCallbacks['" + reqId + "'](" + JSONObject.quote(finalResult) + "); " +
-                                        "  delete window.__moriNativeCallbacks['" + reqId + "']; " +
-                                        "} else if (window.__moriShareCallbacks && window.__moriShareCallbacks['" + reqId + "']) { " +
-                                        "  window.__moriShareCallbacks['" + reqId + "'](" + JSONObject.quote(finalResult) + "); " +
-                                        "  delete window.__moriShareCallbacks['" + reqId + "']; " +
+                            String js = "if (window.__moriNativeCallbacks && window.__moriNativeCallbacks[" + quotedReqId + "]) { " +
+                                        "  window.__moriNativeCallbacks[" + quotedReqId + "](" + JSONObject.quote(finalResult) + "); " +
+                                        "  delete window.__moriNativeCallbacks[" + quotedReqId + "]; " +
+                                        "} else if (window.__moriShareCallbacks && window.__moriShareCallbacks[" + quotedReqId + "]) { " +
+                                        "  window.__moriShareCallbacks[" + quotedReqId + "](" + JSONObject.quote(finalResult) + "); " +
+                                        "  delete window.__moriShareCallbacks[" + quotedReqId + "]; " +
                                         "}";
                             webView.evaluateJavascript(js, null);
                         }
@@ -237,11 +261,30 @@ public class MainActivity extends BridgeActivity {
                         Log.e("MoriMain", "httpRequestAsync callback error: " + e.getMessage());
                     }
                 });
-            });
+                if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
+                });
+            } catch (RuntimeException rejected) {
+                if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
+                Log.e("MoriMain", "httpRequestAsync executor rejected request", rejected);
+            }
         }
 
         @JavascriptInterface
         public String httpRequest(String optionsJson) {
+            return httpRequest(optionsJson, null);
+        }
+
+        @JavascriptInterface
+        public void cancelHttpRequest(String reqId) {
+            if (reqId == null || reqId.isEmpty()) return;
+            java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
+            if (flag != null) flag.set(true);
+            Call call = activeHttpCalls.get(reqId);
+            if (call != null) call.cancel();
+        }
+
+        private String httpRequest(String optionsJson, String reqId) {
+            Call call = null;
             try {
                 JSONObject opts = new JSONObject(optionsJson);
                 String url        = opts.getString("url");
@@ -301,7 +344,13 @@ public class MainActivity extends BridgeActivity {
                     rb = rb.get();
                 }
 
-                Response res = client.newCall(rb.build()).execute();
+                call = client.newCall(rb.build());
+                if (reqId != null && !reqId.isEmpty()) {
+                    activeHttpCalls.put(reqId, call);
+                    java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
+                    if (flag != null && flag.get()) call.cancel();
+                }
+                Response res = call.execute();
 
                 JSONObject resHeaders = new JSONObject();
                 for (String name : res.headers().names()) {
@@ -327,6 +376,8 @@ public class MainActivity extends BridgeActivity {
                     resData = res.body() != null ? res.body().string() : "";
                 }
 
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
+
                 JSONObject result = new JSONObject();
                 result.put("status", res.code());
                 result.put("headers", resHeaders);
@@ -336,6 +387,7 @@ public class MainActivity extends BridgeActivity {
 
             } catch (Throwable e) {
                 Log.e("MoriMain", "httpRequest error: " + e.getMessage());
+                if (reqId != null && !reqId.isEmpty() && call != null) activeHttpCalls.remove(reqId, call);
                 String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
                 return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
             }
