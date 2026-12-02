@@ -1,0 +1,295 @@
+name: CUYAX MORI Fork Import + Android Build
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: cuyax-mori-fork-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout CUYAX work branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Import pinned MORI source and rebrand CUYAX
+        shell: bash
+        run: |
+          set -euo pipefail
+          UPSTREAM_SHA=fa31ce070be8889f175b5b423eaaa54803c87a03
+          cp .github/workflows/cuyax-mori-fork.yml /tmp/cuyax-mori-fork.yml
+          git clone https://github.com/coflyn/Mori.git /tmp/Mori
+          git -C /tmp/Mori checkout "$UPSTREAM_SHA"
+          rm -rf /tmp/Mori/.git /tmp/Mori/.github
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          cp -a /tmp/Mori/. .
+          mkdir -p .github/workflows
+          cp /tmp/cuyax-mori-fork.yml .github/workflows/cuyax-mori-fork.yml
+          python3 <<'PY'
+          import json, os, pathlib, re
+          root = pathlib.Path('.')
+          p = root / 'package.json'
+          data = json.loads(p.read_text())
+          data['name'] = 'cuyax'
+          data['version'] = '4.7.0-cuyax.1'
+          data['license'] = 'GPL-3.0'
+          data.setdefault('overrides', {})['brace-expansion'] = '5.1.2'
+          data['overrides']['undici'] = '7.30.2'
+          data['overrides']['glob'] = '14.0.6'
+          data['overrides']['minimatch'] = '11.0.10'
+          data.get('scripts', {}).pop('compile:scrapers', None)
+          data.get('scripts', {}).pop('cli:publish', None)
+          p.write_text(json.dumps(data, indent=2) + '\n')
+          lock = root / 'package-lock.json'
+          if lock.exists():
+              ld = json.loads(lock.read_text())
+              ld['name'] = 'cuyax'
+              ld['version'] = data['version']
+              if isinstance(ld.get('packages'), dict) and isinstance(ld['packages'].get(''), dict):
+                  ld['packages']['']['name'] = 'cuyax'
+                  ld['packages']['']['version'] = data['version']
+              lock.write_text(json.dumps(ld, indent=2) + '\n')
+          p = root / 'capacitor.config.json'
+          cap = json.loads(p.read_text())
+          cap['appId'] = 'com.cuyax.app'
+          cap['appName'] = 'CUYAX'
+          p.write_text(json.dumps(cap, indent=2) + '\n')
+          p = root / 'android/app/build.gradle'
+          gradle = p.read_text()
+          gradle = re.sub(r'^\s*ndkVersion\s*=.*\n', '', gradle, flags=re.M)
+          gradle = gradle.replace('applicationId "com.mori.downloader"', 'applicationId "com.cuyax.app"')
+          gradle = re.sub(r'^\s*versionCode\s+\d+', f'versionCode {os.environ.get("GITHUB_RUN_NUMBER", "1")}', gradle, count=1, flags=re.M)
+          gradle = gradle.replace('versionName "4.7.0"', 'versionName "4.7.0-cuyax.1"')
+          gradle = re.sub(r'\n    signingConfigs \{\s*release \{.*?\n    \}\s*\}\s*(?=    buildTypes)', '\n', gradle, flags=re.S)
+          gradle = re.sub(r'\n\s*if \(file\(.release\.keystore.\)\.exists\(\)\) \{\s*signingConfig signingConfigs\.release\s*\}', '', gradle)
+          sign_start = gradle.find('    signingConfigs {')
+          sign_end = gradle.find('    buildTypes {', sign_start)
+          if sign_start >= 0 and sign_end > sign_start:
+              gradle = gradle[:sign_start] + gradle[sign_end:]
+          gradle = gradle.replace('outputFileName = "Mori v${variant.versionName}.apk"', 'outputFileName = "CUYAX v${variant.versionName}.apk"')
+          p.write_text(gradle)
+          p = root / 'android/app/src/main/res/values/strings.xml'
+          s = p.read_text()
+          s = s.replace('<string name="app_name">Mori</string>', '<string name="app_name">CUYAX</string>')
+          s = s.replace('<string name="title_activity_main">Mori</string>', '<string name="title_activity_main">CUYAX</string>')
+          s = s.replace('<string name="package_name">com.mori.downloader</string>', '<string name="package_name">com.cuyax.app</string>')
+          s = s.replace('<string name="custom_url_scheme">com.mori.downloader</string>', '<string name="custom_url_scheme">com.cuyax.app</string>')
+          s = s.replace('Mori Background Download', 'CUYAX Background Download')
+          s = s.replace('Keeps Mori active during media download', 'Keeps CUYAX active during media download')
+          s = s.replace('Mori Downloads', 'CUYAX Downloads')
+          s = s.replace('Mori download notifications', 'CUYAX download notifications')
+          s = s.replace('Mori Downloader', 'CUYAX Downloader')
+          p.write_text(s)
+          p = root / 'android/app/src/main/AndroidManifest.xml'
+          p.write_text(p.read_text().replace('Mori Quick Save', 'CUYAX Quick Save'))
+          p = root / 'public/index.html'
+          s = p.read_text()
+          s = s.replace('<title>Mori</title>', '<title>CUYAX</title>')
+          s = s.replace('content="Mori"', 'content="CUYAX"')
+          s = s.replace('<h1>Mori</h1>', '<h1>CUYAX</h1>')
+          s = s.replace('your Mori folders', 'your CUYAX folders')
+          s = s.replace('About Mori', 'About CUYAX')
+          s = s.replace('Share Mori App', 'Share CUYAX App')
+          s = s.replace('/Download/Mori', '/Download/CUYAX')
+          p.write_text(s)
+          icon_svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">\n'
+                      '<rect width="108" height="108" rx="24" fill="#101828"/>\n'
+                      '<circle cx="54" cy="54" r="40" fill="#F97316"/>\n'
+                      '<path d="M72 36 C62 26 46 26 36 36 C26 46 26 62 36 72 C46 82 62 82 72 72" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>\n'
+                      '<path d="M54 40 V68 M43 57 L54 68 L65 57" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>\n'
+                      '</svg>\n')
+          (root / 'assets/cuyax-icon.svg').write_text(icon_svg)
+          (root / 'public/assets').mkdir(parents=True, exist_ok=True)
+          (root / 'public/assets/cuyax-icon.svg').write_text(icon_svg)
+          p = root / 'public/index.html'
+          s = p.read_text().replace('assets/icon.png', 'assets/cuyax-icon.svg')
+          s = s.replace('type="image/png" href="assets/cuyax-icon.svg"', 'type="image/svg+xml" href="assets/cuyax-icon.svg"')
+          p.write_text(s)
+          bg = '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n<path android:fillColor="#101828" android:pathData="M0,0h108v108h-108z"/>\n<path android:fillColor="#F97316" android:pathData="M54,10C78.3,10 98,29.7 98,54C98,78.3 78.3,98 54,98C29.7,98 10,78.3 10,54C10,29.7 29.7,10 54,10z"/>\n</vector>\n'
+          fg = '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n<path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M72,36C62,26 46,26 36,36C26,46 26,62 36,72C46,82 62,82 72,72"/>\n<path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,40L54,68M43,57L54,68L65,57"/>\n</vector>\n'
+          (root / 'android/app/src/main/res/drawable/ic_launcher_background.xml').write_text(bg)
+          (root / 'android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml').write_text(fg)
+          adaptive = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background><inset android:drawable="@drawable/ic_launcher_background" android:inset="16.7%" /></background>\n<foreground><inset android:drawable="@drawable/ic_launcher_foreground" android:inset="16.7%" /></foreground>\n</adaptive-icon>\n'
+          for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+              (root / 'android/app/src/main/res/mipmap-anydpi-v26' / name).write_text(adaptive)
+
+          # Rebrand visible product copy; keep internal bridge/API identifiers unchanged.
+          locales = root / 'public/js/i18n/locales'
+          for p in locales.glob('*.js'):
+              s = p.read_text()
+              s = s.replace('https://github.com/coflyn/Mori', 'https://github.com/itsme-cuya/cuyax-android')
+              s = s.replace('Mori', 'CUYAX').replace('coflyn', 'CUYAX team').replace('Coflyn', 'CUYAX team')
+              if p.name == 'en.js':
+                  s = re.sub(r'"about-text":\s*"[^"]*"', '"about-text": "CUYAX is a media downloader based on the open-source MORI project (GPL-3.0)."', s)
+              elif p.name == 'id.js':
+                  s = re.sub(r'"about-text":\s*"[^"]*"', '"about-text": "CUYAX adalah pengunduh media berbasis proyek open-source MORI (GPL-3.0)."', s)
+              p.write_text(s)
+          p = root / 'public/share.html'
+          if p.exists():
+              p.write_text(p.read_text().replace('Mori', 'CUYAX'))
+          for p in (root / 'public').rglob('*.css'):
+              s = p.read_text()
+              s = s.replace('content: "MORI"', 'content: "CUYAX"').replace('Mori —', 'CUYAX —').replace('Mori Tools', 'CUYAX Tools')
+              p.write_text(s)
+          replacements = {
+              'public/js/utils/http.js': [('Download/Mori', 'Download/CUYAX'), ('Mori/Music', 'CUYAX/Music'), ('"Mori"', '"CUYAX"')],
+              'public/js/ui/resultModal.js': [('Download/Mori', 'Download/CUYAX'), ('Music/Mori', 'Music/CUYAX')],
+              'public/js/downloader/filename.js': [('Mori Media', 'CUYAX Media'), ('Mori_Media', 'CUYAX_Media')],
+          }
+          for rel, pairs in replacements.items():
+              p = root / rel
+              if p.exists():
+                  s = p.read_text()
+                  for old, new in pairs: s = s.replace(old, new)
+                  p.write_text(s)
+          p = root / 'public/index.html'
+          s = p.read_text()
+          s = s.replace('https://github.com/coflyn', 'https://github.com/itsme-cuya/cuyax-android')
+          s = s.replace('https://sociabuzz.com/coflyn', 'https://github.com/coflyn/Mori/blob/main/LICENSE')
+          s = s.replace('https://instagram.com/_coflyn', 'https://github.com/coflyn/Mori')
+          s = s.replace('<span class="info-val">coflyn</span>', '<span class="info-val">itsme-cuya</span>')
+          s = s.replace('<span data-i18n="label-support">Support Me</span>', '<span>Original Source License</span>')
+          s = s.replace('<span class="info-val">Coflyn</span>', '<span class="info-val">MORI (GPL-3.0)</span>')
+          s = s.replace('<span class="info-val">_coflyn</span>', '<span class="info-val">MORI source</span>')
+          s = s.replace('<span>Instagram</span>', '<span>Upstream</span>')
+          p.write_text(s)
+
+          # Use CUYAX-owned repository metadata and download folders; never auto-update from upstream MORI.
+          p = root / 'public/js/modules/core.js'
+          s = p.read_text()
+          s = s.replace('APP_VERSION = "4.7.0"', 'APP_VERSION = "4.7.0-cuyax.1"')
+          s = s.replace('GITHUB_REPO = "coflyn/Mori"', 'GITHUB_REPO = "itsme-cuya/cuyax-android"')
+          s = s.replace('Download/Mori', 'Download/CUYAX')
+          p.write_text(s)
+          p = root / 'public/js/modules/update.js'
+          s = p.read_text()
+          for old, new in [('Mori-App', 'CUYAX-App'), ('Mori-v', 'CUYAX-v'), ('Download/Mori', 'Download/CUYAX'), ('Mori App', 'CUYAX App'), ('Share Mori', 'Share CUYAX'), ('https://github.com/coflyn/Mori', 'https://github.com/itsme-cuya/cuyax-android')]: s = s.replace(old, new)
+          p.write_text(s)
+          # Normalize all user-visible storage defaults across modules without renaming internal bridge APIs or localStorage keys.
+          for p in (root / 'public/js').rglob('*.js'):
+              s = p.read_text()
+              for old, new in [('Download/Mori', 'Download/CUYAX'), ('Music/Mori', 'Music/CUYAX'), ('Pictures/Mori', 'Pictures/CUYAX'), ('Documents/Mori', 'Documents/CUYAX'), ('Mori/Music', 'CUYAX/Music'), ('Mori Media', 'CUYAX Media'), ('Mori_Media', 'CUYAX_Media'), ('Mori_Batch_Album', 'CUYAX_Batch_Album'), ('Mori-App', 'CUYAX-App'), ('"Mori"', '"CUYAX"'), ("'Mori'", "'CUYAX'")]: s = s.replace(old, new)
+              p.write_text(s)
+
+          p = root / 'README.md'
+          s = p.read_text()
+          s = s.replace('assets/icon.png', 'assets/cuyax-icon.svg')
+          s = s.replace('alt="Mori Logo"', 'alt="CUYAX Logo"')
+          s = s.replace('<h1 align="center">Mori</h1>', '<h1 align="center">CUYAX</h1>')
+          s = s.replace('<title>Mori</title>', '<title>CUYAX</title>')
+          notice = '\n> CUYAX is an independent rebranded fork of MORI v4.7.0.\n> Upstream source: https://github.com/coflyn/Mori\n> Imported commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`\n> License: GPL-3.0; upstream copyright and license are retained.\n\n'
+          marker = '<h1 align="center">CUYAX</h1>'
+          s = s.replace(marker, marker + notice, 1)
+          p.write_text(s)
+          PY
+
+      - name: Resolve patched npm dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Persist imported CUYAX source on feature branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m 'feat: import MORI 4.7.0 as CUYAX fork'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Apply non-breaking npm security fixes
+        run: npm audit fix || true
+
+      - name: Persist npm security lockfile updates
+        run: |
+          set -euo pipefail
+          git add package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'security: update compatible npm dependency resolutions'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Audit npm dependency advisories
+        run: |
+          set +e
+          npm audit --json > /tmp/npm-audit.json
+          AUDIT_EXIT=$?
+          set -e
+          python3 - <<'PY'
+          import json, pathlib
+          d = json.loads(pathlib.Path('/tmp/npm-audit.json').read_text())
+          print('VULNERABILITY_COUNTS:', d.get('metadata', {}).get('vulnerabilities', {}))
+          for name, item in (d.get('vulnerabilities') or {}).items():
+              print(json.dumps({'name': name, 'severity': item.get('severity'), 'isDirect': item.get('isDirect'), 'range': item.get('range'), 'fixAvailable': item.get('fixAvailable'), 'via': [v.get('title') if isinstance(v, dict) else v for v in item.get('via', [])]}, ensure_ascii=False))
+          PY
+          echo "npm audit exit code: $AUDIT_EXIT"
+
+      - name: Run upstream test suite
+        run: npm test
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Restore stable debug signing identity
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: cuyax-debug-signing-v1
+
+      - name: Ensure stable debug signing identity
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+
+      - name: Build CUYAX debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Verify and checksum APK
+        run: |
+          set -euo pipefail
+          APK="$(find android/app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          mkdir -p dist
+          cp "$APK" dist/CUYAX-debug.apk
+          sha256sum dist/CUYAX-debug.apk > dist/SHA256SUMS.txt
+
+      - name: Upload CUYAX debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUYAX-MORI-fork-debug-APK
+          path: |
+            dist/CUYAX-debug.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

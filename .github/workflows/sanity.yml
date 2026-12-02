@@ -1,0 +1,13 @@
+name: CUYAX workflow sanity check
+on:
+  push:
+    branches:
+      - feature/mori-fork-baseline
+permissions:
+  contents: read
+jobs:
+  sanity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm workflow runner
+        run: echo 'CUYAX MORI fork workflow runner is available'

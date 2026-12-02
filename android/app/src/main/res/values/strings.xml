@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- Native Android strings are intentionally fixed English labels; the app UI is localized in the web layer. -->
+    <string name="app_name" translatable="false">CUYAX</string>
+    <string name="title_activity_main" translatable="false">CUYAX</string>
+    <string name="package_name" translatable="false">com.cuyax.app</string>
+    <string name="custom_url_scheme" translatable="false">com.cuyax.app</string>
+    <string name="notif_channel_download" translatable="false">CUYAX Background Download</string>
+    <string name="notif_channel_download_desc" translatable="false">Keeps CUYAX active during media download</string>
+    <string name="notif_channel_complete" translatable="false">CUYAX Downloads</string>
+    <string name="notif_channel_complete_desc" translatable="false">CUYAX download notifications</string>
+    <string name="notif_downloading" translatable="false">Downloading media…</string>
+    <string name="notif_downloader_title" translatable="false">CUYAX Downloader</string>
+    <string name="notif_complete" translatable="false">Download complete ✓</string>
+    <string name="notif_failed" translatable="false">Download failed</string>
+    <string name="notif_media" translatable="false">Media</string>
+    <string name="notif_failed_reason" translatable="false">Failed</string>
+    <string name="sniff_hint" translatable="false">Enter URL…</string>
+    <string name="sniff_count" translatable="false">Sniff (%1$d)</string>
+    <string name="sniff_page_title" translatable="false">Live sniffed page</string>
+</resources>

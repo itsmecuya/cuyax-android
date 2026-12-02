@@ -3,8 +3,24 @@ name: CUYAX CI
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'internal-audit/**'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - 'internal-audit/**'
+  workflow_dispatch:
+    inputs:
+      run_emulator:
+        description: 'Run the API 33 emulator smoke test (slow; use only when needed)'
+        required: false
+        type: boolean
+        default: false
+
+# Keep only the newest CI attempt for this branch/PR to avoid wasting runner quota.
+concurrency:
+  group: cuyax-android-ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -13,59 +29,118 @@ jobs:
   android-test:
     name: Android Unit Tests, Lint & Debug APK
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+
+      - name: Install JavaScript dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Run upstream JavaScript tests
+        working-directory: .
+        env:
+          CI: "true"
+        run: npm test
+
+      - name: Generate Capacitor Android project files
+        working-directory: .
+        run: npx cap sync android
+
+      - name: Restore stable debug signing identity
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: cuyax-debug-signing-v1
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.12.1'
-
-      - name: Run Android Unit Tests
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew :app:testDebugUnitTest --no-daemon
-          else
-            echo "Gradle wrapper (./gradlew) not found; using Gradle from setup-gradle."
-            gradle :app:testDebugUnitTest --no-daemon
-          fi
+          gradle-version: '8.14.3'
 
       - name: Run Android Lint
-        run: |
-          if [ -f "./gradlew" ]; then
-            ./gradlew :app:lintDebug --no-daemon
-          else
-            gradle :app:lintDebug --no-daemon
-          fi
+        run: ./gradlew :app:lintDebug --no-daemon
 
       - name: Assemble Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Stage debug APK
+        shell: bash
         run: |
-          if [ -f "./gradlew" ]; then
-            ./gradlew :app:assembleDebug --no-daemon
-          else
-            gradle :app:assembleDebug --no-daemon
-          fi
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          mkdir -p "$RUNNER_TEMP/cuyax"
+          cp "$APK" "$RUNNER_TEMP/cuyax/cuyax-debug.apk"
+          test -s "$RUNNER_TEMP/cuyax/cuyax-debug.apk"
+          echo "Staged debug APK: $RUNNER_TEMP/cuyax/cuyax-debug.apk ($(stat -c '%s' "$RUNNER_TEMP/cuyax/cuyax-debug.apk") bytes)"
+
+      - name: Reclaim runner disk space before emulator
+        if: inputs.run_emulator == true
+        run: |
+          rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists" "$GITHUB_WORKSPACE/node_modules"
+          sudo apt-get clean
+          df -h /
+
+      - name: Android emulator launch smoke test
+        # Run only by explicit workflow_dispatch; normal PR CI should not spend 10 minutes
+        # polling a flaky emulator. The emulator action logs every failed ADB poll.
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator == true
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 120
+          disable-animations: true
+          script: |
+            bash -c 'set -euo pipefail; APK="${{ runner.temp }}/cuyax/cuyax-debug.apk"; echo "Using staged APK: $APK"; test -s "$APK"; adb logcat -c; adb install "$APK"; adb shell monkey -p com.cuyax.app 1; PID=""; for attempt in $(seq 1 30); do PID="$(adb shell pidof com.cuyax.app | tr -d "\\r")"; if [ -n "$PID" ]; then break; fi; sleep 2; done; test -n "$PID"; sleep 5; adb logcat -d --pid="$PID" -v brief > /tmp/cuyax-app.log; if grep -E "FATAL EXCEPTION|Could not load scrapers/bundle.js|Fatal init error" /tmp/cuyax-app.log; then cat /tmp/cuyax-app.log; exit 1; fi; echo "CUYAX process launched on API 33 emulator (PID $PID)."'
+
+      - name: Verify CUYAX package and MORI runtime assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          BUILD_TOOLS="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$BUILD_TOOLS/aapt"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.cuyax.app'"
+          unzip -l "$APK" | grep -F "assets/public/js/scrapers/bundle.js"
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l "$APK" | grep -F "lib/$ABI/libmorisec.so"
+          done
 
       - name: Generate APK checksum
         shell: bash
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/SHA256SUMS.txt
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          sha256sum "$APK" > app/build/outputs/apk/debug/SHA256SUMS.txt
 
       - name: Upload installable Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: CUYAX-debug-APK
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/debug/SHA256SUMS.txt
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3

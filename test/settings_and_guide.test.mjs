@@ -1,0 +1,265 @@
+import assert from "node:assert";
+import fs from "node:fs";
+import path from "node:path";
+
+console.log("Running settings & WhatsApp channel integration tests...");
+
+const rootDir = process.cwd();
+
+// 1. Verify appearance.js defaults
+const appearanceContent = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/settings/appearance.js"),
+  "utf8"
+);
+assert.match(
+  appearanceContent,
+  /localStorage\.getItem\("mori_text_size"\)\s*\|\|\s*"small"/,
+  "mori_text_size default in appearance.js must be 'small'"
+);
+assert.match(
+  appearanceContent,
+  /localStorage\.getItem\("mori_ui_corner"\)\s*\|\|\s*"sharp"/,
+  "mori_ui_corner default in appearance.js must be 'sharp'"
+);
+
+// CUYAX must retain its black-pink identity after appearance initialization.
+assert.match(
+  appearanceContent,
+  /black:\s*\{\s*light:\s*"#ff4fa3",\s*dark:\s*"#ff4fa3"\s*\}/,
+  "CUYAX pink accent must remain consistent in light and dark appearance modes"
+);
+
+// CUYAX black-pink branding must be applied to the main visual states too.
+const galleryCss = fs.readFileSync(path.join(rootDir, "public/css/gallery.css"), "utf8");
+const historyCss = fs.readFileSync(path.join(rootDir, "public/css/history.css"), "utf8");
+const modalCss = fs.readFileSync(path.join(rootDir, "public/css/modals.css"), "utf8");
+const homeCss = fs.readFileSync(path.join(rootDir, "public/css/home.css"), "utf8");
+const settingsCss = fs.readFileSync(path.join(rootDir, "public/css/settings.css"), "utf8");
+assert.ok(
+  galleryCss.includes("rgba(255, 79, 163, 0.45)") &&
+    historyCss.includes("#ff4fa3") &&
+    modalCss.includes("#ff4fa3"),
+  "Gallery, history, and modal favorite states must use CUYAX pink"
+);
+assert.ok(
+  homeCss.includes("var(--primary-rgb, 255, 79, 163)") &&
+    settingsCss.includes("var(--primary-rgb, 255, 79, 163)"),
+  "Home and settings fallbacks must use CUYAX pink instead of MORI grey"
+);
+assert.ok(
+  !galleryCss.includes("255, 59, 92") &&
+    !historyCss.includes("#ff3b5c") &&
+    !modalCss.includes("#ff3b5c"),
+  "Legacy MORI red accent must not remain in favorite UI"
+);
+
+// 2. Verify language.js defaults
+const languageContent = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/settings/language.js"),
+  "utf8"
+);
+assert.match(
+  languageContent,
+  /storageKey === "mori_text_size"\s*\?\s*"small"/,
+  "setupCustomSelect mori_text_size default must be 'small'"
+);
+assert.match(
+  languageContent,
+  /storageKey === "mori_ui_corner"\s*\?\s*"sharp"/,
+  "setupCustomSelect mori_ui_corner default must be 'sharp'"
+);
+assert.match(
+  languageContent,
+  /localStorage\.getItem\("mori_text_size"\)\s*\|\|\s*"small"/,
+  "updateLanguageUI mori_text_size default must be 'small'"
+);
+assert.match(
+  languageContent,
+  /localStorage\.getItem\("mori_ui_corner"\)\s*\|\|\s*"sharp"/,
+  "updateLanguageUI mori_ui_corner default must be 'sharp'"
+);
+
+// 3. Verify public/index.html elements
+const htmlContent = fs.readFileSync(
+  path.join(rootDir, "public/index.html"),
+  "utf8"
+);
+const waUrl = "https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d";
+
+// Check default dropdown display in HTML
+assert.ok(
+  htmlContent.includes('id="textSizeText" data-i18n="text-small">Small</div>'),
+  "HTML must default textSizeText to Small with data-i18n='text-small'"
+);
+assert.ok(
+  htmlContent.includes('id="cornerText"\n                    data-i18n="corner-sharp"\n                  >\n                    Sharp (4px)'),
+  "HTML must default cornerText to Sharp (4px) with data-i18n='corner-sharp'"
+);
+
+// Check About & Help WhatsApp Channel link
+assert.ok(
+  htmlContent.includes('id="waChannelAboutBtn"'),
+  "HTML must have #waChannelAboutBtn"
+);
+assert.ok(
+  htmlContent.includes(waUrl),
+  `HTML must contain WhatsApp channel url ${waUrl}`
+);
+
+// Check User Guide WhatsApp Channel item
+assert.ok(
+  htmlContent.includes('id="guideWaChannelBtn"'),
+  "HTML must have #guideWaChannelBtn"
+);
+
+// Check Tools Auto-Clean Toggle in Storage settings
+assert.ok(
+  htmlContent.includes('id="toolsAutoCleanToggle"'),
+  "HTML must contain #toolsAutoCleanToggle"
+);
+assert.ok(
+  htmlContent.includes('data-i18n="label-tools-autoclean"'),
+  "HTML must contain data-i18n='label-tools-autoclean'"
+);
+
+// 4. Verify storage.js tools auto-clean handling
+const storageContent = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/settings/storage.js"),
+  "utf8"
+);
+assert.match(
+  storageContent,
+  /localStorage\.getItem\("mori_tools_auto_clean"\)\s*!==\s*"false"/,
+  "storage.js must check mori_tools_auto_clean default true"
+);
+assert.ok(
+  storageContent.includes("clearToolsTempCache"),
+  "storage.js must import and call clearToolsTempCache"
+);
+
+// 5. Verify tools index.js exports clearToolsTempCache
+const toolsContent = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/tools/index.js"),
+  "utf8"
+);
+assert.ok(
+  toolsContent.includes("export async function clearToolsTempCache"),
+  "tools/index.js must export clearToolsTempCache"
+);
+
+// 6. Verify i18n locales
+const locales = ["ar", "en", "hi", "id", "ja", "ko", "ru", "tl", "zh"];
+const requiredKeys = [
+  "btn-join",
+  "guide-wa-action",
+  "guide-wa-channel",
+  "label-community",
+  "label-whatsapp-channel",
+  "label-tools-autoclean",
+  "toast-tools-autoclean-on",
+  "toast-tools-autoclean-off",
+];
+
+for (const loc of locales) {
+  const locFile = fs.readFileSync(
+    path.join(rootDir, `public/js/i18n/locales/${loc}.js`),
+    "utf8"
+  );
+  for (const k of requiredKeys) {
+    assert.ok(
+      locFile.includes(`"${k}":`),
+      `Locale ${loc}.js must contain key "${k}"`
+    );
+  }
+}
+
+// 5. Verify documentation
+const guideMd = fs.readFileSync(path.join(rootDir, "GUIDE.md"), "utf8");
+assert.ok(
+  guideMd.includes(waUrl),
+  `GUIDE.md must contain WhatsApp channel url ${waUrl}`
+);
+
+const readmeMd = fs.readFileSync(path.join(rootDir, "README.md"), "utf8");
+assert.ok(
+  readmeMd.includes(waUrl),
+  `README.md must contain WhatsApp channel url ${waUrl}`
+);
+
+
+const coreContent = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/core.js"),
+  "utf8"
+);
+assert.ok(
+  coreContent.includes('export const GITHUB_REPO = "itsme-cuya/CUYAX";'),
+  "Update checks must use the public CUYAX release repository"
+);
+assert.ok(
+  !coreContent.includes("itsme-cuya/cuyax-android"),
+  "The private development repository must not be used as the public update endpoint"
+);
+
+for (const loc of ["id", "en"]) {
+  const aboutLocale = fs.readFileSync(
+    path.join(rootDir, `public/js/i18n/locales/${loc}.js`),
+    "utf8"
+  );
+  assert.ok(
+    aboutLocale.includes("GPL-3.0") &&
+      (aboutLocale.includes("without warranty") ||
+        (loc === "id" && aboutLocale.includes("tanpa garansi"))) &&
+      (aboutLocale.includes("Copyright") ||
+        aboutLocale.includes("Hak cipta")),
+    `Locale ${loc}.js must include GPL, copyright, and no-warranty notices in About`
+  );
+  assert.ok(
+    aboutLocale.includes("https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE"),
+    `Locale ${loc}.js must link to the public GPL license text`
+  );
+  assert.ok(
+    aboutLocale.includes("https://github.com/itsme-cuya/CUYAX") &&
+      !aboutLocale.includes("itsme-cuya/cuyax-android"),
+    `Locale ${loc}.js share text must point to the public CUYAX repository, never the private development repository`
+  );
+}
+
+
+assert.ok(
+  !htmlContent.includes("Original Source License"),
+  "The old Original Source License settings row must remain removed"
+);
+assert.ok(
+  htmlContent.includes('href="https://github.com/itsme-cuya/CUYAX"') &&
+    htmlContent.includes('href="https://www.instagram.com/itsme.cuya/"'),
+  "About page must link to the CUYAX repository and developer Instagram"
+);
+
+const updateModule = fs.readFileSync(
+  path.join(rootDir, "public/js/modules/update.js"),
+  "utf8"
+);
+assert.ok(
+  updateModule.includes("https://github.com/itsme-cuya/CUYAX") &&
+    updateModule.includes("https://github.com/itsme-cuya/CUYAX/releases/latest") &&
+    !updateModule.includes("itsme-cuya/cuyax-android") &&
+    updateModule.includes("https://wa.me/628172300004"),
+  "Share and bug-report actions must use the configured public CUYAX and WhatsApp links"
+);
+
+console.log("All CUYAX settings, release endpoint, GPL notice, and contact integration tests passed successfully!");
+
+
+// 7. Verify native Android shell keeps the CUYAX black-pink palette and minSdk compatibility
+const nativeStyles = fs.readFileSync(
+  path.join(rootDir, "android/app/src/main/res/values/styles.xml"),
+  "utf8"
+);
+assert.ok(
+  nativeStyles.includes("#0b090d") && nativeStyles.includes("#17121a") && nativeStyles.includes("#ff4fa3"),
+  "Native Android themes must use CUYAX dark surfaces and pink accent"
+);
+assert.ok(
+  !nativeStyles.includes("windowLightNavigationBar"),
+  "Base values/styles.xml must not use API 27-only windowLightNavigationBar with minSdk 24"
+);

@@ -1,0 +1,131 @@
+# CUYAX Internal Release Gate Audit
+
+Audit date: 2026-12-02
+Scope: `feature/mori-fork-baseline` and pinned upstream MORI commit `fa31ce070be8889f175b5b423eaaa54803c87a03`.
+
+This is an internal engineering checklist, not a legal opinion and not a public release statement.
+
+## Current disposition
+
+**NO PUBLIC APK OR SOURCE RELEASE YET.** The debug build is not a production release. Keep the development repository private and PR #2 in Draft until the blockers below are resolved and explicitly approved.
+
+## Confirmed evidence
+
+1. The three Android native libraries are present in the fork and have exactly the same Git blob SHA and byte size as the corresponding files in the pinned upstream MORI commit:
+   - `android/app/src/main/jniLibs/arm64-v8a/libmorisec.so` — blob `e7c94037a8ddb3502551de33bc246a9e338d146a`, 6,864 bytes.
+   - `android/app/src/main/jniLibs/armeabi-v7a/libmorisec.so` — blob `70739c40cd4dd78d264730c78b27e5c3a0b557d2`, 6,184 bytes.
+   - `android/app/src/main/jniLibs/x86_64/libmorisec.so` — blob `b82ae605a9a5d39d296212157fe2115c5feb0e49`, 6,512 bytes.
+2. Upstream introduced these libraries in commit `5ca7c10d3a1f46043dc2ac58633979f637311bfb` (2026-09-06), titled “feat: secure scraper core with native engine & okhttp bridge”.
+3. That upstream commit added the binary `.so` files without corresponding C/C++ source files in the commit diff. It also added these ignore entries to `.gitignore`: `src-scrapers/`, `scripts/`, and `android/app/src/main/cpp/`.
+4. Upstream Java loads `morisec` and declares `getEngineSecurityKeyNative(Context, String)` in `MainActivity.java`. The ShareActivity bridge calls the Java native method.
+5. The active JavaScript bundle does not contain a direct `getEngineSecurityKey` or `getScrapersBinaryBase64` call in the inspected source search. This is source-level evidence only; it is not proof that the native library is unused at runtime.
+6. Upstream CHANGELOG describes a native security architecture using precompiled native binaries for desktop/iOS targets, but the Android JNI library's complete source and reproducible build process have not been located.
+7. The public `itsme-cuya/CUYAX` repository currently has no corresponding source distribution or APK release. Do not publish the APK until the complete corresponding source and required notices are prepared.
+
+## Logo / splash blocker
+
+- The current `assets/icon.png` is byte-identical to upstream MORI's icon (Git blob `edffc76d2d57ebc964a83638519a8daad21d13b0`); visual inspection shows the MORI mark, not the user's requested old CUYAX logo.
+- The current `public/assets/cuyax-icon.svg` is an orange circular download-arrow mark. Prior user context says the current logo is disliked, and the exact approved old CUYAX logo file/image has not been located.
+- Android launcher icon resources (`android/app/src/main/res/mipmap-*/ic_launcher*.png`) and splash assets are still upstream MORI assets in the pinned fork baseline.
+- Do not replace these with an invented logo. The exact old CUYAX logo asset is required before safely regenerating launcher icons and splash screens.
+
+## Release blockers
+
+- Locate or obtain the exact source and build instructions for all three Android `libmorisec.so` binaries, including any generated/intermediate source and build scripts required by the applicable license.
+- Locate the excluded scraper source/build tooling (`src-scrapers/`, relevant `scripts/`) and establish which generated outputs are shipped in `public/js/scrapers/bundle.js`, `public/js/scrapers.bin`, and the APK.
+- Verify the license and source-distribution obligations for all bundled dependencies, native libraries, generated bundles, and the patched `@capgo/capacitor-native-biometric@7.6.0` package.
+- Prepare an exact corresponding-source archive/repository for the exact APK commit, preserving GPL-3.0 texts, upstream notices, modification notices, and third-party notices.
+- Confirm reproducible build inputs and verify that the source distribution corresponds to the APK hash.
+- Complete physical device testing for the changed build and real download tests for each claimed platform. CI emulator launch does not prove scraper endpoint success.
+
+## UI / branding regression gate
+
+- Preserve the existing CUYAX logo asset; do not redraw or replace it.
+- Keep black surfaces and pink `#ff4fa3` brand accent across home, gallery, history, modals, and settings.
+- Favorite states in gallery/history/modals must use CUYAX pink, not the old MORI red.
+- Preserve the exact user-provided settings links and About/legal text; the Original Source License UI row remains absent while license files/notices remain in the distribution.
+
+## Safety / release controls
+
+- Do not edit `main`, merge PR #2, change repository visibility, publish a release, or install/clear app data on the user's phone without explicit approval.
+- Keep all credentials, signing keys, and private handoff/audit material out of the public source distribution.
+
+
+## Follow-up findings and native theme update (2026-12-02)
+
+- The pinned upstream .gitignore explicitly excludes src-scrapers/, scripts/, and android/app/src/main/cpp/. Fetching scripts/compile-scrapers.mjs, scraper source examples, and android/app/src/main/cpp/CMakeLists.txt at the pinned upstream commit returns Not Found. This confirms that the source/build inputs are not present in the pinned upstream Git tree; it does not establish whether the upstream author can provide them separately.
+- The upstream README and CONTRIBUTING guide describe scraper source under src-scrapers/ and a build script at scripts/compile-scrapers.mjs, but those paths are absent at the pinned commit. This is an additional corresponding-source reproducibility blocker.
+- Upstream Android build.gradle conditionally enables CMake only if android/app/src/main/cpp/CMakeLists.txt exists, while still packaging prebuilt libmorisec.so binaries. The pinned tree has no CMake file. No native source/build recipe has been established.
+- The upstream changelog describes scrapers.bin as a precompiled scraper bridge; ShareActivity exposes it through getScrapersBinaryBase64(). The fork's active web loader search did not find a call site, but the bridge and asset remain in the source audit until runtime use and exact artifact correspondence are conclusively tested.
+- Native Android styles were updated on feature/mori-fork-baseline in commit 4c42c9b11b1c6c57ef6fd662f9fbff1368a9b294: AppCompat default theme now uses DayNight NoActionBar, and native status/navigation bars use CUYAX dark surfaces with pink accent #ff4fa3. The MORI splash drawable and launcher assets were intentionally left untouched pending the exact original CUYAX logo.
+- The two previously checked CI runs remained at the API 33 emulator launch step when last queried; all earlier JS tests, lint, and debug APK assembly steps had passed. No verification/checksum/upload artifact was produced at that time. The theme update requires a fresh CI result before its build status can be claimed.
+
+
+## CI lint correction (2026-12-02)
+
+- Workflow run #151 for commit 8d983744833d28d283a94adf3878df2f0f68760a failed at Android Lint because android:windowLightNavigationBar is API 27 while minSdk is 24. This was introduced in the native theme alignment.
+- Removed the API-27-only attribute from the base values/styles.xml (the default remains dark navigation-bar icons on the dark bar), retained the dark system bar colors and pink accent, and added a JavaScript regression assertion for native palette plus absence of the unsupported base attribute.
+- Fix commit: 72c2739da058c906990fb31e715bff6e1cd6be91. Test commit: 1c6bad1f54a89006d6df70112fb92734d3554ffd.
+- The test commit currently has no reported combined status. Do not claim the corrected lint or build passed until a new CI result is visible.
+
+
+## Emulator smoke-test path correction (2026-12-02)
+
+- CI run #154 passed JavaScript tests, Capacitor sync, Android Lint, and :app:assembleDebug. The emulator booted successfully, but its smoke script failed before installation because it could not locate the APK using a relative path.
+- Root cause: the emulator action does not reliably share the Gradle run-step working directory. The script used a path relative to an assumed working directory.
+- Corrected the emulator script to resolve the APK from the absolute `$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug` directory. Fix commit: 9e5326671888bfff28057df53faaf17d4c5755f4.
+- The GitHub connector commit did not produce a visible new pull_request workflow run at the time of this audit check. Re-verify CI on the updated PR head before claiming emulator/install/artifact success.
+
+
+## Targeted UI palette and launcher-resource audit (2026-12-02)
+
+- Scanned the branch's primary web CSS files (base, components, gallery, history, home, modals, settings, tools, RTL, and aggregate style). No legacy MORI favorite accent values `#ff3b5c` or `255, 59, 92` were found in these files. The main brand token remains CUYAX pink `#ff4fa3`.
+- Red, green, blue, and amber values still exist in modal/home/gallery/settings styles for destructive actions, errors, success states, and other semantic feedback. Do not globally replace these status colors with pink; doing so would reduce status clarity and is not a remaining brand-accent regression by itself.
+- The adaptive launcher background vector still contains upstream colors `#101828` and `#F97316`; its foreground vector is a white outline/download-arrow mark. The fallback launcher background color resource is white. These remain legacy launcher resources and are not the approved old CUYAX logo.
+- No launcher or splash image was altered. Keep this blocker open until the exact original CUYAX logo is supplied; do not invent a replacement or claim launcher/splash branding is complete.
+- CI run #156 was observed after the emulator-path fix: JavaScript tests and Capacitor sync passed; Android Lint was still running at the time of this audit update. Run #155 was cancelled as superseded. No new emulator install, APK verification, checksum, or artifact upload success is claimed here.
+
+
+## CI run #157: emulator APK handoff failure and correction (2026-12-02)
+
+- Run #157 (46839334607) passed JavaScript tests, Android Lint, and :app:assembleDebug; the emulator booted. The emulator smoke script then exited before installation because its APK lookup returned an empty path. The later package verification, checksum, and artifact upload steps were skipped; no artifact was produced.
+- Job log confirms the failure occurred at the APK non-empty/file-exists test, immediately after the emulator action started. This is an artifact-path handoff failure, not evidence of an application crash or an APK installation failure.
+- Corrected the workflow to explicitly stage the built APK to $RUNNER_TEMP/cuyax/cuyax-debug.apk in a normal runner step before emulator startup, verify the staged file exists, and use that exact path in the emulator script. Workflow fix commit: d56d59317792aef52757a022039cd053f0f9f60b.
+- Await a new CI run to verify that the staged file is visible inside the emulator action and that install/launch, package checks, checksum, and artifact upload complete. Do not claim success until that run finishes.
+
+
+## Latest upstream default-branch source availability check (2026-12-02)
+
+- Rechecked the current public upstream repository (Coflyn/Mori default branch, including the currently indexed commit `1f64053032f12350b78f80c93f876053b1fb7c46`) rather than relying only on the pinned v4.7.0 baseline.
+- The README still documents `src-scrapers/` and `scripts/compile-scrapers.mjs`, but direct GitHub contents lookups for `scripts/compile-scrapers.mjs`, `src-scrapers/index.js`, `src-scrapers/tiktok.js`, `src-scrapers/README.md`, and `android/app/src/main/cpp/CMakeLists.txt` all return Not Found on the current default branch.
+- Current upstream `MainActivity.java` and `ShareActivity.java` still call `System.loadLibrary("morisec")`; `MainActivity` declares `getEngineSecurityKeyNative(...)`, and the ShareActivity bridge calls it. This confirms the native library is loaded and the bridge is live in Java, even though the inspected active JavaScript source has no call site for the bridge method.
+- Current upstream `android/app/build.gradle` still packages ABI-specific prebuilt `libmorisec.so` files and conditionally enables CMake only when the missing CMakeLists file exists. No corresponding native source or reproducible native build recipe was found in either the pinned baseline or the current upstream default branch.
+- This strengthens the source-correspondence blocker: do not remove the `.so` libraries or publish an APK until the upstream author/source provider supplies the complete applicable native source and build inputs, or the native component is replaced with an independently authored, tested implementation under a compliant licensing plan.
+
+## CI run #158 status
+
+- The run associated with the workflow-fix commit was created as run #158 (`46842305133`) but was cancelled before the build steps began. No new emulator validation or APK artifact resulted from that attempt.
+- The staged-APK workflow fix remains unverified. Check the next PR-triggered run before claiming the path handoff issue is resolved.
+
+
+## CI run #158 root cause and final shell-context correction (2026-12-02)
+
+- Retrieved the complete log for rerun job 143326422027 from run #158. The emulator booted, but the action invoked each line in its `script` input as a separate `/usr/bin/sh -c` process.
+- Evidence in the log: `APK="$RUNNER_TEMP/cuyax/cuyax-debug.apk"` was executed in one process, while the following `echo "Using staged APK: $APK"` ran in another and printed an empty value. The subsequent `test -s "$APK"` therefore failed before `adb install`. This also means the previous multi-line smoke script's `PID` variable and loop state could not safely persist between lines.
+- The emulator action's script shell did not expose `RUNNER_TEMP`; therefore relying on that environment variable inside the action was invalid even though the ordinary GitHub Actions staging step had populated the file successfully.
+- Corrected the smoke test in commit `fc29b24c0f022d43638fac8fcedf3b5cf12984b0`: the entire smoke test now runs inside one `bash -c` invocation, and the staging path is interpolated by GitHub Actions using `${{ runner.temp }}` rather than read from an unavailable action-shell environment variable.
+- This is a targeted workflow correction based on the observed failure, not a confirmed successful emulator test. Verify the resulting single CI run before claiming install/launch or artifact success. Do not manually rerun or start additional workflows if the PR-triggered run is already queued or in progress.
+
+## CI run #163: emulator ADB offline polling and quota optimization (2026-12-02)
+
+- Run #163 (46847842886, job 143344630150) passed JavaScript tests, Capacitor sync, Gradle setup, Android Lint, debug APK assembly, and staging the APK.
+- The emulator action remained at its boot stage. The user's observed log repeatedly shows `adb -s emulator-5554 shell getprop sys.boot_completed` failing with `adb: device offline`. The action's upstream implementation polls every 2 seconds and logs each failed ADB command as a warning until the boot timeout; this is the source of the repeated log spam. It is an emulator/ADB boot-readiness problem, not evidence of a CUYAX application crash or failed APK installation (installation had not yet started).
+- The action's documented default `emulator-boot-timeout` is 600 seconds. A 120-second timeout is now configured for any deliberate emulator run.
+- CI workflow update commit: `6dc6781476c6b46b733b0307274a7dc71638e637`.
+  - Normal pull-request CI now runs JS tests, Capacitor sync, Android Lint, APK build, package/runtime-asset verification, checksum, and uploads the debug artifact without starting the emulator.
+  - Emulator smoke testing is opt-in via manual `workflow_dispatch` input `run_emulator=true`; no more automatic 10-minute ADB polling on every PR update.
+  - Emulator boot timeout reduced to 120 seconds for manual runs.
+  - Artifact retention reduced from 7 days to 3 days.
+  - `internal-audit/**` is excluded from push and pull-request workflow path filters, so internal audit-only updates do not consume Android CI runs.
+- Do not claim run #163 produced an artifact; its emulator stage was still running when the workflow was changed, and artifact upload had not yet been reached.
+- The new workflow configuration has been committed but still requires its single PR-triggered CI run to validate the non-emulator build-and-artifact path. Do not manually rerun unless that run fails and the logs identify a fixable cause.
