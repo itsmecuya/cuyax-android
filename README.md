@@ -3,22 +3,12 @@
 </p>
 
 <h1 align="center">CUYAX</h1>
-> CUYAX is an independent rebranded fork of MORI v4.7.0.
-> Upstream source: https://github.com/coflyn/Mori
-> Imported commit: `fa31ce070be8889f175b5b423eaaa54803c87a03`
-> License: GPL-3.0; upstream copyright and license are retained.
-
 
 <p align="center"><em>Save anything, from anywhere.</em></p>
 <p align="center"><strong>English</strong> · <a href="translations/README-zh-CN.md">简体中文</a> · <a href="translations/README-id.md">Bahasa Indonesia</a> · <a href="translations/README-es.md">Español</a></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Version-v1.0.0-ff69b4?style=flat-square" alt="Version">
-  <a href="https://github.com/coflyn/Mori/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/coflyn/Mori/test.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
-  <a href="https://www.npmjs.com/package/@coflyn/mori"><img src="https://img.shields.io/npm/v/@coflyn/mori?style=flat-square&color=CB3837&logo=npm&logoColor=white" alt="NPM Version"></a>
-  <img src="https://img.shields.io/github/downloads/coflyn/Mori/total?style=flat-square&color=blue" alt="Downloads">
-  <img src="https://img.shields.io/github/stars/coflyn/Mori?style=flat-square&color=gold" alt="Stars">
-  <img src="https://img.shields.io/github/repo-size/coflyn/Mori?style=flat-square&color=purple" alt="Repo Size">
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20CLI-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform">
   <a href="https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d"><img src="https://img.shields.io/badge/WhatsApp-Channel-25D366?style=flat-square&logo=whatsapp&logoColor=white" alt="WhatsApp Channel"></a>
@@ -26,7 +16,7 @@
 
 <div align="center">
 
-Save videos, photos, and audio from 16 platforms with built-in media tools. No watermarks, accounts, or tracking. Everything runs locally on your device.
+Save videos, photos, and audio from supported platforms with built-in media tools. No watermarks, accounts, or tracking. Everything runs locally on your device.
 
 <a href="https://sociabuzz.com/coflyn/tribe" target="_blank">
   <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60" />
