@@ -84,7 +84,7 @@ const htmlContent = fs.readFileSync(
   path.join(rootDir, "public/index.html"),
   "utf8"
 );
-const waUrl = "https://whatsapp.com/channel/0029Vb9lh6PCZ6vq7Mq3H40d";
+const waUrl = "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d";
 
 // Check default dropdown display in HTML
 assert.ok(
