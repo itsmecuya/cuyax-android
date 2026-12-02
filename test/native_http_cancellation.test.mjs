@@ -23,6 +23,8 @@ for (const [name, source] of [["MainActivity", files.main], ["ShareActivity", fi
     name + " must re-check cancellation after the OkHttp call is registered");
   assert.match(source, /httpCancellationFlags\.remove\(reqId, cancellationFlag\)/,
     name + " must remove only its own cancellation token after completion");
+  assert.match(source, /catch \(RuntimeException rejected\)[\s\S]*?httpCancellationFlags\.remove\(reqId, cancellationFlag\)/,
+    name + " must clean up cancellation tokens if the executor rejects submission");
   assert.match(source, /public String httpRequest\(String optionsJson\)/,
     name + " must preserve the synchronous bridge API");
 }

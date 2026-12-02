@@ -299,7 +299,8 @@ public class ShareActivity extends AppCompatActivity {
         public void httpRequestAsync(String optionsJson, String reqId) {
             final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
             if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
-            executor.execute(() -> {
+            try {
+                executor.execute(() -> {
                 String result;
                 try {
                     result = httpRequest(optionsJson, reqId);
@@ -323,7 +324,11 @@ public class ShareActivity extends AppCompatActivity {
                     target.evaluateJavascript(js, null);
                 });
                 if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
-            });
+                });
+            } catch (RuntimeException rejected) {
+                if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
+                Log.e(TAG, "httpRequestAsync executor rejected request", rejected);
+            }
         }
 
         /**

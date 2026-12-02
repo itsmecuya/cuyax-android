@@ -216,7 +216,8 @@ public class MainActivity extends BridgeActivity {
         public void httpRequestAsync(String optionsJson, String reqId) {
             final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
             if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
-            executor.execute(() -> {
+            try {
+                executor.execute(() -> {
                 String result;
                 try {
                     result = httpRequest(optionsJson, reqId);
@@ -243,7 +244,11 @@ public class MainActivity extends BridgeActivity {
                     }
                 });
                 if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
-            });
+                });
+            } catch (RuntimeException rejected) {
+                if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.remove(reqId, cancellationFlag);
+                Log.e("MoriMain", "httpRequestAsync executor rejected request", rejected);
+            }
         }
 
         @JavascriptInterface
