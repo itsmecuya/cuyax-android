@@ -316,12 +316,7 @@ public class MainActivity extends BridgeActivity {
 
                 Call call = client.newCall(rb.build());
                 if (reqId != null && !reqId.isEmpty()) activeHttpCalls.put(reqId, call);
-                Response res;
-                try {
-                    res = call.execute();
-                } finally {
-                    if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
-                }
+                Response res = call.execute();
 
                 JSONObject resHeaders = new JSONObject();
                 for (String name : res.headers().names()) {
@@ -347,6 +342,8 @@ public class MainActivity extends BridgeActivity {
                     resData = res.body() != null ? res.body().string() : "";
                 }
 
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
+
                 JSONObject result = new JSONObject();
                 result.put("status", res.code());
                 result.put("headers", resHeaders);
@@ -356,6 +353,7 @@ public class MainActivity extends BridgeActivity {
 
             } catch (Throwable e) {
                 Log.e("MoriMain", "httpRequest error: " + e.getMessage());
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId);
                 String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
                 return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
             }

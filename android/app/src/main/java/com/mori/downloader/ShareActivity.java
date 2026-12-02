@@ -390,12 +390,7 @@ public class ShareActivity extends AppCompatActivity {
 
                 Call call = client.newCall(rb.build());
                 if (reqId != null && !reqId.isEmpty()) activeHttpCalls.put(reqId, call);
-                Response res;
-                try {
-                    res = call.execute();
-                } finally {
-                    if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
-                }
+                Response res = call.execute();
 
                 JSONObject resHeaders = new JSONObject();
                 for (String name : res.headers().names()) {
@@ -421,6 +416,8 @@ public class ShareActivity extends AppCompatActivity {
                     resData = res.body() != null ? res.body().string() : "";
                 }
 
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
+
                 JSONObject result = new JSONObject();
                 result.put("status", res.code());
                 result.put("headers", resHeaders);
@@ -430,6 +427,7 @@ public class ShareActivity extends AppCompatActivity {
 
             } catch (Exception e) {
                 Log.e(TAG, "httpRequest error: " + e.getMessage());
+                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId);
                 return "{\"status\":0,\"data\":\"\",\"error\":\"" + e.getMessage().replace("\"", "'") + "\"}";
             }
         }
