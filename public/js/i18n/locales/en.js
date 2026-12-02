@@ -435,7 +435,7 @@ export default {
   "share-err-failed": "Failed to parse link.",
   "share-err-no-links": "No download links found.",
   "share-err-unsupported": "Unsupported platform link.",
-  "share-msg": "Check out CUYAX, an awesome app to download media from anywhere! https://github.com/itsme-cuya/cuyax-android",
+  "share-msg": "Check out CUYAX, an awesome app to download media from anywhere! https://github.com/itsme-cuya/CUYAX",
   "share-panel-sub": "Configure & download media",
   "share-panel-title": "CUYAX Quick Save",
   "sound-chime": "Modern Chime",

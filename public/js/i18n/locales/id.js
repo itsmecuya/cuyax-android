@@ -435,7 +435,7 @@ export default {
   "share-err-failed": "Gagal memproses tautan.",
   "share-err-no-links": "Tidak ada tautan unduhan ditemukan.",
   "share-err-unsupported": "Tautan platform tidak didukung.",
-  "share-msg": "Cobain CUYAX, aplikasi keren untuk mengunduh media dari mana saja! https://github.com/itsme-cuya/cuyax-android",
+  "share-msg": "Cobain CUYAX, aplikasi keren untuk mengunduh media dari mana saja! https://github.com/itsme-cuya/CUYAX",
   "share-panel-sub": "Konfigurasi & unduh media",
   "share-panel-title": "CUYAX Simpan Cepat",
   "sound-chime": "Modern Chime",

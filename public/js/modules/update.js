@@ -406,7 +406,7 @@ window.testUpdatePopup = (mockVersion = "4.5.3") => {
         {
           name: `CUYAX-v${mockVersion}.apk`,
           size: 3565158,
-          browser_download_url: "https://github.com/itsme-cuya/cuyax-android/releases/latest",
+          browser_download_url: "https://github.com/itsme-cuya/CUYAX/releases/latest",
         },
       ],
     },

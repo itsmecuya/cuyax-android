@@ -217,6 +217,11 @@ for (const loc of ["id", "en"]) {
     aboutLocale.includes("https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE"),
     `Locale ${loc}.js must link to the public GPL license text`
   );
+  assert.ok(
+    aboutLocale.includes("https://github.com/itsme-cuya/CUYAX") &&
+      !aboutLocale.includes("itsme-cuya/cuyax-android"),
+    `Locale ${loc}.js share text must point to the public CUYAX repository, never the private development repository`
+  );
 }
 
 
@@ -236,6 +241,8 @@ const updateModule = fs.readFileSync(
 );
 assert.ok(
   updateModule.includes("https://github.com/itsme-cuya/CUYAX") &&
+    updateModule.includes("https://github.com/itsme-cuya/CUYAX/releases/latest") &&
+    !updateModule.includes("itsme-cuya/cuyax-android") &&
     updateModule.includes("https://wa.me/628172300004"),
   "Share and bug-report actions must use the configured public CUYAX and WhatsApp links"
 );
