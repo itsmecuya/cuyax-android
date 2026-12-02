@@ -283,6 +283,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         private String httpRequest(String optionsJson, String reqId) {
+            Call call = null;
             try {
                 JSONObject opts = new JSONObject(optionsJson);
                 String url        = opts.getString("url");
@@ -342,7 +343,7 @@ public class MainActivity extends BridgeActivity {
                     rb = rb.get();
                 }
 
-                Call call = client.newCall(rb.build());
+                call = client.newCall(rb.build());
                 if (reqId != null && !reqId.isEmpty()) {
                     activeHttpCalls.put(reqId, call);
                     java.util.concurrent.atomic.AtomicBoolean flag = httpCancellationFlags.get(reqId);
@@ -385,7 +386,7 @@ public class MainActivity extends BridgeActivity {
 
             } catch (Throwable e) {
                 Log.e("MoriMain", "httpRequest error: " + e.getMessage());
-                if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId);
+                if (reqId != null && !reqId.isEmpty() && call != null) activeHttpCalls.remove(reqId, call);
                 String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
                 return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
             }
