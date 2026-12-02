@@ -29,6 +29,30 @@ assert.match(
   "CUYAX pink accent must remain consistent in light and dark appearance modes"
 );
 
+// CUYAX black-pink branding must be applied to the main visual states too.
+const galleryCss = fs.readFileSync(path.join(rootDir, "public/css/gallery.css"), "utf8");
+const historyCss = fs.readFileSync(path.join(rootDir, "public/css/history.css"), "utf8");
+const modalCss = fs.readFileSync(path.join(rootDir, "public/css/modals.css"), "utf8");
+const homeCss = fs.readFileSync(path.join(rootDir, "public/css/home.css"), "utf8");
+const settingsCss = fs.readFileSync(path.join(rootDir, "public/css/settings.css"), "utf8");
+assert.ok(
+  galleryCss.includes("rgba(255, 79, 163, 0.45)") &&
+    historyCss.includes("#ff4fa3") &&
+    modalCss.includes("#ff4fa3"),
+  "Gallery, history, and modal favorite states must use CUYAX pink"
+);
+assert.ok(
+  homeCss.includes("var(--primary-rgb, 255, 79, 163)") &&
+    settingsCss.includes("var(--primary-rgb, 255, 79, 163)"),
+  "Home and settings fallbacks must use CUYAX pink instead of MORI grey"
+);
+assert.ok(
+  !galleryCss.includes("255, 59, 92") &&
+    !historyCss.includes("#ff3b5c") &&
+    !modalCss.includes("#ff3b5c"),
+  "Legacy MORI red accent must not remain in favorite UI"
+);
+
 // 2. Verify language.js defaults
 const languageContent = fs.readFileSync(
   path.join(rootDir, "public/js/modules/settings/language.js"),
