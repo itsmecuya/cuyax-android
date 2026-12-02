@@ -328,12 +328,13 @@ public class ShareActivity extends AppCompatActivity {
                     result = error.toString();
                 }
                 final String callbackResult = result;
+                final String quotedReqId = JSONObject.quote(reqId != null ? reqId : "");
                 mainHandler.post(() -> {
                     WebView target = webView;
-                    if (target == null || isFinishing() || isDestroyed()) return;
-                    String js = "if (window.__moriShareCallbacks && window.__moriShareCallbacks['" + reqId + "']) { " +
-                                "  window.__moriShareCallbacks['" + reqId + "'](" + JSONObject.quote(callbackResult) + "); " +
-                                "  delete window.__moriShareCallbacks['" + reqId + "']; " +
+                    if (httpBridgeDestroyed || target == null || isFinishing() || isDestroyed()) return;
+                    String js = "if (window.__moriShareCallbacks && window.__moriShareCallbacks[" + quotedReqId + "]) { " +
+                                "  window.__moriShareCallbacks[" + quotedReqId + "](" + JSONObject.quote(callbackResult) + "); " +
+                                "  delete window.__moriShareCallbacks[" + quotedReqId + "]; " +
                                 "}";
                     target.evaluateJavascript(js, null);
                 });
