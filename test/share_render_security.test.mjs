@@ -94,7 +94,7 @@ assert.doesNotMatch(mainActivitySource, /setAllowFileAccessFromFileURLs\(true\)|
 
 console.log("Main WebView native settings security checks passed.");
 
-assert.match(shareActivitySource, /ShareUrlPolicy\\.extractFirstHttpUrl\\(text\\)/,
+assert.match(shareActivitySource, /ShareUrlPolicy\.extractFirstHttpUrl\(text\)/,
   "ShareActivity must extract and validate an explicit HTTP(S) URL before loading the privileged page");
-assert.doesNotMatch(shareActivitySource, /m\\.find\\(\\)\\s*\\?\\s*m\\.group\\(\\)\\s*:\\s*text\\.trim\\(\\)/,
+assert.doesNotMatch(shareActivitySource, /m\.find\(\)\s*\?\s*m\.group\(\)\s*:\s*text\.trim\(\)/,
   "ShareActivity must never pass arbitrary shared text as a URL");

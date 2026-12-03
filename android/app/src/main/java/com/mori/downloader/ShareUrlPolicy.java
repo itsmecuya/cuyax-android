@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 /** Extracts only explicit HTTP(S) links from text shared into the privileged share activity. */
 final class ShareUrlPolicy {
     private static final Pattern URL_PATTERN =
-            Pattern.compile("https?://[^\\s<>\\"']+", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("https?://[^\\s<>]+", Pattern.CASE_INSENSITIVE);
 
     private ShareUrlPolicy() {}
 
@@ -47,7 +47,7 @@ final class ShareUrlPolicy {
             char last = value.charAt(end - 1);
             if (last == '.' || last == ',' || last == '!' || last == '?'
                     || last == ';' || last == ':' || last == ')' || last == ']'
-                    || last == '}') {
+                    || last == '}' || last == '"' || last == '\'') {
                 end--;
             } else {
                 break;
