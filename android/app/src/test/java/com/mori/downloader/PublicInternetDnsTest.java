@@ -34,6 +34,9 @@ public class PublicInternetDnsTest {
     public void blocksReservedIpv4Ranges() throws Exception {
         assertFalse(PublicInternetDns.isPublicInternetAddress(ip(192, 0, 2, 1)));
         assertFalse(PublicInternetDns.isPublicInternetAddress(ip(198, 51, 100, 1)));
+        assertFalse(PublicInternetDns.isPublicInternetAddress(ip(198, 18, 0, 1)));
+        assertTrue(PublicInternetDns.isPublicInternetAddress(ip(192, 1, 1, 1)));
+        assertTrue(PublicInternetDns.isPublicInternetAddress(ip(198, 51, 101, 1)));
         assertFalse(PublicInternetDns.isPublicInternetAddress(ip(203, 0, 113, 1)));
         assertFalse(PublicInternetDns.isPublicInternetAddress(ip(224, 0, 0, 1)));
     }
@@ -48,6 +51,12 @@ public class PublicInternetDnsTest {
                 0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)));
         assertFalse(PublicInternetDns.isPublicInternetAddress(ip(
                 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)));
+        assertFalse(PublicInternetDns.isPublicInternetAddress(ip(
+                0x20, 0x01, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)));
+        assertFalse(PublicInternetDns.isPublicInternetAddress(ip(
+                0x20, 0x02, 8, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)));
+        assertFalse(PublicInternetDns.isPublicInternetAddress(ip(
+                0x3f, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)));
     }
 
     @Test
