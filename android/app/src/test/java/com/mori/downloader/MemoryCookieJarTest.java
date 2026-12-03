@@ -45,7 +45,8 @@ public class MemoryCookieJarTest {
         Cookie admin = new Cookie.Builder()
                 .name("sid").value("admin")
                 .hostOnlyDomain("example.com").path("/admin").build();
-        jar.saveFromResponse(HTTPS_ACCOUNT, Arrays.asList(root, admin));
+        jar.saveFromResponse(HTTPS_ACCOUNT, Collections.singletonList(root));
+        jar.saveFromResponse(HTTPS_ADMIN, Collections.singletonList(admin));
 
         List<Cookie> adminCookies = jar.loadForRequest(HTTPS_ADMIN);
         assertEquals(2, adminCookies.size());
