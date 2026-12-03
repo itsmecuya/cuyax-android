@@ -59,7 +59,20 @@ jobs:
           ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > build/reports/dependency-audit/releaseRuntimeClasspath.txt
           test -s build/reports/dependency-audit/debugRuntimeClasspath.txt
           test -s build/reports/dependency-audit/releaseRuntimeClasspath.txt
-          grep -E '(FAILED|UNRESOLVED)' build/reports/dependency-audit/*.txt && exit 1 || true
+
+          set +e
+          grep -En '(FAILED|UNRESOLVED)' build/reports/dependency-audit/*.txt > build/reports/dependency-audit/unresolved-matches.txt
+          grep_status=$?
+          set -e
+          if [ "$grep_status" -eq 0 ]; then
+            cat build/reports/dependency-audit/unresolved-matches.txt
+            echo "Dependency graph contains FAILED or UNRESOLVED entries."
+            exit 1
+          elif [ "$grep_status" -ne 1 ]; then
+            echo "Unable to inspect dependency reports (grep exit: $grep_status)."
+            exit "$grep_status"
+          fi
+          rm build/reports/dependency-audit/unresolved-matches.txt
 
       - name: Upload resolved dependency reports
         uses: actions/upload-artifact@v4
