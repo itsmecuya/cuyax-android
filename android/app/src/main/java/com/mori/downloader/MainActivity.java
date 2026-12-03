@@ -330,11 +330,20 @@ public class MainActivity extends BridgeActivity {
                 }
 
                 String resData;
-                if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
-                    byte[] bytes = res.body() != null ? res.body().bytes() : new byte[0];
-                    resData = Base64.encodeToString(bytes, Base64.NO_WRAP);
+                if (res.body() == null) {
+                    resData = "";
                 } else {
-                    resData = res.body() != null ? res.body().string() : "";
+                    try (InputStream responseStream = res.body().byteStream()) {
+                        byte[] responseBytes = LimitedResponseReader.read(responseStream);
+                        if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
+                            resData = Base64.encodeToString(responseBytes, Base64.NO_WRAP);
+                        } else {
+                            java.nio.charset.Charset charset = res.body().contentType() != null
+                                    ? res.body().contentType().charset(java.nio.charset.StandardCharsets.UTF_8)
+                                    : java.nio.charset.StandardCharsets.UTF_8;
+                            resData = new String(responseBytes, charset);
+                        }
+                    }
                 }
 
                 if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
@@ -381,7 +390,10 @@ public class MainActivity extends BridgeActivity {
         public boolean saveBase64File(String base64Data, String folder, String fileName) {
             try {
                 if (base64Data == null || fileName == null || base64Data.isEmpty() || fileName.isEmpty()) return false;
+                long maxEncodedLength = 4L * ((LimitedResponseReader.MAX_RESPONSE_BYTES + 2L) / 3L);
+                if (base64Data.length() > maxEncodedLength) return false;
                 byte[] bytes = Base64.decode(base64Data, Base64.NO_WRAP);
+                if (bytes.length > LimitedResponseReader.MAX_RESPONSE_BYTES) return false;
 
                 File allowedRoot = null;
                 File dir = null;
@@ -1224,7 +1236,8 @@ public class MainActivity extends BridgeActivity {
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setAllowFileAccess(true);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
         ws.setUserAgentString("Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
 
         sniffWebView.setWebChromeClient(new WebChromeClient());

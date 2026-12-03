@@ -410,11 +410,20 @@ public class ShareActivity extends AppCompatActivity {
                 }
 
                 String resData;
-                if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
-                    byte[] bytes = res.body() != null ? res.body().bytes() : new byte[0];
-                    resData = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+                if (res.body() == null) {
+                    resData = "";
                 } else {
-                    resData = res.body() != null ? res.body().string() : "";
+                    try (InputStream responseStream = res.body().byteStream()) {
+                        byte[] responseBytes = LimitedResponseReader.read(responseStream);
+                        if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
+                            resData = android.util.Base64.encodeToString(responseBytes, android.util.Base64.NO_WRAP);
+                        } else {
+                            java.nio.charset.Charset charset = res.body().contentType() != null
+                                    ? res.body().contentType().charset(java.nio.charset.StandardCharsets.UTF_8)
+                                    : java.nio.charset.StandardCharsets.UTF_8;
+                            resData = new String(responseBytes, charset);
+                        }
+                    }
                 }
 
                 if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
