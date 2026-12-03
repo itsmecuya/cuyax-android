@@ -543,15 +543,9 @@ public class ShareActivity extends AppCompatActivity {
                         }
                     }
 
-                    // Native-side containment check: custom folders may be absolute, relative,
-                    // or contain traversal/symlink components. Keep downloads inside shared storage.
-                    File storageRoot = Environment.getExternalStorageDirectory().getCanonicalFile();
-                    File canonicalDir = targetDir.getCanonicalFile();
-                    String rootPath = storageRoot.getPath();
-                    String dirPath = canonicalDir.getPath();
-                    if (!dirPath.startsWith(rootPath + File.separator)) {
-                        throw new java.io.IOException("Download folder must stay inside shared storage");
-                    }
+                    // Native-side canonical validation also resolves traversal and symlink components.
+                    File canonicalDir = DownloadPathPolicy.resolveDirectory(
+                            Environment.getExternalStorageDirectory(), targetDir);
                     targetDir = canonicalDir;
 
                     String sanitizedName = sanitize(filename);
@@ -572,19 +566,11 @@ public class ShareActivity extends AppCompatActivity {
                     }
 
                     // Ensure both output paths remain direct children of the validated directory.
-                    File canonicalTarget = targetFile.getCanonicalFile();
-                    if (!canonicalDir.equals(canonicalTarget.getParentFile())) {
-                        throw new java.io.IOException("Invalid download target path");
-                    }
-                    targetFile = canonicalTarget;
+                    targetFile = DownloadPathPolicy.requireDirectChild(canonicalDir, targetFile);
 
                     // Write to .tmp file first
                     tempFile = new File(targetDir, targetFile.getName() + ".tmp");
-                    File canonicalTemp = tempFile.getCanonicalFile();
-                    if (!canonicalDir.equals(canonicalTemp.getParentFile())) {
-                        throw new java.io.IOException("Invalid temporary download path");
-                    }
-                    tempFile = canonicalTemp;
+                    tempFile = DownloadPathPolicy.requireDirectChild(canonicalDir, tempFile);
 
                     try (InputStream is = res.body().byteStream();
                          FileOutputStream fos = new FileOutputStream(tempFile)) {
