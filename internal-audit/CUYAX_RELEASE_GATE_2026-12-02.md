@@ -294,3 +294,23 @@ A source-level inventory of the `@JavascriptInterface` methods in `MoriMainBridg
 These are capabilities intentionally used by the app's trusted local JavaScript and are not by themselves proof of a vulnerability. However, when combined with a bridge-bearing WebView whose navigation policy is not explicitly local-origin-only, they materially increase the impact if untrusted content can execute in that WebView. Potential impact classes include access to app-held WebView cookies, arbitrary app-originated HTTP requests, writing files, and invoking the APK installation UI. No exploit chain was demonstrated and no runtime test was performed.
 
 **Required release work:** (1) enforce strict local-origin navigation for every bridge-bearing WebView and open external links outside it; (2) review each bridge method and add narrow host/path/scheme allowlists where appropriate; (3) avoid exposing cookie retrieval to generic JavaScript; (4) constrain file writes to canonical app-owned output directories and sanitize path components; (5) ensure APK installation can only be initiated from a deliberate trusted UI flow; and (6) regression-test all existing scraper, download, history, and share workflows after hardening. Do not remove bridge methods wholesale or change behavior without functional tests.
+
+
+## Primary WebView navigation-policy verification (2026-12-03)
+
+A version-pinned review of the exact Capacitor Android source used by the project (@capacitor/android 7.6.8, upstream tag 7.6.8) resolves part of the earlier uncertainty:
+
+- MainActivity installs a BridgeWebViewClient and overrides both shouldOverrideUrlLoading overloads only to handle WhatsApp links; all other requests delegate to super.
+- In Capacitor 7.6.8, BridgeWebViewClient.shouldOverrideUrlLoading delegates to Bridge.launchIntent(Uri).
+- Bridge.launchIntent allows the app's own origin and explicitly configured server.allowNavigation hosts; other navigation is handed to an external ACTION_VIEW intent and cancelled in the WebView. The checked-in capacitor.config.json contains no server.allowNavigation entry.
+- Therefore, the primary Capacitor WebView has a restrictive default top-level navigation policy in the inspected configuration. This narrows the earlier concern: do not describe MainActivity as confirmed to allow arbitrary remote top-level navigation. Re-check if remote server configuration, live-update/deploy configuration, plugins, or a future allowNavigation entry changes.
+- This policy does not remove the separate risks from the bridge methods themselves if untrusted JavaScript can execute within the trusted app origin (for example through an XSS or compromised asset/dependency). The bridge capability review remains relevant.
+- The policy does not protect ShareActivity: its standalone WebViewClient.shouldOverrideUrlLoading still returns false unconditionally, and its MoriShareBridge/MoriMainBridge interfaces remain registered. Treat ShareActivity as the confirmed higher-priority navigation boundary to harden.
+
+No code was changed and no runtime security test was performed. Any ShareActivity fix must preserve the legitimate share flow while ensuring external destinations leave the bridge-bearing WebView; verify redirect, iframe, subframe, and non-HTTP scheme behavior as well as normal share/download regression cases.
+
+## npm advisory attribution status (2026-12-03)
+
+- The exact committed lockfile was re-read (lockfileVersion 3). Selected direct/runtime package versions include axios 1.21.1, cheerio 1.2.0, form-data 4.0.6; the lockfile also pins overrides for tar 7.5.21, brace-expansion 5.1.2, undici 7.30.2, glob 14.0.6, and minimatch 11.0.10.
+- The available GitHub Actions log evidence still exposes only npm's aggregate result (3 advisories: 1 moderate, 2 high), not the full npm audit JSON or dependency paths. The connected read-only GitHub fetch surface does not expose the Dependabot alerts endpoint, and no npm audit POST was run.
+- Consequently, advisory IDs, vulnerable transitive paths, patched versions, and Android runtime reachability remain unattributed. Do not infer the vulnerable packages from the selected versions above and do not run npm audit fix blindly. A read-only npm audit --json against this exact lockfile in a local environment is still required before proposing dependency changes.
