@@ -93,11 +93,9 @@ public class ShareActivity extends AppCompatActivity {
         if (Intent.ACTION_SEND.equals(intent.getAction()) && "text/plain".equals(intent.getType())) {
             String text = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (text != null) {
-                // Extract first URL from text
-                java.util.regex.Matcher m = java.util.regex.Pattern
-                        .compile("https?://[^\\s]+")
-                        .matcher(text);
-                sharedUrl = m.find() ? m.group() : text.trim();
+                // Never pass arbitrary shared text into a privileged WebView.
+                String extractedUrl = ShareUrlPolicy.extractFirstHttpUrl(text);
+                if (extractedUrl != null) sharedUrl = extractedUrl;
             }
         }
 
