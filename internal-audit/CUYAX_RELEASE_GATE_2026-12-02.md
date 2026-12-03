@@ -234,3 +234,47 @@ Further inspection of `ShareActivity.setupWebView()` confirms a second privilege
 - The manifest declares `ShareActivity` exported for `ACTION_SEND` / `text/plain`.
 
 This combination deserves priority review: verify whether any user-controlled share content or link can cause the privileged WebView to navigate to remote/untrusted content while the JavaScript interfaces remain registered. No exploit was demonstrated and no runtime test was performed. Before release, establish an explicit local-origin/navigation policy and test the share flow, while retaining existing native functionality. Do not treat the current local initial URL alone as proof of safe navigation.
+
+
+## CI and follow-up security verification (2026-12-03)
+
+### Pull-request CI run #244
+
+- Workflow run: `47031675666`, commit `e8e33219fe33ee8f0c9f61b47abb4ca4c6c2f3cf`.
+- JavaScript tests, Capacitor sync, Android Lint, Debug APK assembly, package/MORI runtime asset checks, checksum generation, and artifact upload all completed successfully.
+- The produced APK metadata is `com.cuyax.app`, versionName `1.0.0`, versionCode `35`.
+- The APK contains `assets/public/js/scrapers/bundle.js` and all three `libmorisec.so` ABI entries (arm64-v8a, armeabi-v7a, x86_64).
+- Artifact: `CUYAX-debug-APK`, artifact id `15682539957`, uploaded ZIP size 7,982,736 bytes, archive SHA-256 `ab9a43cd98da72a7a7b2826f6b0f95fc0579b76dd4cadcfc72a04292cd84750c`. Retention is three days; this digest is for the artifact ZIP, not the APK itself.
+- Important test-scope correction: the emulator smoke-test step was **skipped by workflow condition**, not executed. The current workflow only runs it for an explicit `workflow_dispatch` with `run_emulator=true`. Therefore CI #244 proves build/package checks, not Android runtime launch.
+- Gradle emitted a non-fatal notice that `libmorisec.so` could not be stripped and was packaged as-is. Preserve the binaries; investigate reproducible native packaging/source later.
+- GitHub Actions emitted maintenance warnings for `actions/setup-java@v4` and Node 20 runtime compatibility. These did not fail the run and should be handled as separate maintenance work, not mixed into security fixes.
+
+### npm audit signal requires package-level attribution
+
+- During `npm ci`, npm reported three vulnerabilities: one moderate and two high.
+- The CI log available for this run reports the aggregate count only; it does not identify advisory IDs, affected package paths, fixed versions, or whether each issue is reachable in the shipped Android runtime.
+- Do not run `npm audit fix` blindly and do not infer the vulnerable packages from the aggregate count. Next safe step is a read-only `npm audit --json` (or equivalent audit report) against the exact lockfile, followed by dependency-path and runtime reachability review. Only then propose minimal pinned updates and run existing tests.
+- This remains an open release gate until the exact advisories are identified and dispositioned.
+
+### ShareActivity source recheck
+
+The current branch source was re-opened after the previous queue entry and confirms:
+
+- `ShareActivity` is exported and accepts `ACTION_SEND` with `text/plain`.
+- It reads `Intent.EXTRA_TEXT`, extracts the first `https?://\\S+` match (or uses trimmed text), then loads the local `file:///android_asset/public/share.html`.
+- Its WebView enables JavaScript, DOM storage, file/content access, file-origin access, universal file-origin access, and `MIXED_CONTENT_ALWAYS_ALLOW`.
+- It registers the native bridge object as both `MoriShareBridge` and `MoriMainBridge`.
+- The inspected `shouldOverrideUrlLoading(WebView, WebResourceRequest)` returns `false` unconditionally.
+- The inspected config injection escapes backslashes, single quotes, LF and CR before assigning the shared URL. This is useful input handling, but does not solve the separate privileged-WebView navigation/origin problem.
+
+No exploit was demonstrated. No runtime security test was performed and no WebView settings were changed. Treat the combination as a high-priority hardening requirement: define and enforce a local-origin-only policy for the privileged share page, ensure external links are opened outside the bridge-bearing WebView, review all bridge methods for authorization and input validation, and test legitimate share/download behavior before modifying the code.
+
+### Current release gate
+
+- CI #244: build/package checks passed; emulator runtime smoke test not run.
+- Dependency audit workflow #8: passed dependency graph resolution and corrected unresolved-dependency guard; it is not an npm advisory scan or Android license/SBOM audit.
+- npm vulnerability aggregate: 3 reported (1 moderate, 2 high), exact advisories unknown.
+- ShareActivity and primary WebView privilege boundaries remain unverified.
+- Native MORI source/build provenance, redistribution rights, and corresponding-source obligations remain unresolved.
+- Branding assets are not yet integrated and must remain separate launcher/splash inputs. Re-check actual attachment availability before attempting binary integration.
+- PR #4 remains draft. No merge, release, signing-key change, destructive device action, or manual workflow dispatch was performed.
