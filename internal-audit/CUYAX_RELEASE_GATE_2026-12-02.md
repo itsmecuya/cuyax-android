@@ -325,3 +325,36 @@ A focused follow-up of ShareActivity.onCreate and public/js/share.js narrows the
 - Nevertheless, ShareActivity's WebViewClient returns false for navigation requests, so if the local share page or a user action causes navigation to an external page, that page remains in the same WebView with both native JavaScript interfaces installed. This is a dangerous capability boundary, but the audit has not demonstrated that merely sharing an arbitrary URL automatically loads that URL or triggers a bridge call.
 
 Keep the issue high priority but describe it accurately as an unrestricted navigation policy on a privileged WebView, not as a proven remote-URL auto-load exploit. Runtime testing and a safe external-navigation policy are still required.
+
+
+## ShareActivity native bridge input and filesystem audit (2026-12-03)
+
+Static review of `ShareActivity.java` and `AndroidManifest.xml` found the following concrete input-validation gaps. These are code-review findings, not demonstrated exploits; severity depends on whether untrusted JavaScript can reach the bridge and the app's Android storage grants.
+
+### High-priority findings
+
+1. **Unrestricted native HTTP request destinations.** `MoriShareBridge.httpRequest` accepts a caller-provided `url`, appends caller-provided query parameters, headers, method and body, then passes the URL directly to `Request.Builder().url(url)`. No explicit scheme, hostname, private-network, loopback, or redirect policy is enforced in this bridge method. OkHttp's own URL parser limits supported schemes, but that is not an application-level destination allowlist. If invoked by untrusted page script, this becomes an app-originated request primitive and may reach internal HTTP services. `sharedClient` follows redirects by default, so any future destination guard must also consider redirect destinations.
+
+2. **Download destination folder is caller-controlled.** `downloadFile` accepts `folder`; when `Environment.isExternalStorageManager()` is true, an absolute folder is used directly, otherwise the supplied relative path is joined to the external-storage root. There is no canonical-path containment check against an approved download root. Filename sanitization removes common filename separators, but does not constrain the folder. The exact write scope depends on storage access granted on the device. A safe fix must canonicalize the final directory and enforce containment in approved roots, and reject traversal/absolute paths outside those roots.
+
+3. **Download request destination and redirect policy are not constrained.** `downloadFile` passes the supplied URL directly to OkHttp and uses a client configured with redirect following. If the bridge is reached by untrusted script, it can cause native network fetches to arbitrary reachable HTTP(S) destinations and write their response bodies to the chosen destination. Add URL scheme/host policy and redirect validation without breaking legitimate scraper CDN/media hosts.
+
+### Additional exposure / design notes
+
+- `ShareActivity` is exported for `ACTION_SEND` with `text/plain`, so other apps can invoke its share UI. This is expected product behavior and is not itself a vulnerability. The shared text is parsed for the first HTTP(S) URL and injected into the local page as data; source review did not find automatic navigation to that URL on initialization.
+- Both `MoriShareBridge` and `MoriMainBridge` names point to the same bridge object in this Activity. The exposed methods include engine-key retrieval, scraper binary retrieval, HTTP requests/cancellation, cookie lookup from the bridge's in-memory OkHttp cookie jar, file download, pending-history read/write/clear, dismiss and toast. This is a broad privileged interface for a WebView that currently permits arbitrary top-level navigation.
+- `getCookiesForUrl` reads the app's in-memory OkHttp cookie jar for a caller-selected URL. The inspected jar is host-keyed and uses OkHttp cookie matching; this is distinct from Android WebView's CookieManager and should not be described as exposing all browser cookies.
+- `savePendingHistory` writes caller-provided JSON into app SharedPreferences; `getPendingHistoryList` and `clearPendingHistoryList` read/delete that pending list. This is app-local state integrity/availability exposure if untrusted script reaches the bridge.
+- Manifest currently sets `android:usesCleartextTraffic="true"` application-wide. This increases the impact of broad native HTTP request capability for cleartext endpoints; determine actual HTTP usage before narrowing it and regression-test scrapers.
+- `ShareActivity` being exported is needed for the Android share target; do not remove the intent filter or disable the feature as a blanket mitigation.
+
+### Required remediation / verification before release
+
+- Replace unrestricted ShareActivity navigation with a strict local-page policy. External HTTP(S) destinations must leave the bridge-bearing WebView; reject non-HTTP(S) schemes except narrowly required, explicitly handled intents. Consider redirect and subframe behavior; do not rely only on the initial shared URL parser.
+- Keep the native bridge reachable only from the trusted local share page. Consider removing the duplicate `MoriMainBridge` alias from ShareActivity if no compatibility requirement exists; verify all `share.js` call sites first.
+- Validate every bridge URL as HTTP(S), reject credentials and malformed hosts, and define a conservative destination policy appropriate for scraper/CDN behavior. Validate redirect destinations too; avoid a simplistic fixed-host list that silently breaks supported platforms.
+- Canonicalize download directories and require the resolved path to remain under approved download roots. Reject absolute external paths and `..` traversal unless an explicit user-selected SAF destination is used.
+- Bound download response size/time and ensure response bodies are closed on every error path. Preserve existing async download completion/history behavior.
+- Add regression tests for ordinary share targets, scraper requests, cancellation, redirects, filenames, folder traversal, absolute paths, MANAGE_EXTERNAL_STORAGE granted/denied, pending history, and external navigation.
+
+No application code was changed. No runtime test, emulator test, or device test was performed. The correct next engineering step is a narrowly scoped patch with regression coverage, not a blanket bridge removal or disabling the share target.
