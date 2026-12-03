@@ -216,29 +216,30 @@ public class ShareActivity extends AppCompatActivity {
         String filenameTemplate = prefs.getString("mori_filename", "title");
         String filenameCustom = prefs.getString("mori_filename_custom", "");
 
-        String escapedUrl = sharedUrl
-                .replace("\\", "\\\\")
-                .replace("'", "\\'")
-                .replace("\n", " ")
-                .replace("\r", "");
-        String escapedCustom = filenameCustom
-                .replace("\\", "\\\\")
-                .replace("'", "\\'")
-                .replace("\n", " ")
-                .replace("\r", "");
-        String js = "window.__MORI_SHARE_URL = '" + escapedUrl + "';" +
+        String js = "window.__MORI_SHARE_URL = " + quoteForJavaScript(sharedUrl) + ";" +
                 "try { " +
-                "  localStorage.setItem('mori_lang', '" + lang + "');" +
-                "  localStorage.setItem('mori_theme', '" + theme + "');" +
-                "  localStorage.setItem('mori_font', '" + font + "');" +
-                "  localStorage.setItem('mori_prefer_server', '" + preferServer + "');" +
-                "  localStorage.setItem('mori_download_path', '" + downloadPath + "');" +
-                "  localStorage.setItem('mori_auto_folder', '" + autoFolder + "');" +
-                "  localStorage.setItem('mori_filename', '" + filenameTemplate + "');" +
-                "  localStorage.setItem('mori_filename_custom', '" + escapedCustom + "');" +
+                "  localStorage.setItem('mori_lang', " + quoteForJavaScript(lang) + ");" +
+                "  localStorage.setItem('mori_theme', " + quoteForJavaScript(theme) + ");" +
+                "  localStorage.setItem('mori_font', " + quoteForJavaScript(font) + ");" +
+                "  localStorage.setItem('mori_prefer_server', " + quoteForJavaScript(preferServer) + ");" +
+                "  localStorage.setItem('mori_download_path', " + quoteForJavaScript(downloadPath) + ");" +
+                "  localStorage.setItem('mori_auto_folder', " + quoteForJavaScript(autoFolder) + ");" +
+                "  localStorage.setItem('mori_filename', " + quoteForJavaScript(filenameTemplate) + ");" +
+                "  localStorage.setItem('mori_filename_custom', " + quoteForJavaScript(filenameCustom) + ");" +
                 "} catch(e) {};" +
                 "if (typeof window.onMoriConfigReady === 'function') window.onMoriConfigReady();";
         webView.evaluateJavascript(js, null);
+    }
+
+    /**
+     * Encode preference and shared-intent values as JavaScript string literals.
+     * JSONObject.quote handles quotes, slashes and control characters; explicitly
+     * escape JavaScript line separators for compatibility with older WebViews.
+     */
+    static String quoteForJavaScript(String value) {
+        String quoted = JSONObject.quote(value != null ? value : "");
+        return quoted.replace(String.valueOf((char) 0x2028), "\\u2028")
+                .replace(String.valueOf((char) 0x2029), "\\u2029");
     }
 
     private void createNotificationChannel() {
