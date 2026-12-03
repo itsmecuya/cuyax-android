@@ -35,3 +35,13 @@ This is a dependency graph resolution check only. It is **not** a license conclu
 ## Release gate
 
 Do not treat this audit as release clearance. Keep PR #4 draft until artwork integration, native source/rights, license/notice review, and required build/device validation are complete.
+
+## Follow-up configuration review
+
+Reviewed `android/app/build.gradle` and the checked-in Android directory tree:
+
+- The app module declares a `flatDir` repository for `android/capacitor-cordova-android-plugins/src/main/libs` and `android/app/libs`.
+- `android/app/libs` is not present in the checked-in branch tree. The generated `android/capacitor-cordova-android-plugins` project is also not checked in; the audit workflow creates/synchronizes it with `npx cap sync android`. Therefore, the checked-in tree alone cannot establish whether the generated Cordova libs directory contains local AAR/JAR files during CI.
+- No `flatDir` repository was removed. Doing so without inspecting the post-sync generated directory could break plugin resolution.
+
+A correctness issue was found in the original workflow guard: `grep ... && exit 1 || true` masks the deliberate failure and therefore cannot reliably fail a run when a matching unresolved marker is found. Fixed in commit `7fab31116adde8784938feb7120d7a218d6fd8fd` by capturing grep's exit status, failing on matches, and separately treating grep errors as failures. This correction is committed but has **not yet been validated by a subsequent GitHub Actions run**; do not attribute the earlier successful run to the corrected guard.
