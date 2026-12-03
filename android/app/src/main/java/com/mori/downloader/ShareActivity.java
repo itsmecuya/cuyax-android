@@ -536,12 +536,23 @@ public class ShareActivity extends AppCompatActivity {
                         }
                         targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub.isEmpty() ? "Mori" : sub);
                     }
-                    if (!targetDir.exists()) {
-                        if (!targetDir.mkdirs()) {
-                            targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Mori");
-                            targetDir.mkdirs();
+                    if (!targetDir.exists() && !targetDir.mkdirs()) {
+                        targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Mori");
+                        if (!targetDir.exists() && !targetDir.mkdirs()) {
+                            throw new java.io.IOException("Unable to create download directory");
                         }
                     }
+
+                    // Native-side containment check: custom folders may be absolute, relative,
+                    // or contain traversal/symlink components. Keep downloads inside shared storage.
+                    File storageRoot = Environment.getExternalStorageDirectory().getCanonicalFile();
+                    File canonicalDir = targetDir.getCanonicalFile();
+                    String rootPath = storageRoot.getPath();
+                    String dirPath = canonicalDir.getPath();
+                    if (!dirPath.startsWith(rootPath + File.separator)) {
+                        throw new java.io.IOException("Download folder must stay inside shared storage");
+                    }
+                    targetDir = canonicalDir;
 
                     String sanitizedName = sanitize(filename);
                     int dotPos = sanitizedName.lastIndexOf('.');
@@ -560,8 +571,20 @@ public class ShareActivity extends AppCompatActivity {
                         }
                     }
 
+                    // Ensure both output paths remain direct children of the validated directory.
+                    File canonicalTarget = targetFile.getCanonicalFile();
+                    if (!canonicalDir.equals(canonicalTarget.getParentFile())) {
+                        throw new java.io.IOException("Invalid download target path");
+                    }
+                    targetFile = canonicalTarget;
+
                     // Write to .tmp file first
                     tempFile = new File(targetDir, targetFile.getName() + ".tmp");
+                    File canonicalTemp = tempFile.getCanonicalFile();
+                    if (!canonicalDir.equals(canonicalTemp.getParentFile())) {
+                        throw new java.io.IOException("Invalid temporary download path");
+                    }
+                    tempFile = canonicalTemp;
 
                     try (InputStream is = res.body().byteStream();
                          FileOutputStream fos = new FileOutputStream(tempFile)) {
