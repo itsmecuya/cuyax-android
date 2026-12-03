@@ -56,7 +56,7 @@ assert.doesNotMatch(shareActivitySource, /setAllowFileAccessFromFileURLs\(true\)
 console.log("Share WebView native settings security checks passed.");
 
 const shareHtml = await readFile(new URL("../public/share.html", import.meta.url), "utf8");
-const shareCspTag = shareHtml.match(/<meta\\s+http-equiv=["']Content-Security-Policy["'][^>]*>/i);
+const shareCspTag = shareHtml.match(/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>/i);
 assert.ok(shareCspTag, "Privileged share overlay must declare its own Content Security Policy");
 const sharePolicy = shareCspTag[0].match(/content="([^"]+)"/i)?.[1] ?? "";
 const shareDirectives = new Map(sharePolicy.split(";").map((part) => {
