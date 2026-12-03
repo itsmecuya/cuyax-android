@@ -418,3 +418,14 @@ No application source, WebView setting, scraper, cookie, download, or installer 
 - Extracted the policy into `DownloadPathPolicy` and added JVM tests for valid nested folders, traversal rejection, sibling-prefix rejection, direct-child acceptance, and nested-output rejection.
 - This does not validate arbitrary HTTP(S) download URLs or redirects; those remain a separate bridge/network authorization issue.
 - CI on commit `6d4393a6e20390c44ce1c19eafed7f4b8bbb9048` passed, including unit tests/lint/debug APK. The extracted helper and its new tests were subsequently added on the current branch; CI for that final refactor is pending and must pass before treating the test coverage as verified.
+
+
+## CUYAX branch follow-up: removal of unused MORI Android native binary (2026-12-03)
+
+- Source search on `fix/launcher-splash-license-audit` found no JavaScript call site for `getEngineSecurityKey` or `getScrapersBinaryBase64`; references were confined to obsolete Java bridge methods.
+- The checked-in tree does not contain `public/js/scrapers.bin`; both Activities attempted to read it and returned an empty string on failure.
+- The active scraper implementation is `public/js/scrapers/bundle.js`. Its downloader network path uses the retained `httpRequestAsync` bridge / Capacitor HTTP fallback.
+- The `libmorisec.so` load was wrapped in a catch-all and the JNI method had no call site in the checked application JavaScript. The inspected active downloader path does not require these libraries.
+- Branch change removes the dead MORI native loader/JNI methods and three ABI-specific `.so` files, removes the obsolete Gradle packaging rule, and changes CI to assert the active scraper bundle is packaged and `libmorisec.so` is absent.
+- This resolves the specific Android `.so` redistribution question for the proposed build if CI confirms they are absent. It does not clear other upstream MORI/GPL source-correspondence or third-party notice obligations.
+- Regression tests and a fresh Android build must pass before treating the change as validated.

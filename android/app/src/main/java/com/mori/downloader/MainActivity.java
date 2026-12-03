@@ -75,14 +75,6 @@ import android.os.Looper;
 
 public class MainActivity extends BridgeActivity {
 
-    static {
-        try {
-            System.loadLibrary("morisec");
-        } catch (Throwable ignored) {}
-    }
-
-    public static native String getEngineSecurityKeyNative(Context context, String challenge);
-
     private static final MemoryCookieJar memoryCookieJar = new MemoryCookieJar();
 
     private static final OkHttpClient sharedClient = new OkHttpClient.Builder()
@@ -195,30 +187,6 @@ public class MainActivity extends BridgeActivity {
     }
 
     public class MoriMainBridge {
-        @JavascriptInterface
-        public String getEngineSecurityKey(String challenge) {
-            try {
-                return getEngineSecurityKeyNative(MainActivity.this, challenge);
-            } catch (Throwable e) {
-                return "UNAUTHORIZED_CLONE";
-            }
-        }
-
-        @JavascriptInterface
-        public String getScrapersBinaryBase64() {
-            try (InputStream is = getAssets().open("public/js/scrapers.bin")) {
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                int nRead;
-                byte[] data = new byte[16384];
-                while ((nRead = is.read(data, 0, data.length)) != -1) {
-                    buffer.write(data, 0, nRead);
-                }
-                return Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP);
-            } catch (Exception e) {
-                return "";
-            }
-        }
-
         @JavascriptInterface
         public void httpRequestAsync(String optionsJson, String reqId) {
             final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);

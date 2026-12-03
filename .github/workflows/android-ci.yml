@@ -117,7 +117,7 @@ jobs:
           script: |
             bash -c 'set -euo pipefail; APK="${{ runner.temp }}/cuyax/cuyax-debug.apk"; echo "Using staged APK: $APK"; test -s "$APK"; adb logcat -c; adb install "$APK"; adb shell monkey -p com.cuyax.app 1; PID=""; for attempt in $(seq 1 30); do PID="$(adb shell pidof com.cuyax.app | tr -d "\\r")"; if [ -n "$PID" ]; then break; fi; sleep 2; done; test -n "$PID"; sleep 5; adb logcat -d --pid="$PID" -v brief > /tmp/cuyax-app.log; if grep -E "FATAL EXCEPTION|Could not load scrapers/bundle.js|Fatal init error" /tmp/cuyax-app.log; then cat /tmp/cuyax-app.log; exit 1; fi; echo "CUYAX process launched on API 33 emulator (PID $PID)."'
 
-      - name: Verify CUYAX package and MORI runtime assets
+      - name: Verify CUYAX package and scraper runtime assets
         shell: bash
         run: |
           set -euo pipefail
@@ -127,9 +127,10 @@ jobs:
           test -x "$BUILD_TOOLS/aapt"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.cuyax.app'"
           unzip -l "$APK" | grep -F "assets/public/js/scrapers/bundle.js"
-          for ABI in arm64-v8a armeabi-v7a x86_64; do
-            unzip -l "$APK" | grep -F "lib/$ABI/libmorisec.so"
-          done
+          if unzip -l "$APK" | grep -F "libmorisec.so"; then
+            echo "Unexpected retired MORI native library found in APK."
+            exit 1
+          fi
 
       - name: Generate APK checksum
         shell: bash

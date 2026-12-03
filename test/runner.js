@@ -9,3 +9,4 @@ import "./native_http_cancellation.test.mjs";
 import "./native_file_write_security.test.mjs";
 import "./share_render_security.test.mjs";
 import "./main_webview_bridge_security.test.mjs";
+import "./native_mori_binary_removal.test.mjs";

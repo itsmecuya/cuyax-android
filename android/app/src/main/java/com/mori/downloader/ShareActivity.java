@@ -54,12 +54,6 @@ import okhttp3.Response;
 
 public class ShareActivity extends AppCompatActivity {
 
-    static {
-        try {
-            System.loadLibrary("morisec");
-        } catch (Throwable ignored) {}
-    }
-
     private static final String TAG = "MoriShare";
     private static final String CHANNEL_ID = "mori_download";
     private static final int NOTIF_ID_BASE = 4000;
@@ -279,32 +273,6 @@ public class ShareActivity extends AppCompatActivity {
     }
 
     public class MoriShareBridge {
-        @JavascriptInterface
-        public String getEngineSecurityKey(String challenge) {
-            try {
-                return MainActivity.getEngineSecurityKeyNative(ShareActivity.this, challenge);
-            } catch (Throwable e) {
-                Log.e(TAG, "getEngineSecurityKey error", e);
-                return "UNAUTHORIZED_CLONE";
-            }
-        }
-
-        @JavascriptInterface
-        public String getScrapersBinaryBase64() {
-            try (InputStream is = getAssets().open("public/js/scrapers.bin")) {
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                int nRead;
-                byte[] data = new byte[16384];
-                while ((nRead = is.read(data, 0, data.length)) != -1) {
-                    buffer.write(data, 0, nRead);
-                }
-                return android.util.Base64.encodeToString(buffer.toByteArray(), android.util.Base64.NO_WRAP);
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to read scrapers.bin from assets", e);
-                return "";
-            }
-        }
-
         /**
          * Asynchronous HTTP request bridge to keep WebView UI thread completely unblocked.
          * Runs OkHttp request on background executor and calls JS callback with result.
