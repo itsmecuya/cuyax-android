@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import okhttp3.Call;
+import okhttp3.Dns;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.Headers;
@@ -75,6 +76,7 @@ public class ShareActivity extends AppCompatActivity {
     private static final MemoryCookieJar memoryCookieJar = new MemoryCookieJar();
 
     private static final OkHttpClient sharedClient = new OkHttpClient.Builder()
+            .dns(PublicInternetDns.INSTANCE)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .followRedirects(true)
