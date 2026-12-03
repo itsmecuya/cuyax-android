@@ -82,30 +82,7 @@ public class MainActivity extends BridgeActivity {
 
     public static native String getEngineSecurityKeyNative(Context context, String challenge);
 
-    private static final CookieJar memoryCookieJar = new CookieJar() {
-        private final HashMap<String, List<Cookie>> cookieStore = new HashMap<>();
-
-        @Override
-        public synchronized void saveFromResponse(HttpUrl url, List<Cookie> cookies) {
-            List<Cookie> existing = cookieStore.get(url.host());
-            HashMap<String, Cookie> map = new HashMap<>();
-            if (existing != null) {
-                for (Cookie c : existing) {
-                    map.put(c.name(), c);
-                }
-            }
-            for (Cookie c : cookies) {
-                map.put(c.name(), c);
-            }
-            cookieStore.put(url.host(), new ArrayList<>(map.values()));
-        }
-
-        @Override
-        public synchronized List<Cookie> loadForRequest(HttpUrl url) {
-            List<Cookie> cookies = cookieStore.get(url.host());
-            return cookies != null ? new ArrayList<>(cookies) : new ArrayList<>();
-        }
-    };
+    private static final MemoryCookieJar memoryCookieJar = new MemoryCookieJar();
 
     private static final OkHttpClient sharedClient = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
