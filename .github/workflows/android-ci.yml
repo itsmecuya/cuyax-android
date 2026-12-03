@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   android-test:
-    name: Android Unit Tests, Lint & Debug APK
+    name: JavaScript & Android Unit Tests, Lint & Debug APK
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,6 +72,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+
+      - name: Run Android Unit Tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
 
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --no-daemon
