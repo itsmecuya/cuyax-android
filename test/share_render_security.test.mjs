@@ -39,3 +39,18 @@ assert.match(downloadRenderer, /badge\.textContent\s*=\s*downloadBadgeText/,
   "Download badge text must be rendered as text");
 
 console.log("Share UI untrusted-label rendering security checks passed.");
+
+const shareActivitySource = await readFile(
+  new URL("../android/app/src/main/java/com/mori/downloader/ShareActivity.java", import.meta.url),
+  "utf8"
+);
+assert.match(shareActivitySource, /setAllowFileAccessFromFileURLs\(false\)/,
+  "Share WebView must not let file-origin scripts read other file URLs");
+assert.match(shareActivitySource, /setAllowUniversalAccessFromFileURLs\(false\)/,
+  "Share WebView must not let file-origin scripts access arbitrary origins");
+assert.match(shareActivitySource, /setMixedContentMode\(WebSettings\.MIXED_CONTENT_NEVER_ALLOW\)/,
+  "Share WebView must reject mixed HTTP content");
+assert.doesNotMatch(shareActivitySource, /setAllowFileAccessFromFileURLs\(true\)|setAllowUniversalAccessFromFileURLs\(true\)|MIXED_CONTENT_ALWAYS_ALLOW/,
+  "Share WebView must not re-enable risky file-origin or mixed-content settings");
+
+console.log("Share WebView native settings security checks passed.");
