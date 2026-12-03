@@ -54,3 +54,18 @@ assert.doesNotMatch(shareActivitySource, /setAllowFileAccessFromFileURLs\(true\)
   "Share WebView must not re-enable risky file-origin or mixed-content settings");
 
 console.log("Share WebView native settings security checks passed.");
+
+const mainActivitySource = await readFile(
+  new URL("../android/app/src/main/java/com/mori/downloader/MainActivity.java", import.meta.url),
+  "utf8"
+);
+assert.match(mainActivitySource, /setAllowFileAccessFromFileURLs\(false\)/,
+  "Main WebView must not let file-origin scripts read other file URLs");
+assert.match(mainActivitySource, /setAllowUniversalAccessFromFileURLs\(false\)/,
+  "Main WebView must not let file-origin scripts access arbitrary origins");
+assert.match(mainActivitySource, /setMixedContentMode\(WebSettings\.MIXED_CONTENT_NEVER_ALLOW\)/,
+  "Main WebView must reject mixed HTTP content");
+assert.doesNotMatch(mainActivitySource, /setAllowFileAccessFromFileURLs\(true\)|setAllowUniversalAccessFromFileURLs\(true\)|MIXED_CONTENT_ALWAYS_ALLOW/,
+  "Main WebView must not re-enable risky file-origin or mixed-content settings");
+
+console.log("Main WebView native settings security checks passed.");
