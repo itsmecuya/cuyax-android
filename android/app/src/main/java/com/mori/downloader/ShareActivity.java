@@ -155,12 +155,34 @@ public class ShareActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                injectConfig();
+                if (ShareWebViewNavigationPolicy.isTrustedSharePage(url)) {
+                    injectConfig();
+                }
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return false;
+                if (request == null || request.getUrl() == null) return true;
+                ShareWebViewNavigationPolicy.Decision decision =
+                        ShareWebViewNavigationPolicy.decide(
+                                request.getUrl().toString(),
+                                request.isForMainFrame(),
+                                request.hasGesture(),
+                                request.isRedirect());
+                if (decision == ShareWebViewNavigationPolicy.Decision.ALLOW_LOCAL) return false;
+                if (decision == ShareWebViewNavigationPolicy.Decision.OPEN_EXTERNAL) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                    } catch (Exception e) {
+                        Log.w(TAG, "Unable to open shared-page link externally", e);
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !ShareWebViewNavigationPolicy.isTrustedSharePage(url);
             }
         });
 
