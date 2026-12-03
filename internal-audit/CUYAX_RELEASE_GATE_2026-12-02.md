@@ -278,3 +278,19 @@ No exploit was demonstrated. No runtime security test was performed and no WebVi
 - Native MORI source/build provenance, redistribution rights, and corresponding-source obligations remain unresolved.
 - Branding assets are not yet integrated and must remain separate launcher/splash inputs. Re-check actual attachment availability before attempting binary integration.
 - PR #4 remains draft. No merge, release, signing-key change, destructive device action, or manual workflow dispatch was performed.
+
+
+### Native JavaScript bridge capability inventory (2026-12-03)
+
+A source-level inventory of the `@JavascriptInterface` methods in `MoriMainBridge` and `MoriShareBridge` shows that the bridge is privileged beyond a simple UI callback API. Examples confirmed in the current branch:
+
+- Main bridge `httpRequest(optionsJson)` accepts a caller-provided URL, HTTP method, headers, and body and executes it through the app's OkHttp client. No host allowlist or scheme restriction was found in the inspected method before `Request.Builder().url(url)`.
+- Main bridge `getCookiesForUrl(urlStr)` queries Android WebView cookies for the supplied URL, then falls back to the in-memory OkHttp cookie jar.
+- Main bridge `saveBase64File(base64Data, folder, fileName)` decodes caller-supplied bytes and writes a file to external storage paths.
+- Main bridge `installApk(rawPath)` resolves a caller-supplied path and initiates the Android APK installation flow through a FileProvider URI.
+- Both bridges expose native HTTP request methods; Share bridge additionally exposes `downloadFile(url, filename, folder, headersJson, title)`, which performs an HTTP download and writes the resulting file.
+- Both bridges expose methods for pending share-history persistence and retrieval; the main bridge also exposes settings and download-service controls.
+
+These are capabilities intentionally used by the app's trusted local JavaScript and are not by themselves proof of a vulnerability. However, when combined with a bridge-bearing WebView whose navigation policy is not explicitly local-origin-only, they materially increase the impact if untrusted content can execute in that WebView. Potential impact classes include access to app-held WebView cookies, arbitrary app-originated HTTP requests, writing files, and invoking the APK installation UI. No exploit chain was demonstrated and no runtime test was performed.
+
+**Required release work:** (1) enforce strict local-origin navigation for every bridge-bearing WebView and open external links outside it; (2) review each bridge method and add narrow host/path/scheme allowlists where appropriate; (3) avoid exposing cookie retrieval to generic JavaScript; (4) constrain file writes to canonical app-owned output directories and sanitize path components; (5) ensure APK installation can only be initiated from a deliberate trusted UI flow; and (6) regression-test all existing scraper, download, history, and share workflows after hardening. Do not remove bridge methods wholesale or change behavior without functional tests.
