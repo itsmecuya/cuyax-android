@@ -1553,7 +1553,7 @@ public class MainActivity extends BridgeActivity {
                             getBridge().getWebView().evaluateJavascript("window.moriShareText = " + quotedText + ";", null);
                             getBridge().triggerWindowJSEvent("moriShareIntent", shareEventJson);
                         }
-                    }, 1000);                    }, 1000);
+                    }, 1000);
                 }
             }
         }
