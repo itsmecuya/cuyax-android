@@ -60,7 +60,7 @@ const shareCspTag = shareHtml.match(/<meta\\s+http-equiv=["']Content-Security-Po
 assert.ok(shareCspTag, "Privileged share overlay must declare its own Content Security Policy");
 const sharePolicy = shareCspTag[0].match(/content="([^"]+)"/i)?.[1] ?? "";
 const shareDirectives = new Map(sharePolicy.split(";").map((part) => {
-  const [name, ...values] = part.trim().split(/\\s+/);
+  const [name, ...values] = part.trim().split(/\s+/);
   return [name, values];
 }));
 assert.deepEqual(shareDirectives.get("script-src"), ["'self'"],
@@ -72,10 +72,10 @@ assert.deepEqual(shareDirectives.get("object-src"), ["'none'"],
 assert.ok(shareDirectives.get("connect-src")?.includes("http:") &&
           shareDirectives.get("connect-src")?.includes("https:"),
   "Share scraper workflows must retain HTTP/HTTPS connections");
-const shareScriptSources = [...shareHtml.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)]
+const shareScriptSources = [...shareHtml.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
   .map((match) => match[1]);
 assert.ok(shareScriptSources.length > 0 &&
-          shareScriptSources.every((src) => !/^https?:\\/\\//i.test(src)),
+          shareScriptSources.every((src) => !/^https?:\/\//i.test(src)),
   "Share overlay must not load remote executable scripts");
 
 
