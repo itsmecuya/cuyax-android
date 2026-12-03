@@ -221,3 +221,16 @@ Source inspection of `MainActivity.onCreate` and the app manifest identified set
 - The separate in-app Sniffer WebView is created without registering the native JavaScript bridge in the inspected code; do not conflate it with the primary Capacitor WebView.
 
 These settings may be needed for existing app functionality, so they were **not changed** in this audit-only branch. Before release, verify: (1) the primary WebView cannot navigate to untrusted remote content while retaining the privileged bridge, (2) file-origin access flags are actually required and can be narrowed, (3) cleartext HTTP use is inventoried and restricted to explicit exceptions, and (4) all required local asset/download/share flows still work after any hardening. Treat this as a high-priority security review item, not a confirmed exploit.
+
+### ShareActivity-specific WebView exposure
+
+Further inspection of `ShareActivity.setupWebView()` confirms a second privileged WebView surface:
+
+- Loads the local asset `file:///android_asset/public/share.html`.
+- Enables JavaScript and DOM storage; enables file/content access, file-origin access, and universal access from file URLs.
+- Sets `MIXED_CONTENT_ALWAYS_ALLOW`.
+- Registers the same native bridge object under both `MoriShareBridge` and `MoriMainBridge`, including the `getEngineSecurityKey` JNI wrapper and other native file/share methods.
+- Its inspected `shouldOverrideUrlLoading(WebView, WebResourceRequest)` returns `false` unconditionally, delegating navigation to WebView rather than explicitly restricting the privileged page to the local asset origin.
+- The manifest declares `ShareActivity` exported for `ACTION_SEND` / `text/plain`.
+
+This combination deserves priority review: verify whether any user-controlled share content or link can cause the privileged WebView to navigate to remote/untrusted content while the JavaScript interfaces remain registered. No exploit was demonstrated and no runtime test was performed. Before release, establish an explicit local-origin/navigation policy and test the share flow, while retaining existing native functionality. Do not treat the current local initial URL alone as proof of safe navigation.
