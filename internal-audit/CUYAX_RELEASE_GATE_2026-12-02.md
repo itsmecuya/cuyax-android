@@ -375,3 +375,38 @@ Remediation should use the normal OkHttp `CookieJar` contract: retain cookies wi
 ### Download folder preference source (2026-12-03)
 
 `public/js/share.js#getFolderForPlatform` constructs the download folder from `localStorage.mori_download_path` (default `CUYAX`) and an app-selected platform subfolder. The default UI flow is therefore a user preference, not an attacker-controlled folder derived directly from the shared URL. Nevertheless, native `downloadFile` trusts the supplied folder parameter, and the app also supports a custom download path; native-side canonical containment validation remains required because the bridge boundary must not trust renderer-provided values.
+
+
+## MainActivity bridge and JavaScript call-site audit (2026-12-03)
+
+A focused review of `MainActivity.java`, `public/js/scrapers/httpHelper.js`, `public/js/share.js`, and `public/js/ui/nativeDownload.js` confirms that the same privileged bridge patterns exist in the primary app flow. The findings below are static source observations; no exploit or runtime behavior was demonstrated.
+
+### Confirmed MainActivity findings
+
+1. **The primary app uses the same host-only cookie jar defect.** Its static `memoryCookieJar` stores cookies by host and cookie name, then returns all cookies for that host without calling `Cookie.matches(url)` or pruning expired cookies. `MoriMainBridge.getCookiesForUrl` first asks Android WebView's CookieManager and, if no value is returned, falls back to this custom jar. The defect therefore applies to the fallback OkHttp cookie store in MainActivity as well as ShareActivity. Do not conflate this custom jar with all WebView cookies.
+
+2. **The primary app's native HTTP bridge is a broad request primitive.** `MoriMainBridge.httpRequest` accepts JavaScript-provided URL, method, headers, parameters, body and response type, then passes the URL directly to OkHttp. The shared client follows HTTP and SSL redirects. No app-level destination allowlist or redirect destination check appears in this method. The same bridge is used by `public/js/scrapers/httpHelper.js` for normal scraper requests, so a fixed small host allowlist risks breaking supported scraper providers and CDN redirects. A safer design must derive and test the actual provider/CDN inventory, validate HTTP(S) and reject credentials/malformed destinations, and enforce policy on every redirect hop without silently dropping legitimate providers.
+
+3. **The primary app's native file-write bridge also trusts renderer paths.** `MoriMainBridge.saveBase64File(base64Data, folder, fileName)` constructs the output directory from the JavaScript-supplied folder. With All Files Access it joins that value to external storage; fallback logic also derives subdirectories from it. The reviewed method does not canonicalize the final path or enforce containment in approved output roots. A path policy must preserve the app's custom download-folder feature and the Scoped Storage fallback while rejecting traversal and absolute paths outside approved roots.
+
+4. **Native APK installation is exposed as a JavaScript bridge method.** `installApk(rawPath)` resolves a caller-provided path and launches Android's package installer UI for the resulting file. This is not silent installation, but the call should remain reachable only from an intentional trusted update/user-confirmation flow and should validate that the selected file is an expected APK within an approved location.
+
+5. **Additional file/navigation bridge methods need a shared path policy.** The same bridge exposes file opening, folder opening, thumbnail generation, media scanning, and folder selection. These methods are legitimate app functionality; path handling and user-granted URI permissions should be reviewed consistently rather than hardening only `saveBase64File`.
+
+### Confirmed JavaScript dependencies and compatibility constraints
+
+- `public/js/scrapers/httpHelper.js` prefers `MoriMainBridge` or `MoriShareBridge` and calls `httpRequestAsync` for scraper requests, with synchronous `httpRequest` as a fallback. It relies on arbitrary provider-specific headers, response types and URLs. The bridge returns response status, headers, body and final response URL. A safe network policy must be validated against the actual scraper/provider/CDN set and redirect chains.
+- `public/js/share.js` makes synchronous native HTTP calls to multiple resolver services (including Aplmate, Spotidown/Spotimate, YTMP3-related endpoints and Convert1s), polls resolver-provided status/download URLs, then calls native `downloadFile` with the final resolved URL and platform-specific headers. These dynamically returned URLs explain why a naive static host allowlist could break existing share/download flows.
+- `public/js/share.js#getFolderForPlatform` builds ShareActivity download folders from the saved `mori_download_path` preference (default `CUYAX`) plus a platform subfolder. `public/js/ui/nativeDownload.js` separately reads `mori_download_path` and `mori_music_path`, normalizes them, applies platform categorization, and uses Capacitor Filesystem. These user-facing custom-folder preferences must be preserved while native code independently validates final filesystem destinations.
+- The repository currently has only three Android test source files in the inspected tree: a generic unit test, a generic instrumented test, and `OkHttpCancellationRuntimeTest`. No dedicated cookie-matching, bridge-origin, URL redirect-policy, or filesystem-containment tests were found in those test paths.
+
+### Consolidated remediation order
+
+1. Harden ShareActivity's navigation boundary first: external destinations must leave the privileged WebView; keep the local share page and its required bridge calls working.
+2. Introduce a shared, testable native URL/redirect policy for both Activity bridges and download requests. Inventory supported scraper/resolver/CDN destinations before choosing policy; do not block arbitrary legitimate provider responses by guessing a short allowlist.
+3. Replace both host-only cookie jars with correct OkHttp cookie matching and expiry behavior. Add host, path, Secure, expiry, and same-name/different-path tests.
+4. Introduce a shared canonical output-path validator for ShareActivity downloads and MainActivity base64 writes. Preserve configured CUYAX folders and platform subfolders; reject traversal and paths outside approved roots.
+5. Gate `installApk` behind a trusted explicit update confirmation and verify the target file/location before launching the system installer.
+6. Add instrumentation/regression coverage for external navigation, redirect chains, representative scraper providers, share resolvers, download destinations, custom folders, history persistence, and cancellation before changing runtime behavior.
+
+No application source, WebView setting, scraper, cookie, download, or installer behavior was changed. No runtime, emulator, or physical-device security test was performed. Existing test coverage is insufficient to justify a broad bridge or URL-policy change without first adding targeted regression tests.
