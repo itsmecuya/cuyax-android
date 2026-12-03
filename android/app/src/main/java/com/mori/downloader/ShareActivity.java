@@ -532,8 +532,8 @@ public class ShareActivity extends AppCompatActivity {
                         mainHandler.post(() -> {
                             showDownloadFailedNotification(title, errMsg);
                             webView.evaluateJavascript(
-                                "window.onDownloadFailed && window.onDownloadFailed('" +
-                                esc(filename) + "', '" + esc(errMsg) + "')", null);
+                                "window.onDownloadFailed && window.onDownloadFailed(" +
+                                quoteForJavaScript(filename) + ", " + quoteForJavaScript(errMsg) + ")", null);
                         });
                         return;
                     }
@@ -740,8 +740,8 @@ public class ShareActivity extends AppCompatActivity {
                         showDownloadCompleteNotification(title);
                         if (webView != null) {
                             webView.evaluateJavascript(
-                                "window.onDownloadComplete && window.onDownloadComplete('" +
-                                esc(filename) + "', '" + esc(saved.getAbsolutePath()) + "')", null);
+                                "window.onDownloadComplete && window.onDownloadComplete(" +
+                                quoteForJavaScript(filename) + ", " + quoteForJavaScript(saved.getAbsolutePath()) + ")", null);
                         }
                     });
 
@@ -753,8 +753,8 @@ public class ShareActivity extends AppCompatActivity {
                     mainHandler.post(() -> {
                         showDownloadFailedNotification(title, e.getMessage());
                         webView.evaluateJavascript(
-                            "window.onDownloadFailed && window.onDownloadFailed('" +
-                            esc(filename) + "', '" + esc(e.getMessage()) + "')", null);
+                            "window.onDownloadFailed && window.onDownloadFailed(" +
+                            quoteForJavaScript(filename) + ", " + quoteForJavaScript(e.getMessage()) + ")", null);
                     });
                 } finally {
                     try {
@@ -827,10 +827,6 @@ public class ShareActivity extends AppCompatActivity {
             );
         }
 
-        private String esc(String s) {
-            if (s == null) return "";
-            return s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", "");
-        }
     }
     
     private String sanitize(String name) {
