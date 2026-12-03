@@ -358,3 +358,20 @@ Static review of `ShareActivity.java` and `AndroidManifest.xml` found the follow
 - Add regression tests for ordinary share targets, scraper requests, cancellation, redirects, filenames, folder traversal, absolute paths, MANAGE_EXTERNAL_STORAGE granted/denied, pending history, and external navigation.
 
 No application code was changed. No runtime test, emulator test, or device test was performed. The correct next engineering step is a narrowly scoped patch with regression coverage, not a blanket bridge removal or disabling the share target.
+
+
+### Cookie-jar filtering defect (2026-12-03)
+
+Further review of `ShareActivity`'s in-memory OkHttp `CookieJar` found a distinct correctness/security issue:
+
+- `saveFromResponse` stores cookies grouped only by `url.host()` and cookie name.
+- `loadForRequest(url)` returns the entire list for that host without calling `Cookie.matches(url)` and without removing expired cookies.
+- `MoriShareBridge.getCookiesForUrl(urlStr)` calls that method and serializes every returned cookie as `name=value`.
+- Therefore the bridge can return cookies for the same host even when their path does not match the requested URL, and can return expired cookies still present in the map. This is not evidence of cross-host cookie disclosure; the map is keyed by host. It also concerns this custom OkHttp jar, not all Android WebView CookieManager cookies.
+- Since the bridge is JavaScript-callable and the method returns cookie values directly, untrusted script reaching it could read app HTTP-session cookie material for that host. Mark as a concrete cookie-scope filtering defect; do not claim that it exposes every HttpOnly/WebView cookie without additional evidence.
+
+Remediation should use the normal OkHttp `CookieJar` contract: retain cookies with their domain/path/secure/expiry metadata and return only cookies for which `cookie.matches(url)` is true, discarding expired entries. Review whether JavaScript needs arbitrary cookie access at all; if retained, limit it to the current scraper request flow and avoid exposing raw cookie values to arbitrary page script. Add tests for host isolation, path matching, secure-only cookies, expiry, and same-name cookies on different paths.
+
+### Download folder preference source (2026-12-03)
+
+`public/js/share.js#getFolderForPlatform` constructs the download folder from `localStorage.mori_download_path` (default `CUYAX`) and an app-selected platform subfolder. The default UI flow is therefore a user preference, not an attacker-controlled folder derived directly from the shared URL. Nevertheless, native `downloadFile` trusts the supplied folder parameter, and the app also supports a custom download path; native-side canonical containment validation remains required because the bridge boundary must not trust renderer-provided values.
