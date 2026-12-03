@@ -29,6 +29,21 @@ assert.ok(scriptSources.length > 0, "The app must retain its local module entry 
 assert.ok(scriptSources.every((src) => !/^https?:\/\//i.test(src)),
   "The app must not declare remote executable script sources");
 
+const scraperLoader = await readFile(
+  new URL("../public/js/scrapers/index.js", import.meta.url),
+  "utf8"
+);
+assert.doesNotMatch(scraperLoader, /new\s+Function\s*\(/,
+  "The main WebView CSP must not be bypassed with dynamic code evaluation");
+assert.match(scraperLoader, /document\.createElement\(["']script["']\)/,
+  "The scraper bundle must load as a local script allowed by script-src 'self'");
+assert.match(scraperLoader, /script\.src\s*=\s*["']js\/scrapers\/bundle\.js["']/,
+  "Only the packaged local scraper bundle should be dynamically loaded");
+assert.match(scraperLoader, /script\.onload\s*=/,
+  "Scraper initialization must wait for the local bundle to load");
+assert.match(scraperLoader, /window\.__MoriCoreScrapers/,
+  "The loader must retrieve the bundle's exported global after script execution");
+
 const mainActivity = await readFile(
   new URL("../android/app/src/main/java/com/mori/downloader/MainActivity.java", import.meta.url),
   "utf8"
@@ -40,4 +55,4 @@ assert.match(mainActivity, /request\.isForMainFrame\(\)/,
 assert.doesNotMatch(mainActivity, /sniffWebView\.addJavascriptInterface|addJavascriptInterface\([^)]*sniff/i,
   "The untrusted sniffer browser must not receive the privileged native bridge");
 
-console.log("Main WebView CSP and native bridge boundary checks passed.");
+console.log("Main WebView CSP, scraper loader, and native bridge boundary checks passed.");

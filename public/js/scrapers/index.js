@@ -13,51 +13,37 @@ window.__moriDeps = { utils, urlUtils, core };
 
 let _corePromise = null;
 
-async function fetchBundleText() {
-  const urls = [
-    "js/scrapers/bundle.js",
-    "/js/scrapers/bundle.js",
-    "./js/scrapers/bundle.js",
-    "file:///android_asset/public/js/scrapers/bundle.js",
-  ];
-  for (const u of urls) {
-    try {
-      const res = await fetch(u);
-      if (res.ok) return res.text();
-    } catch (_) {}
-  }
-  // XHR fallback (Android WebView edge cases)
-  if (typeof XMLHttpRequest !== "undefined") {
-    for (const u of urls) {
-      const text = await new Promise((resolve) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", u, true);
-        xhr.onload = () => (xhr.status === 200 || (xhr.status === 0 && xhr.responseText)) ? resolve(xhr.responseText) : resolve(null);
-        xhr.onerror = () => resolve(null);
-        xhr.send();
-      });
-      if (text) return text;
-    }
-  }
-  throw new Error("[Mori] Could not load scrapers/bundle.js");
+function loadBundleScript() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "js/scrapers/bundle.js";
+    script.async = true;
+    script.onload = () => {
+      const mod = window.__MoriCoreScrapers;
+      if (mod) {
+        resolve(mod);
+      } else {
+        script.remove();
+        reject(new Error("[Mori] Scraper bundle loaded without exports."));
+      }
+    };
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("[Mori] Could not load scrapers/bundle.js"));
+    };
+    document.head.appendChild(script);
+  });
 }
 
 async function loadCoreScrapers() {
   if (_corePromise) return _corePromise;
   _corePromise = (async () => {
     try {
-      const scriptText = await fetchBundleText();
-      const fn = new Function(
-        scriptText +
-          "\nreturn typeof __MoriCoreScrapers !== 'undefined' ? __MoriCoreScrapers : (typeof window !== 'undefined' ? window.__MoriCoreScrapers : null);"
-      );
-      const mod = fn();
-
-      if (!mod) throw new Error("[Mori] Failed to instantiate core scraper modules.");
-
-      window.__MoriCoreScrapers = mod;
+      const mod = await loadBundleScript();
+      if (!mod) throw new Error("[Mori] Failed to initialize core scraper modules.");
       return mod;
     } catch (e) {
+      _corePromise = null;
       console.error("[Mori] Fatal init error:", e);
       if (typeof window.showFatalErrorModal === "function") {
         window.showFatalErrorModal(e.message || String(e));
