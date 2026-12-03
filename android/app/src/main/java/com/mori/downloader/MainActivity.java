@@ -589,6 +589,7 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
                 if (f.exists()) {
+                    f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                     f.setLastModified(System.currentTimeMillis());
                     String name = f.getName().toLowerCase();
                     String mimeType = null;
@@ -665,6 +666,7 @@ public class MainActivity extends BridgeActivity {
                     return;
                 }
 
+                file = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), file);
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 Uri apkUri = FileProvider.getUriForFile(
                     MainActivity.this,
@@ -847,6 +849,7 @@ public class MainActivity extends BridgeActivity {
                     }
 
                     if (f.exists()) {
+                        f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
                         try {
                             retriever.setDataSource(f.getAbsolutePath());
@@ -929,6 +932,7 @@ public class MainActivity extends BridgeActivity {
                     if (d3.exists()) f = d3;
                 }
                 if (f.exists()) {
+                    f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                     Uri fileUri;
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
                         fileUri = FileProvider.getUriForFile(
@@ -998,6 +1002,7 @@ public class MainActivity extends BridgeActivity {
                     if (d5.exists()) f = d5;
                 }
                 if (f.exists()) {
+                    f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                     String abs = f.getAbsolutePath();
                     boolean ok = f.delete();
                     try {
@@ -1074,6 +1079,7 @@ public class MainActivity extends BridgeActivity {
                     dir = dir.getParentFile();
                 }
                 if (dir != null && dir.exists()) {
+                    dir = SharedStoragePathPolicy.requireExistingDirectory(Environment.getExternalStorageDirectory(), dir);
                     Uri uri = FileProvider.getUriForFile(
                         MainActivity.this,
                         getApplicationContext().getPackageName() + ".fileprovider",
