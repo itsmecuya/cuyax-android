@@ -202,7 +202,13 @@ function renderServerPills(list) {
       "Server",
       lang["label-server"] || "Server",
     );
-    btn.innerHTML = `<div class="pill-name">${serverName}</div><div class="pill-sub">${srv.sub}</div>`;
+    const nameEl = document.createElement("div");
+    nameEl.className = "pill-name";
+    nameEl.textContent = serverName;
+    const subEl = document.createElement("div");
+    subEl.className = "pill-sub";
+    subEl.textContent = srv.sub;
+    btn.append(nameEl, subEl);
     btn.onclick = () => {
       selectedServer = srv.id;
       document
@@ -397,13 +403,22 @@ function renderDownloadList(result) {
       label += ` - ${dl.quality}`;
     }
 
-    btn.innerHTML = `
-      <div style="text-align: left; flex: 1; min-width: 0; padding-right: 12px;">
-        <div style="font-weight:600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${optionLabel} ${idx + 1}</div>
-        <div class="dl-type" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${label}</div>
-      </div>
-      <div class="dl-badge" style="flex-shrink: 0;">${downloadBadgeText}</div>
-    `;
+    const info = document.createElement("div");
+    info.style.cssText = "text-align:left;flex:1;min-width:0;padding-right:12px;";
+    const option = document.createElement("div");
+    option.style.cssText = "font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    option.textContent = `${optionLabel} ${idx + 1}`;
+    const type = document.createElement("div");
+    type.className = "dl-type";
+    type.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    type.textContent = label;
+    info.append(option, type);
+
+    const badge = document.createElement("div");
+    badge.className = "dl-badge";
+    badge.style.flexShrink = "0";
+    badge.textContent = downloadBadgeText;
+    btn.append(info, badge);
 
     btn.onclick = () => triggerDownload(dl, result.title || "CUYAX_Media", idx);
     downloadList.appendChild(btn);
