@@ -410,3 +410,11 @@ A focused review of `MainActivity.java`, `public/js/scrapers/httpHelper.js`, `pu
 6. Add instrumentation/regression coverage for external navigation, redirect chains, representative scraper providers, share resolvers, download destinations, custom folders, history persistence, and cancellation before changing runtime behavior.
 
 No application source, WebView setting, scraper, cookie, download, or installer behavior was changed. No runtime, emulator, or physical-device security test was performed. Existing test coverage is insufficient to justify a broad bridge or URL-policy change without first adding targeted regression tests.
+
+
+### Download output path hardening (2026-12-03)
+- Added native canonical-path containment for ShareActivity downloads. User-configured absolute or relative folders are resolved against shared storage; traversal and symlink-resolved destinations outside the shared-storage root are rejected.
+- The final output file and temporary file are each required to resolve as direct children of the validated destination directory.
+- Extracted the policy into `DownloadPathPolicy` and added JVM tests for valid nested folders, traversal rejection, sibling-prefix rejection, direct-child acceptance, and nested-output rejection.
+- This does not validate arbitrary HTTP(S) download URLs or redirects; those remain a separate bridge/network authorization issue.
+- CI on commit `6d4393a6e20390c44ce1c19eafed7f4b8bbb9048` passed, including unit tests/lint/debug APK. The extracted helper and its new tests were subsequently added on the current branch; CI for that final refactor is pending and must pass before treating the test coverage as verified.
