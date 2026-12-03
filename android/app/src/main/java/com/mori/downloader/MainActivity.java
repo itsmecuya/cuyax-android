@@ -1478,33 +1478,32 @@ public class MainActivity extends BridgeActivity {
             webView.setWebViewClient(new BridgeWebViewClient(getBridge()) {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (request == null || request.getUrl() == null) return true;
                     String url = request.getUrl().toString();
-                    if (url.startsWith("whatsapp://") || url.contains("wa.me") || url.contains("api.whatsapp.com")) {
+                    MainWebViewNavigationPolicy.Decision decision =
+                            MainWebViewNavigationPolicy.decide(
+                                    url,
+                                    request.isForMainFrame(),
+                                    request.hasGesture(),
+                                    request.isRedirect());
+                    if (decision == MainWebViewNavigationPolicy.Decision.ALLOW_LOCAL) return false;
+                    if (decision == MainWebViewNavigationPolicy.Decision.OPEN_EXTERNAL) {
                         try {
-                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                            startActivity(intent);
-                            return true;
+                            startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
                         } catch (Exception e) {
-                            return super.shouldOverrideUrlLoading(view, request);
+                            Log.w("MoriMain", "Unable to open external URL", e);
                         }
                     }
-                    return super.shouldOverrideUrlLoading(view, request);
+                    return true;
                 }
 
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                    if (url != null && (url.startsWith("whatsapp://") || url.contains("wa.me") || url.contains("api.whatsapp.com"))) {
-                        try {
-                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                            startActivity(intent);
-                            return true;
-                        } catch (Exception e) {
-                            return super.shouldOverrideUrlLoading(view, url);
-                        }
-                    }
-                    return super.shouldOverrideUrlLoading(view, url);
+                    // Legacy callback has no reliable user-gesture information:
+                    // allow only the packaged app origin and block everything else.
+                    return !MainWebViewNavigationPolicy.isTrustedLocalUrl(url);
                 }
-            });
+            });;
         }
 
         handleIntent(getIntent());
