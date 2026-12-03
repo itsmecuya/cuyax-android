@@ -314,3 +314,14 @@ No code was changed and no runtime security test was performed. Any ShareActivit
 - The exact committed lockfile was re-read (lockfileVersion 3). Selected direct/runtime package versions include axios 1.21.1, cheerio 1.2.0, form-data 4.0.6; the lockfile also pins overrides for tar 7.5.21, brace-expansion 5.1.2, undici 7.30.2, glob 14.0.6, and minimatch 11.0.10.
 - The available GitHub Actions log evidence still exposes only npm's aggregate result (3 advisories: 1 moderate, 2 high), not the full npm audit JSON or dependency paths. The connected read-only GitHub fetch surface does not expose the Dependabot alerts endpoint, and no npm audit POST was run.
 - Consequently, advisory IDs, vulnerable transitive paths, patched versions, and Android runtime reachability remain unattributed. Do not infer the vulnerable packages from the selected versions above and do not run npm audit fix blindly. A read-only npm audit --json against this exact lockfile in a local environment is still required before proposing dependency changes.
+
+
+### ShareActivity input-flow nuance (2026-12-03)
+
+A focused follow-up of ShareActivity.onCreate and public/js/share.js narrows the immediate exploitability claim:
+
+- The exported ACTION_SEND entry point extracts the first HTTP(S) URL from EXTRA_TEXT (or uses trimmed text if no match) and passes it into the local share page as window.__MORI_SHARE_URL.
+- The inspected share.js uses that value to set targetUrl, show a URL preview, detect the platform, and configure the share/download UI. No automatic top-level navigation to the shared URL was found in the inspected initialization path.
+- Nevertheless, ShareActivity's WebViewClient returns false for navigation requests, so if the local share page or a user action causes navigation to an external page, that page remains in the same WebView with both native JavaScript interfaces installed. This is a dangerous capability boundary, but the audit has not demonstrated that merely sharing an arbitrary URL automatically loads that URL or triggers a bridge call.
+
+Keep the issue high priority but describe it accurately as an unrestricted navigation policy on a privileged WebView, not as a proven remote-URL auto-load exploit. Runtime testing and a safe external-navigation policy are still required.
