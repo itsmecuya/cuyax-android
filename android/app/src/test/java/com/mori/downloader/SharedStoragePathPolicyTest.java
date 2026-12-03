@@ -18,6 +18,7 @@ public class SharedStoragePathPolicyTest {
         File root = temp.newFolder("shared");
         File file = new File(root, "Download/CUYAX/video.mp4");
         assertTrueDirectory(file.getParentFile());
+        if (!file.createNewFile()) throw new IOException("Unable to create test file");
         assertEquals(file.getCanonicalFile(),
                 SharedStoragePathPolicy.requireExistingFile(root, file));
     }
