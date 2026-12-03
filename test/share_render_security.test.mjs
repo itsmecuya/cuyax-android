@@ -17,16 +17,20 @@ function extractFunction(name) {
 }
 
 const serverRenderer = extractFunction("renderServerPills");
-assert.doesNotMatch(serverRenderer, /\.innerHTML\s*=/,
-  "Server labels must not be parsed as HTML");
+const serverHtmlAssignments = [...serverRenderer.matchAll(/\.innerHTML\s*=\s*([^;]+)/g)]
+  .map((match) => match[1].trim());
+assert.ok(serverHtmlAssignments.every((value) => value === '""' || value === "''"),
+  "Server renderer may only clear the container; dynamic HTML assignment is forbidden");
 assert.match(serverRenderer, /nameEl\.textContent\s*=\s*serverName/,
   "Server name must be rendered as text");
 assert.match(serverRenderer, /subEl\.textContent\s*=\s*srv\.sub/,
   "Server description must be rendered as text");
 
 const downloadRenderer = extractFunction("renderDownloadList");
-assert.doesNotMatch(downloadRenderer, /\.innerHTML\s*=/,
-  "Scraper-controlled download labels must not be parsed as HTML");
+const downloadHtmlAssignments = [...downloadRenderer.matchAll(/\.innerHTML\s*=\s*([^;]+)/g)]
+  .map((match) => match[1].trim());
+assert.ok(downloadHtmlAssignments.every((value) => value === '""' || value === "''"),
+  "Download renderer may only clear the container; dynamic HTML assignment is forbidden");
 assert.match(downloadRenderer, /type\.textContent\s*=\s*label/,
   "Scraper-controlled type/quality labels must be rendered as text");
 assert.match(downloadRenderer, /option\.textContent\s*=/,
