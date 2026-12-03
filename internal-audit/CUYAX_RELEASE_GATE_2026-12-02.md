@@ -196,3 +196,16 @@ The remaining blockers are external or require the user's exact original logo: (
 - A complete recursive tree listing at that exact commit contains 373 entries. It still contains the same three ABI-specific `libmorisec.so` files with the same blob SHAs and byte sizes recorded above.
 - The tree contains no `.c`, `.cpp`, `morisec.h`, `CMakeLists.txt`, or scraper source/build script matching the previously missing source paths. This is a current-tree recheck, not proof that no private or separately distributed source exists.
 - The public upstream repository metadata declares GPL-3.0. This does not by itself establish that the native binary has no additional third-party components or that the corresponding source/build inputs are available. The CUYAX distribution should retain GPL and notices and remain blocked until the source provider confirms the native component's complete source and redistribution conditions.
+
+## Additional JNI reachability verification (2026-12-03)
+
+A follow-up source review makes the JNI exposure more concrete than the earlier wording:
+
+- `MainActivity` calls `System.loadLibrary("morisec")` in a static initializer and declares `getEngineSecurityKeyNative(Context, String)`.
+- Its `MoriMainBridge.getEngineSecurityKey(String)` method is annotated with `@JavascriptInterface` and invokes the native method, returning `UNAUTHORIZED_CLONE` if an exception occurs.
+- `MainActivity.onCreate` registers that bridge on the app WebView as `MoriMainBridge`.
+- `ShareActivity` also loads `morisec`; its `MoriShareBridge.getEngineSecurityKey(String)` delegates to the same native method, and the ShareActivity WebView registers that bridge under both `MoriShareBridge` and `MoriMainBridge`.
+- The JavaScript search did not find a direct call to `getEngineSecurityKey` in the searched source tree. This narrows the claim to: the native entry point is loaded and exposed to JavaScript, but a live JS invocation path has not been demonstrated from the checked source. Do not label the native library unused.
+- Checked-in JNI files are present for three ABIs: arm64-v8a (6,864 bytes; blob `e7c94037a8ddb3502551de33bc246a9e338d146a`), armeabi-v7a (6,184 bytes; blob `70739c40cd4dd78d264730c78b27e5c3a0b557d2`), and x86_64 (6,512 bytes; blob `b82ae605a9a5d39d296212157fe2115c5feb0e49`).
+
+**Security/release implication:** these libraries are part of an exposed native security bridge, not an optional image/media codec. Removing or replacing them without source, owner authorization, and behavior tests could change clone-detection/security behavior. Keep all three binaries intact pending a rights/source decision.
