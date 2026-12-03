@@ -99,14 +99,28 @@ public class MainActivity extends BridgeActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFolderCallbackId = null;
 
+    private static String buildHttpErrorJson(Throwable error) {
+        JSONObject payload = new JSONObject();
+        try {
+            String message = error != null && error.getMessage() != null
+                    ? error.getMessage()
+                    : (error != null ? error.getClass().getSimpleName() : "Unknown error");
+            payload.put("status", 0);
+            payload.put("data", "");
+            payload.put("error", message);
+        } catch (Exception ignored) {}
+        return payload.toString();
+    }
+
     private void sendFolderCallback(String callbackId, String path) {
         mainHandler.post(() -> {
             try {
                 WebView webView = getBridge() != null ? getBridge().getWebView() : null;
                 if (webView != null) {
-                    String js = "if (window.__moriFolderCallback && window.__moriFolderCallback['" + callbackId + "']) { " +
-                                "  window.__moriFolderCallback['" + callbackId + "'](" + JSONObject.quote(path != null ? path : "") + "); " +
-                                "  delete window.__moriFolderCallback['" + callbackId + "']; " +
+                    String quotedCallbackId = ShareActivity.quoteForJavaScript(callbackId);
+                    String js = "if (window.__moriFolderCallback && window.__moriFolderCallback[" + quotedCallbackId + "]) { " +
+                                "  window.__moriFolderCallback[" + quotedCallbackId + "](" + ShareActivity.quoteForJavaScript(path) + "); " +
+                                "  delete window.__moriFolderCallback[" + quotedCallbackId + "]; " +
                                 "}";
                     webView.evaluateJavascript(js, null);
                 }
@@ -215,8 +229,8 @@ public class MainActivity extends BridgeActivity {
                 try {
                     result = httpRequest(optionsJson, reqId);
                 } catch (Throwable t) {
-                    String msg = t.getMessage() != null ? t.getMessage().replace("\"", "'") : t.getClass().getSimpleName();
-                    result = "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
+                    result = buildHttpErrorJson(t);
+
                 }
                 final String finalResult = result;
                 final String quotedReqId = JSONObject.quote(reqId != null ? reqId : "");
@@ -365,8 +379,8 @@ public class MainActivity extends BridgeActivity {
             } catch (Throwable e) {
                 Log.e("MoriMain", "httpRequest error: " + e.getMessage());
                 if (reqId != null && !reqId.isEmpty() && call != null) activeHttpCalls.remove(reqId, call);
-                String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
-                return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
+                return buildHttpErrorJson(e);
+
             }
         }
 
@@ -1531,14 +1545,15 @@ public class MainActivity extends BridgeActivity {
             if ("text/plain".equals(type)) {
                 String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
                 if (sharedText != null) {
-                    final String escapedText = sharedText.replace("'", "\\'").replace("\"", "\\\"").replace("\n", " ");
+                    final String quotedText = ShareActivity.quoteForJavaScript(sharedText);
+                    final String shareEventJson = "{\"text\":" + quotedText + "}";
                     getBridge().getWebView().postDelayed(new Runnable() {
                         @Override
                         public void run() {
-                            getBridge().getWebView().evaluateJavascript("window.moriShareText = '" + escapedText + "';", null);
-                            getBridge().triggerWindowJSEvent("moriShareIntent", "{ \"text\": \"" + escapedText + "\" }");
+                            getBridge().getWebView().evaluateJavascript("window.moriShareText = " + quotedText + ";", null);
+                            getBridge().triggerWindowJSEvent("moriShareIntent", shareEventJson);
                         }
-                    }, 1000);
+                    }, 1000);                    }, 1000);
                 }
             }
         }
