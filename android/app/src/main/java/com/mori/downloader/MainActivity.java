@@ -412,19 +412,22 @@ public class MainActivity extends BridgeActivity {
             try {
                 if (base64Data == null || fileName == null || base64Data.isEmpty() || fileName.isEmpty()) return false;
                 byte[] bytes = Base64.decode(base64Data, Base64.NO_WRAP);
-                
+
+                File allowedRoot = null;
                 File dir = null;
                 boolean hasAllFiles = hasAllFilesPermission();
                 if (hasAllFiles && folder != null && !folder.isEmpty()) {
-                    dir = new File(Environment.getExternalStorageDirectory(), folder.replaceFirst("^/+", ""));
+                    allowedRoot = Environment.getExternalStorageDirectory();
+                    File requested = new File(allowedRoot, folder.replaceFirst("^/+", ""));
+                    dir = DownloadPathPolicy.resolveDirectory(allowedRoot, requested);
                 }
-                
+
                 if (dir == null || !dir.exists()) {
-                    File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    allowedRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                     String sub = "Mori";
                     if (folder != null && !folder.isEmpty()) {
                         String clean = folder.replaceFirst("^/+", "");
-                        if (clean.toLowerCase().startsWith("download/")) {
+                        if (clean.toLowerCase(java.util.Locale.ROOT).startsWith("download/")) {
                             sub = clean.substring(9).replaceFirst("^/+", "");
                         } else if (clean.equalsIgnoreCase("download")) {
                             sub = "Mori";
@@ -432,23 +435,21 @@ public class MainActivity extends BridgeActivity {
                             sub = "Mori/" + clean;
                         }
                     }
-                    dir = new File(downloadsDir, sub);
+                    dir = DownloadPathPolicy.resolveDirectory(allowedRoot, new File(allowedRoot, sub));
                 }
-                
-                if (!dir.exists()) {
-                    dir.mkdirs();
-                }
-                
-                File targetFile = new File(dir, fileName);
+
+                if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) return false;
+                dir = DownloadPathPolicy.resolveDirectory(allowedRoot, dir);
+                File targetFile = DownloadPathPolicy.requireDirectChild(dir, new File(dir, fileName));
                 try (FileOutputStream fos = new FileOutputStream(targetFile)) {
                     fos.write(bytes);
                     fos.flush();
                 }
-                
+
                 MediaScannerConnection.scanFile(MainActivity.this, new String[]{targetFile.getAbsolutePath()}, null, null);
                 return true;
             } catch (Exception e) {
-                Log.e("MoriMain", "saveBase64File error: " + e.getMessage());
+                Log.e("MoriMain", "saveBase64File rejected or failed: " + e.getMessage());
                 return false;
             }
         }

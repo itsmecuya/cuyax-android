@@ -50,6 +50,21 @@ public class DownloadPathPolicyTest {
         assertRejectedChild(folder, new File(folder, "nested/video.mp4"));
     }
 
+    @Test
+    public void rejectsTraversalInOutputFileName() throws Exception {
+        File root = temp.newFolder("storage");
+        File folder = new File(root, "CUYAX");
+        assertRejectedChild(folder, new File(folder, "../outside.txt"));
+    }
+
+    @Test
+    public void rejectsAbsoluteOutputFileNameOutsideFolder() throws Exception {
+        File root = temp.newFolder("storage");
+        File folder = new File(root, "CUYAX");
+        File outside = new File(root, "outside.txt");
+        assertRejectedChild(folder, outside);
+    }
+
     private void assertRejected(File root, File target) throws Exception {
         try {
             DownloadPathPolicy.resolveDirectory(root, target);
