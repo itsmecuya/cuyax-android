@@ -209,3 +209,15 @@ A follow-up source review makes the JNI exposure more concrete than the earlier 
 - Checked-in JNI files are present for three ABIs: arm64-v8a (6,864 bytes; blob `e7c94037a8ddb3502551de33bc246a9e338d146a`), armeabi-v7a (6,184 bytes; blob `70739c40cd4dd78d264730c78b27e5c3a0b557d2`), and x86_64 (6,512 bytes; blob `b82ae605a9a5d39d296212157fe2115c5feb0e49`).
 
 **Security/release implication:** these libraries are part of an exposed native security bridge, not an optional image/media codec. Removing or replacing them without source, owner authorization, and behavior tests could change clone-detection/security behavior. Keep all three binaries intact pending a rights/source decision.
+
+## Additional WebView security review queue (2026-12-03)
+
+Source inspection of `MainActivity.onCreate` and the app manifest identified settings that require a focused security decision before public release:
+
+- The app WebView registers `MoriMainBridge` with `addJavascriptInterface`.
+- The same WebView explicitly enables `setAllowFileAccess(true)`, `setAllowContentAccess(true)`, `setAllowFileAccessFromFileURLs(true)`, and `setAllowUniversalAccessFromFileURLs(true)`.
+- The manifest sets `android:usesCleartextTraffic="true"`.
+- The custom `BridgeWebViewClient` only special-cases WhatsApp URL patterns in the inspected override; all other navigation is delegated to the Capacitor superclass. This review has not yet established the complete set of allowed origins, remote-navigation behavior, or the superclass's enforcement for the exact Capacitor version.
+- The separate in-app Sniffer WebView is created without registering the native JavaScript bridge in the inspected code; do not conflate it with the primary Capacitor WebView.
+
+These settings may be needed for existing app functionality, so they were **not changed** in this audit-only branch. Before release, verify: (1) the primary WebView cannot navigate to untrusted remote content while retaining the privileged bridge, (2) file-origin access flags are actually required and can be narrowed, (3) cleartext HTTP use is inventoried and restricted to explicit exceptions, and (4) all required local asset/download/share flows still work after any hardening. Treat this as a high-priority security review item, not a confirmed exploit.
