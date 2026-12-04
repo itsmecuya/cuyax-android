@@ -463,3 +463,12 @@ No application source, WebView setting, scraper, cookie, download, or installer 
 - The scraper source/build inputs documented upstream (`src-scrapers/` and `scripts/compile-scrapers.mjs`) remain absent from the inspected repository tree; corresponding-source completeness remains unresolved.
 - Resolved Gradle/Maven runtime dependency license closure, exact third-party notices, APK SBOM, and binary/source correspondence remain unverified.
 - Do not publish an APK/AAB or create a public release until these blockers and device validation are completed.
+
+
+### Correction — current main tree supersedes older native-library blocker (2026-12-04)
+
+- A fresh recursive tree read at current main `2ea872a65407c0aa36b23967993c4669b5251417` returns no paths matching `libmorisec`, `scrapers.bin`, `src-scrapers`, or `compile-scrapers`.
+- Fresh reads of current `MainActivity.java` and `ShareActivity.java` confirm that neither loads `morisec` nor declares/calls `getEngineSecurityKeyNative`.
+- Therefore the three `libmorisec.so` binary redistribution/provenance blocker is **resolved for the current main build by removing the unused native component**, not by obtaining its source. CI #289's package/runtime-asset verification passed on the same commit and is consistent with this tree inspection.
+- This correction supersedes the preceding paragraph in the 2026-12-04 verification delta that described the three native binaries as still packaged. Do not repeat that old blocker.
+- Scraper source/build tooling remains a separate open source-correspondence question; the active JavaScript scraper bundle and available source files must be evaluated independently.
