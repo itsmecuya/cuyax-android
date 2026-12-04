@@ -429,3 +429,37 @@ No application source, WebView setting, scraper, cookie, download, or installer 
 - Branch change removes the dead MORI native loader/JNI methods and three ABI-specific `.so` files, removes the obsolete Gradle packaging rule, and changes CI to assert the active scraper bundle is packaged and `libmorisec.so` is absent.
 - This resolves the specific Android `.so` redistribution question for the proposed build if CI confirms they are absent. It does not clear other upstream MORI/GPL source-correspondence or third-party notice obligations.
 - Regression tests and a fresh Android build must pass before treating the change as validated.
+
+
+## Verification delta — 2026-12-04
+
+### Main-branch policy and CI result
+
+- Commit `d0e3e74472964158e60311bf2f907dd320a5c7f1` corrected `SECURITY.md`: supported version now reflects CUYAX `1.0.x`, the empty email destination was removed, private GitHub Security Advisory reporting is documented, and no fixed acknowledgement SLA is promised.
+- CI run #289 (`47297224020`) for this exact main commit completed successfully:
+  - `npm ci` and JavaScript tests passed.
+  - Android Unit Tests passed.
+  - Android Lint passed.
+  - Debug APK assembly and package/runtime-asset verification passed.
+  - Checksum generation and artifact upload passed.
+  - Emulator smoke test was skipped; this run does not prove runtime launch or physical-device behavior.
+- Private CI artifact `CUYAX-debug-APK`: 7,980,359 bytes; artifact digest `sha256:0179837260b94f2d6efac2ec59b45885ba816d696e7c64db1fc9501fb709fc0c`; created 2026-12-04 08:28 UTC; expires 2026-12-07 08:28 UTC. This is a debug artifact, not a signed public release.
+
+### Rechecked native security controls
+
+- `MemoryCookieJar.java` is now path/domain/host-only/Secure aware, keys cookies by name + domain + path + host-only scope, and prunes expired cookies. Its six JVM tests cover path matching, same-name path preservation, host-only/domain scope, Secure transport, expiration, and host isolation. An older audit note describing host-only cookie leakage is stale and should be considered resolved by the current implementation and tests.
+- Main and Share OkHttp clients use `PublicInternetDns`; redirects are enabled, and each redirect host resolution is still subject to the DNS policy. The policy rejects loopback, private, link-local, CGNAT, multicast, reserved, and selected special-use IPv4/IPv6 ranges. This is a public-address restriction, not a strict provider hostname allowlist; scraper providers/CDNs remain dynamic.
+- Main and Share native HTTP bridge responses are bounded by `LimitedResponseReader` (16 MiB). Native media downloads intentionally stream to disk without that response cap; this remains a separate disk-usage/rate/size control question.
+- Main WebView navigation policy keeps the bridge-bearing main WebView on the trusted `https://localhost` app origin; direct user-gesture external HTTP(S) navigation is handed to the system browser, while redirects and subframes are blocked.
+- Share WebView policy allows only its packaged local share page and `about:blank`; external direct user-gesture links leave the WebView, while subframes and redirects are blocked.
+- Main `saveBase64File` applies canonical output-directory containment and direct-child filename validation. Share native download canonicalizes its target directory under shared storage and validates both temporary and final output paths as direct children. Existing-file operations use `SharedStoragePathPolicy` to reject paths outside shared storage and non-regular files.
+- The app still intentionally supports broad user-selected storage destinations and uses `MANAGE_EXTERNAL_STORAGE` where granted. Do not remove this permission or narrow FileProvider paths without a feature-by-feature migration and device tests.
+
+### Remaining release gates (not cleared by CI #289)
+
+- No emulator launch or physical-device test was performed in run #289.
+- No signed release build was produced by this run.
+- Complete provenance, corresponding source, and reproducible build inputs for the three packaged `libmorisec.so` ABI binaries remain unresolved.
+- The scraper source/build inputs documented upstream (`src-scrapers/` and `scripts/compile-scrapers.mjs`) remain absent from the inspected repository tree; corresponding-source completeness remains unresolved.
+- Resolved Gradle/Maven runtime dependency license closure, exact third-party notices, APK SBOM, and binary/source correspondence remain unverified.
+- Do not publish an APK/AAB or create a public release until these blockers and device validation are completed.
