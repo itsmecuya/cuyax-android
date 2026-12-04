@@ -1,31 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
+    <!-- White C: compact download container -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFF1493"
-        android:strokeWidth="8"
-        android:strokeLineJoin="round"
-        android:pathData="M335,112 H196 L104,204 V308 L196,400 H335 L408,327 H314 L286,355 H235 L192,312 V216 L235,173 H335 L370,208 H464 L335,112 Z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M310,96 C250,65 170,70 115,125 C60,180 60,332 115,387 C170,442 250,447 310,416 L270,350 C225,370 180,355 155,325 C130,295 130,217 155,187 C180,157 225,142 270,162 Z" />
+    <!-- Magenta X: clean, bold brand mark -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFF9AE2"
-        android:strokeWidth="8"
-        android:strokeLineJoin="round"
-        android:pathData="M335,112 H196 L104,204 V308 L196,400 H335 L408,327" />
+        android:fillColor="#FFFF2D96"
+        android:pathData="M285,105 L350,105 L405,190 L460,105 L510,105 L435,256 L510,407 L460,407 L405,322 L350,407 L285,407 L360,256 Z" />
+    <!-- Download arrow, kept inside the C negative space -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FF050507"
-        android:strokeWidth="31"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M256,164 V294 M199,237 L256,294 L313,237" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FF050507"
-        android:strokeWidth="29"
-        android:strokeLineCap="round"
-        android:pathData="M184,334 H328" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M198,190 H232 V267 H270 L215,324 L160,267 H198 Z" />
 </vector>

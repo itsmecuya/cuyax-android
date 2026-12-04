@@ -178,3 +178,254 @@ The remaining blockers are external or require the user's exact original logo: (
 - Additional inherited project material remains outside the already-cleaned top-level README/GUIDE set: landing/index.html still identifies the product as Mori and links to the upstream Mori repository/domain; SECURITY.md and CONTRIBUTING.md still contain upstream Mori names, contacts, and links; the separate cli/ subtree also retains upstream Mori package branding. These are repository/documentation cleanup items, not proof of visible Android app UI branding. Audit and scope them deliberately; preserve attribution and required GPL notices rather than deleting provenance.
 - GitHub code search still surfaces internal Android Java package/namespace com.mori.downloader, native bridge names, and localStorage keys. These are implementation identifiers and should not be bulk-renamed without migration/compatibility analysis. The user-facing Android application ID remains com.cuyax.app.
 - No release/tag/publication action was taken. The public destination repository remains untouched. Outstanding release gates still include corresponding source/build inputs for the native JNI libraries and scraper bundle, GPL/third-party source compliance, release artifact verification, iOS scope decision, and real-device/platform download testing.
+
+
+## Follow-up from user-provided artwork (2026-12-03)
+
+- The user has now supplied two distinct approved 1024×1024 WebP files in the ChatGPT conversation:
+  - Launcher artwork: `cuyax_launcher_icon_original.webp`, 7,094 bytes, SHA-256 `cb1745271fdeebca0e6311a913d95de5b5ce331cf22736347d5978e82b8d05c8`.
+  - Splash artwork: `cuyax_launcher_full.webp`, 17,866 bytes, SHA-256 `540ea5a3eaefd4589a6b5e28275bfe9ef827f2c335f2973534813d24a36e9af5`.
+- These are now available as conversation attachments, so the earlier "logo not supplied" blocker is resolved. They have NOT yet been committed into the repository or integrated into Android resources; binary transfer and build verification remain outstanding.
+- Preserve the two files as separate resources: the launcher icon uses the icon artwork, while the splash/loading screen uses the full artwork. Do not crop, redraw, recolor, or merge them. Use Android-compatible WebP resources and verify rounded launcher masking and splash background blending on device.
+- The three `libmorisec.so` binaries are confirmed identical to the pinned upstream MORI commit, but that is provenance only, not a license grant or corresponding-source compliance. The upstream commit introduced them without native source/build inputs, and the required native source/build recipe remains unavailable in the inspected upstream tree. Keep public source/APK release blocked until rights and corresponding source are resolved.
+
+
+## Recheck of upstream MORI current default branch (2026-12-03)
+
+- GitHub API reports `coflyn/Mori` default branch `main` at commit `cf1612ba0aa81bbc5570e602e67d65586d7f0eba` (repository last pushed 2026-12-02).
+- A complete recursive tree listing at that exact commit contains 373 entries. It still contains the same three ABI-specific `libmorisec.so` files with the same blob SHAs and byte sizes recorded above.
+- The tree contains no `.c`, `.cpp`, `morisec.h`, `CMakeLists.txt`, or scraper source/build script matching the previously missing source paths. This is a current-tree recheck, not proof that no private or separately distributed source exists.
+- The public upstream repository metadata declares GPL-3.0. This does not by itself establish that the native binary has no additional third-party components or that the corresponding source/build inputs are available. The CUYAX distribution should retain GPL and notices and remain blocked until the source provider confirms the native component's complete source and redistribution conditions.
+
+## Additional JNI reachability verification (2026-12-03)
+
+A follow-up source review makes the JNI exposure more concrete than the earlier wording:
+
+- `MainActivity` calls `System.loadLibrary("morisec")` in a static initializer and declares `getEngineSecurityKeyNative(Context, String)`.
+- Its `MoriMainBridge.getEngineSecurityKey(String)` method is annotated with `@JavascriptInterface` and invokes the native method, returning `UNAUTHORIZED_CLONE` if an exception occurs.
+- `MainActivity.onCreate` registers that bridge on the app WebView as `MoriMainBridge`.
+- `ShareActivity` also loads `morisec`; its `MoriShareBridge.getEngineSecurityKey(String)` delegates to the same native method, and the ShareActivity WebView registers that bridge under both `MoriShareBridge` and `MoriMainBridge`.
+- The JavaScript search did not find a direct call to `getEngineSecurityKey` in the searched source tree. This narrows the claim to: the native entry point is loaded and exposed to JavaScript, but a live JS invocation path has not been demonstrated from the checked source. Do not label the native library unused.
+- Checked-in JNI files are present for three ABIs: arm64-v8a (6,864 bytes; blob `e7c94037a8ddb3502551de33bc246a9e338d146a`), armeabi-v7a (6,184 bytes; blob `70739c40cd4dd78d264730c78b27e5c3a0b557d2`), and x86_64 (6,512 bytes; blob `b82ae605a9a5d39d296212157fe2115c5feb0e49`).
+
+**Security/release implication:** these libraries are part of an exposed native security bridge, not an optional image/media codec. Removing or replacing them without source, owner authorization, and behavior tests could change clone-detection/security behavior. Keep all three binaries intact pending a rights/source decision.
+
+## Additional WebView security review queue (2026-12-03)
+
+Source inspection of `MainActivity.onCreate` and the app manifest identified settings that require a focused security decision before public release:
+
+- The app WebView registers `MoriMainBridge` with `addJavascriptInterface`.
+- The same WebView explicitly enables `setAllowFileAccess(true)`, `setAllowContentAccess(true)`, `setAllowFileAccessFromFileURLs(true)`, and `setAllowUniversalAccessFromFileURLs(true)`.
+- The manifest sets `android:usesCleartextTraffic="true"`.
+- The custom `BridgeWebViewClient` only special-cases WhatsApp URL patterns in the inspected override; all other navigation is delegated to the Capacitor superclass. This review has not yet established the complete set of allowed origins, remote-navigation behavior, or the superclass's enforcement for the exact Capacitor version.
+- The separate in-app Sniffer WebView is created without registering the native JavaScript bridge in the inspected code; do not conflate it with the primary Capacitor WebView.
+
+These settings may be needed for existing app functionality, so they were **not changed** in this audit-only branch. Before release, verify: (1) the primary WebView cannot navigate to untrusted remote content while retaining the privileged bridge, (2) file-origin access flags are actually required and can be narrowed, (3) cleartext HTTP use is inventoried and restricted to explicit exceptions, and (4) all required local asset/download/share flows still work after any hardening. Treat this as a high-priority security review item, not a confirmed exploit.
+
+### ShareActivity-specific WebView exposure
+
+Further inspection of `ShareActivity.setupWebView()` confirms a second privileged WebView surface:
+
+- Loads the local asset `file:///android_asset/public/share.html`.
+- Enables JavaScript and DOM storage; enables file/content access, file-origin access, and universal access from file URLs.
+- Sets `MIXED_CONTENT_ALWAYS_ALLOW`.
+- Registers the same native bridge object under both `MoriShareBridge` and `MoriMainBridge`, including the `getEngineSecurityKey` JNI wrapper and other native file/share methods.
+- Its inspected `shouldOverrideUrlLoading(WebView, WebResourceRequest)` returns `false` unconditionally, delegating navigation to WebView rather than explicitly restricting the privileged page to the local asset origin.
+- The manifest declares `ShareActivity` exported for `ACTION_SEND` / `text/plain`.
+
+This combination deserves priority review: verify whether any user-controlled share content or link can cause the privileged WebView to navigate to remote/untrusted content while the JavaScript interfaces remain registered. No exploit was demonstrated and no runtime test was performed. Before release, establish an explicit local-origin/navigation policy and test the share flow, while retaining existing native functionality. Do not treat the current local initial URL alone as proof of safe navigation.
+
+
+## CI and follow-up security verification (2026-12-03)
+
+### Pull-request CI run #244
+
+- Workflow run: `47031675666`, commit `e8e33219fe33ee8f0c9f61b47abb4ca4c6c2f3cf`.
+- JavaScript tests, Capacitor sync, Android Lint, Debug APK assembly, package/MORI runtime asset checks, checksum generation, and artifact upload all completed successfully.
+- The produced APK metadata is `com.cuyax.app`, versionName `1.0.0`, versionCode `35`.
+- The APK contains `assets/public/js/scrapers/bundle.js` and all three `libmorisec.so` ABI entries (arm64-v8a, armeabi-v7a, x86_64).
+- Artifact: `CUYAX-debug-APK`, artifact id `15682539957`, uploaded ZIP size 7,982,736 bytes, archive SHA-256 `ab9a43cd98da72a7a7b2826f6b0f95fc0579b76dd4cadcfc72a04292cd84750c`. Retention is three days; this digest is for the artifact ZIP, not the APK itself.
+- Important test-scope correction: the emulator smoke-test step was **skipped by workflow condition**, not executed. The current workflow only runs it for an explicit `workflow_dispatch` with `run_emulator=true`. Therefore CI #244 proves build/package checks, not Android runtime launch.
+- Gradle emitted a non-fatal notice that `libmorisec.so` could not be stripped and was packaged as-is. Preserve the binaries; investigate reproducible native packaging/source later.
+- GitHub Actions emitted maintenance warnings for `actions/setup-java@v4` and Node 20 runtime compatibility. These did not fail the run and should be handled as separate maintenance work, not mixed into security fixes.
+
+### npm audit signal requires package-level attribution
+
+- During `npm ci`, npm reported three vulnerabilities: one moderate and two high.
+- The CI log available for this run reports the aggregate count only; it does not identify advisory IDs, affected package paths, fixed versions, or whether each issue is reachable in the shipped Android runtime.
+- Do not run `npm audit fix` blindly and do not infer the vulnerable packages from the aggregate count. Next safe step is a read-only `npm audit --json` (or equivalent audit report) against the exact lockfile, followed by dependency-path and runtime reachability review. Only then propose minimal pinned updates and run existing tests.
+- This remains an open release gate until the exact advisories are identified and dispositioned.
+
+### ShareActivity source recheck
+
+The current branch source was re-opened after the previous queue entry and confirms:
+
+- `ShareActivity` is exported and accepts `ACTION_SEND` with `text/plain`.
+- It reads `Intent.EXTRA_TEXT`, extracts the first `https?://\\S+` match (or uses trimmed text), then loads the local `file:///android_asset/public/share.html`.
+- Its WebView enables JavaScript, DOM storage, file/content access, file-origin access, universal file-origin access, and `MIXED_CONTENT_ALWAYS_ALLOW`.
+- It registers the native bridge object as both `MoriShareBridge` and `MoriMainBridge`.
+- The inspected `shouldOverrideUrlLoading(WebView, WebResourceRequest)` returns `false` unconditionally.
+- The inspected config injection escapes backslashes, single quotes, LF and CR before assigning the shared URL. This is useful input handling, but does not solve the separate privileged-WebView navigation/origin problem.
+
+No exploit was demonstrated. No runtime security test was performed and no WebView settings were changed. Treat the combination as a high-priority hardening requirement: define and enforce a local-origin-only policy for the privileged share page, ensure external links are opened outside the bridge-bearing WebView, review all bridge methods for authorization and input validation, and test legitimate share/download behavior before modifying the code.
+
+### Current release gate
+
+- CI #244: build/package checks passed; emulator runtime smoke test not run.
+- Dependency audit workflow #8: passed dependency graph resolution and corrected unresolved-dependency guard; it is not an npm advisory scan or Android license/SBOM audit.
+- npm vulnerability aggregate: 3 reported (1 moderate, 2 high), exact advisories unknown.
+- ShareActivity and primary WebView privilege boundaries remain unverified.
+- Native MORI source/build provenance, redistribution rights, and corresponding-source obligations remain unresolved.
+- Branding assets are not yet integrated and must remain separate launcher/splash inputs. Re-check actual attachment availability before attempting binary integration.
+- PR #4 remains draft. No merge, release, signing-key change, destructive device action, or manual workflow dispatch was performed.
+
+
+### Native JavaScript bridge capability inventory (2026-12-03)
+
+A source-level inventory of the `@JavascriptInterface` methods in `MoriMainBridge` and `MoriShareBridge` shows that the bridge is privileged beyond a simple UI callback API. Examples confirmed in the current branch:
+
+- Main bridge `httpRequest(optionsJson)` accepts a caller-provided URL, HTTP method, headers, and body and executes it through the app's OkHttp client. No host allowlist or scheme restriction was found in the inspected method before `Request.Builder().url(url)`.
+- Main bridge `getCookiesForUrl(urlStr)` queries Android WebView cookies for the supplied URL, then falls back to the in-memory OkHttp cookie jar.
+- Main bridge `saveBase64File(base64Data, folder, fileName)` decodes caller-supplied bytes and writes a file to external storage paths.
+- Main bridge `installApk(rawPath)` resolves a caller-supplied path and initiates the Android APK installation flow through a FileProvider URI.
+- Both bridges expose native HTTP request methods; Share bridge additionally exposes `downloadFile(url, filename, folder, headersJson, title)`, which performs an HTTP download and writes the resulting file.
+- Both bridges expose methods for pending share-history persistence and retrieval; the main bridge also exposes settings and download-service controls.
+
+These are capabilities intentionally used by the app's trusted local JavaScript and are not by themselves proof of a vulnerability. However, when combined with a bridge-bearing WebView whose navigation policy is not explicitly local-origin-only, they materially increase the impact if untrusted content can execute in that WebView. Potential impact classes include access to app-held WebView cookies, arbitrary app-originated HTTP requests, writing files, and invoking the APK installation UI. No exploit chain was demonstrated and no runtime test was performed.
+
+**Required release work:** (1) enforce strict local-origin navigation for every bridge-bearing WebView and open external links outside it; (2) review each bridge method and add narrow host/path/scheme allowlists where appropriate; (3) avoid exposing cookie retrieval to generic JavaScript; (4) constrain file writes to canonical app-owned output directories and sanitize path components; (5) ensure APK installation can only be initiated from a deliberate trusted UI flow; and (6) regression-test all existing scraper, download, history, and share workflows after hardening. Do not remove bridge methods wholesale or change behavior without functional tests.
+
+
+## Primary WebView navigation-policy verification (2026-12-03)
+
+A version-pinned review of the exact Capacitor Android source used by the project (@capacitor/android 7.6.8, upstream tag 7.6.8) resolves part of the earlier uncertainty:
+
+- MainActivity installs a BridgeWebViewClient and overrides both shouldOverrideUrlLoading overloads only to handle WhatsApp links; all other requests delegate to super.
+- In Capacitor 7.6.8, BridgeWebViewClient.shouldOverrideUrlLoading delegates to Bridge.launchIntent(Uri).
+- Bridge.launchIntent allows the app's own origin and explicitly configured server.allowNavigation hosts; other navigation is handed to an external ACTION_VIEW intent and cancelled in the WebView. The checked-in capacitor.config.json contains no server.allowNavigation entry.
+- Therefore, the primary Capacitor WebView has a restrictive default top-level navigation policy in the inspected configuration. This narrows the earlier concern: do not describe MainActivity as confirmed to allow arbitrary remote top-level navigation. Re-check if remote server configuration, live-update/deploy configuration, plugins, or a future allowNavigation entry changes.
+- This policy does not remove the separate risks from the bridge methods themselves if untrusted JavaScript can execute within the trusted app origin (for example through an XSS or compromised asset/dependency). The bridge capability review remains relevant.
+- The policy does not protect ShareActivity: its standalone WebViewClient.shouldOverrideUrlLoading still returns false unconditionally, and its MoriShareBridge/MoriMainBridge interfaces remain registered. Treat ShareActivity as the confirmed higher-priority navigation boundary to harden.
+
+No code was changed and no runtime security test was performed. Any ShareActivity fix must preserve the legitimate share flow while ensuring external destinations leave the bridge-bearing WebView; verify redirect, iframe, subframe, and non-HTTP scheme behavior as well as normal share/download regression cases.
+
+## npm advisory attribution status (2026-12-03)
+
+- The exact committed lockfile was re-read (lockfileVersion 3). Selected direct/runtime package versions include axios 1.21.1, cheerio 1.2.0, form-data 4.0.6; the lockfile also pins overrides for tar 7.5.21, brace-expansion 5.1.2, undici 7.30.2, glob 14.0.6, and minimatch 11.0.10.
+- The available GitHub Actions log evidence still exposes only npm's aggregate result (3 advisories: 1 moderate, 2 high), not the full npm audit JSON or dependency paths. The connected read-only GitHub fetch surface does not expose the Dependabot alerts endpoint, and no npm audit POST was run.
+- Consequently, advisory IDs, vulnerable transitive paths, patched versions, and Android runtime reachability remain unattributed. Do not infer the vulnerable packages from the selected versions above and do not run npm audit fix blindly. A read-only npm audit --json against this exact lockfile in a local environment is still required before proposing dependency changes.
+
+
+### ShareActivity input-flow nuance (2026-12-03)
+
+A focused follow-up of ShareActivity.onCreate and public/js/share.js narrows the immediate exploitability claim:
+
+- The exported ACTION_SEND entry point extracts the first HTTP(S) URL from EXTRA_TEXT (or uses trimmed text if no match) and passes it into the local share page as window.__MORI_SHARE_URL.
+- The inspected share.js uses that value to set targetUrl, show a URL preview, detect the platform, and configure the share/download UI. No automatic top-level navigation to the shared URL was found in the inspected initialization path.
+- Nevertheless, ShareActivity's WebViewClient returns false for navigation requests, so if the local share page or a user action causes navigation to an external page, that page remains in the same WebView with both native JavaScript interfaces installed. This is a dangerous capability boundary, but the audit has not demonstrated that merely sharing an arbitrary URL automatically loads that URL or triggers a bridge call.
+
+Keep the issue high priority but describe it accurately as an unrestricted navigation policy on a privileged WebView, not as a proven remote-URL auto-load exploit. Runtime testing and a safe external-navigation policy are still required.
+
+
+## ShareActivity native bridge input and filesystem audit (2026-12-03)
+
+Static review of `ShareActivity.java` and `AndroidManifest.xml` found the following concrete input-validation gaps. These are code-review findings, not demonstrated exploits; severity depends on whether untrusted JavaScript can reach the bridge and the app's Android storage grants.
+
+### High-priority findings
+
+1. **Unrestricted native HTTP request destinations.** `MoriShareBridge.httpRequest` accepts a caller-provided `url`, appends caller-provided query parameters, headers, method and body, then passes the URL directly to `Request.Builder().url(url)`. No explicit scheme, hostname, private-network, loopback, or redirect policy is enforced in this bridge method. OkHttp's own URL parser limits supported schemes, but that is not an application-level destination allowlist. If invoked by untrusted page script, this becomes an app-originated request primitive and may reach internal HTTP services. `sharedClient` follows redirects by default, so any future destination guard must also consider redirect destinations.
+
+2. **Download destination folder is caller-controlled.** `downloadFile` accepts `folder`; when `Environment.isExternalStorageManager()` is true, an absolute folder is used directly, otherwise the supplied relative path is joined to the external-storage root. There is no canonical-path containment check against an approved download root. Filename sanitization removes common filename separators, but does not constrain the folder. The exact write scope depends on storage access granted on the device. A safe fix must canonicalize the final directory and enforce containment in approved roots, and reject traversal/absolute paths outside those roots.
+
+3. **Download request destination and redirect policy are not constrained.** `downloadFile` passes the supplied URL directly to OkHttp and uses a client configured with redirect following. If the bridge is reached by untrusted script, it can cause native network fetches to arbitrary reachable HTTP(S) destinations and write their response bodies to the chosen destination. Add URL scheme/host policy and redirect validation without breaking legitimate scraper CDN/media hosts.
+
+### Additional exposure / design notes
+
+- `ShareActivity` is exported for `ACTION_SEND` with `text/plain`, so other apps can invoke its share UI. This is expected product behavior and is not itself a vulnerability. The shared text is parsed for the first HTTP(S) URL and injected into the local page as data; source review did not find automatic navigation to that URL on initialization.
+- Both `MoriShareBridge` and `MoriMainBridge` names point to the same bridge object in this Activity. The exposed methods include engine-key retrieval, scraper binary retrieval, HTTP requests/cancellation, cookie lookup from the bridge's in-memory OkHttp cookie jar, file download, pending-history read/write/clear, dismiss and toast. This is a broad privileged interface for a WebView that currently permits arbitrary top-level navigation.
+- `getCookiesForUrl` reads the app's in-memory OkHttp cookie jar for a caller-selected URL. The inspected jar is host-keyed and uses OkHttp cookie matching; this is distinct from Android WebView's CookieManager and should not be described as exposing all browser cookies.
+- `savePendingHistory` writes caller-provided JSON into app SharedPreferences; `getPendingHistoryList` and `clearPendingHistoryList` read/delete that pending list. This is app-local state integrity/availability exposure if untrusted script reaches the bridge.
+- Manifest currently sets `android:usesCleartextTraffic="true"` application-wide. This increases the impact of broad native HTTP request capability for cleartext endpoints; determine actual HTTP usage before narrowing it and regression-test scrapers.
+- `ShareActivity` being exported is needed for the Android share target; do not remove the intent filter or disable the feature as a blanket mitigation.
+
+### Required remediation / verification before release
+
+- Replace unrestricted ShareActivity navigation with a strict local-page policy. External HTTP(S) destinations must leave the bridge-bearing WebView; reject non-HTTP(S) schemes except narrowly required, explicitly handled intents. Consider redirect and subframe behavior; do not rely only on the initial shared URL parser.
+- Keep the native bridge reachable only from the trusted local share page. Consider removing the duplicate `MoriMainBridge` alias from ShareActivity if no compatibility requirement exists; verify all `share.js` call sites first.
+- Validate every bridge URL as HTTP(S), reject credentials and malformed hosts, and define a conservative destination policy appropriate for scraper/CDN behavior. Validate redirect destinations too; avoid a simplistic fixed-host list that silently breaks supported platforms.
+- Canonicalize download directories and require the resolved path to remain under approved download roots. Reject absolute external paths and `..` traversal unless an explicit user-selected SAF destination is used.
+- Bound download response size/time and ensure response bodies are closed on every error path. Preserve existing async download completion/history behavior.
+- Add regression tests for ordinary share targets, scraper requests, cancellation, redirects, filenames, folder traversal, absolute paths, MANAGE_EXTERNAL_STORAGE granted/denied, pending history, and external navigation.
+
+No application code was changed. No runtime test, emulator test, or device test was performed. The correct next engineering step is a narrowly scoped patch with regression coverage, not a blanket bridge removal or disabling the share target.
+
+
+### Cookie-jar filtering defect (2026-12-03)
+
+Further review of `ShareActivity`'s in-memory OkHttp `CookieJar` found a distinct correctness/security issue:
+
+- `saveFromResponse` stores cookies grouped only by `url.host()` and cookie name.
+- `loadForRequest(url)` returns the entire list for that host without calling `Cookie.matches(url)` and without removing expired cookies.
+- `MoriShareBridge.getCookiesForUrl(urlStr)` calls that method and serializes every returned cookie as `name=value`.
+- Therefore the bridge can return cookies for the same host even when their path does not match the requested URL, and can return expired cookies still present in the map. This is not evidence of cross-host cookie disclosure; the map is keyed by host. It also concerns this custom OkHttp jar, not all Android WebView CookieManager cookies.
+- Since the bridge is JavaScript-callable and the method returns cookie values directly, untrusted script reaching it could read app HTTP-session cookie material for that host. Mark as a concrete cookie-scope filtering defect; do not claim that it exposes every HttpOnly/WebView cookie without additional evidence.
+
+Remediation should use the normal OkHttp `CookieJar` contract: retain cookies with their domain/path/secure/expiry metadata and return only cookies for which `cookie.matches(url)` is true, discarding expired entries. Review whether JavaScript needs arbitrary cookie access at all; if retained, limit it to the current scraper request flow and avoid exposing raw cookie values to arbitrary page script. Add tests for host isolation, path matching, secure-only cookies, expiry, and same-name cookies on different paths.
+
+### Download folder preference source (2026-12-03)
+
+`public/js/share.js#getFolderForPlatform` constructs the download folder from `localStorage.mori_download_path` (default `CUYAX`) and an app-selected platform subfolder. The default UI flow is therefore a user preference, not an attacker-controlled folder derived directly from the shared URL. Nevertheless, native `downloadFile` trusts the supplied folder parameter, and the app also supports a custom download path; native-side canonical containment validation remains required because the bridge boundary must not trust renderer-provided values.
+
+
+## MainActivity bridge and JavaScript call-site audit (2026-12-03)
+
+A focused review of `MainActivity.java`, `public/js/scrapers/httpHelper.js`, `public/js/share.js`, and `public/js/ui/nativeDownload.js` confirms that the same privileged bridge patterns exist in the primary app flow. The findings below are static source observations; no exploit or runtime behavior was demonstrated.
+
+### Confirmed MainActivity findings
+
+1. **The primary app uses the same host-only cookie jar defect.** Its static `memoryCookieJar` stores cookies by host and cookie name, then returns all cookies for that host without calling `Cookie.matches(url)` or pruning expired cookies. `MoriMainBridge.getCookiesForUrl` first asks Android WebView's CookieManager and, if no value is returned, falls back to this custom jar. The defect therefore applies to the fallback OkHttp cookie store in MainActivity as well as ShareActivity. Do not conflate this custom jar with all WebView cookies.
+
+2. **The primary app's native HTTP bridge is a broad request primitive.** `MoriMainBridge.httpRequest` accepts JavaScript-provided URL, method, headers, parameters, body and response type, then passes the URL directly to OkHttp. The shared client follows HTTP and SSL redirects. No app-level destination allowlist or redirect destination check appears in this method. The same bridge is used by `public/js/scrapers/httpHelper.js` for normal scraper requests, so a fixed small host allowlist risks breaking supported scraper providers and CDN redirects. A safer design must derive and test the actual provider/CDN inventory, validate HTTP(S) and reject credentials/malformed destinations, and enforce policy on every redirect hop without silently dropping legitimate providers.
+
+3. **The primary app's native file-write bridge also trusts renderer paths.** `MoriMainBridge.saveBase64File(base64Data, folder, fileName)` constructs the output directory from the JavaScript-supplied folder. With All Files Access it joins that value to external storage; fallback logic also derives subdirectories from it. The reviewed method does not canonicalize the final path or enforce containment in approved output roots. A path policy must preserve the app's custom download-folder feature and the Scoped Storage fallback while rejecting traversal and absolute paths outside approved roots.
+
+4. **Native APK installation is exposed as a JavaScript bridge method.** `installApk(rawPath)` resolves a caller-provided path and launches Android's package installer UI for the resulting file. This is not silent installation, but the call should remain reachable only from an intentional trusted update/user-confirmation flow and should validate that the selected file is an expected APK within an approved location.
+
+5. **Additional file/navigation bridge methods need a shared path policy.** The same bridge exposes file opening, folder opening, thumbnail generation, media scanning, and folder selection. These methods are legitimate app functionality; path handling and user-granted URI permissions should be reviewed consistently rather than hardening only `saveBase64File`.
+
+### Confirmed JavaScript dependencies and compatibility constraints
+
+- `public/js/scrapers/httpHelper.js` prefers `MoriMainBridge` or `MoriShareBridge` and calls `httpRequestAsync` for scraper requests, with synchronous `httpRequest` as a fallback. It relies on arbitrary provider-specific headers, response types and URLs. The bridge returns response status, headers, body and final response URL. A safe network policy must be validated against the actual scraper/provider/CDN set and redirect chains.
+- `public/js/share.js` makes synchronous native HTTP calls to multiple resolver services (including Aplmate, Spotidown/Spotimate, YTMP3-related endpoints and Convert1s), polls resolver-provided status/download URLs, then calls native `downloadFile` with the final resolved URL and platform-specific headers. These dynamically returned URLs explain why a naive static host allowlist could break existing share/download flows.
+- `public/js/share.js#getFolderForPlatform` builds ShareActivity download folders from the saved `mori_download_path` preference (default `CUYAX`) plus a platform subfolder. `public/js/ui/nativeDownload.js` separately reads `mori_download_path` and `mori_music_path`, normalizes them, applies platform categorization, and uses Capacitor Filesystem. These user-facing custom-folder preferences must be preserved while native code independently validates final filesystem destinations.
+- The repository currently has only three Android test source files in the inspected tree: a generic unit test, a generic instrumented test, and `OkHttpCancellationRuntimeTest`. No dedicated cookie-matching, bridge-origin, URL redirect-policy, or filesystem-containment tests were found in those test paths.
+
+### Consolidated remediation order
+
+1. Harden ShareActivity's navigation boundary first: external destinations must leave the privileged WebView; keep the local share page and its required bridge calls working.
+2. Introduce a shared, testable native URL/redirect policy for both Activity bridges and download requests. Inventory supported scraper/resolver/CDN destinations before choosing policy; do not block arbitrary legitimate provider responses by guessing a short allowlist.
+3. Replace both host-only cookie jars with correct OkHttp cookie matching and expiry behavior. Add host, path, Secure, expiry, and same-name/different-path tests.
+4. Introduce a shared canonical output-path validator for ShareActivity downloads and MainActivity base64 writes. Preserve configured CUYAX folders and platform subfolders; reject traversal and paths outside approved roots.
+5. Gate `installApk` behind a trusted explicit update confirmation and verify the target file/location before launching the system installer.
+6. Add instrumentation/regression coverage for external navigation, redirect chains, representative scraper providers, share resolvers, download destinations, custom folders, history persistence, and cancellation before changing runtime behavior.
+
+No application source, WebView setting, scraper, cookie, download, or installer behavior was changed. No runtime, emulator, or physical-device security test was performed. Existing test coverage is insufficient to justify a broad bridge or URL-policy change without first adding targeted regression tests.
+
+
+### Download output path hardening (2026-12-03)
+- Added native canonical-path containment for ShareActivity downloads. User-configured absolute or relative folders are resolved against shared storage; traversal and symlink-resolved destinations outside the shared-storage root are rejected.
+- The final output file and temporary file are each required to resolve as direct children of the validated destination directory.
+- Extracted the policy into `DownloadPathPolicy` and added JVM tests for valid nested folders, traversal rejection, sibling-prefix rejection, direct-child acceptance, and nested-output rejection.
+- This does not validate arbitrary HTTP(S) download URLs or redirects; those remain a separate bridge/network authorization issue.
+- CI on commit `6d4393a6e20390c44ce1c19eafed7f4b8bbb9048` passed, including unit tests/lint/debug APK. The extracted helper and its new tests were subsequently added on the current branch; CI for that final refactor is pending and must pass before treating the test coverage as verified.
+
+
+## CUYAX branch follow-up: removal of unused MORI Android native binary (2026-12-03)
+
+- Source search on `fix/launcher-splash-license-audit` found no JavaScript call site for `getEngineSecurityKey` or `getScrapersBinaryBase64`; references were confined to obsolete Java bridge methods.
+- The checked-in tree does not contain `public/js/scrapers.bin`; both Activities attempted to read it and returned an empty string on failure.
+- The active scraper implementation is `public/js/scrapers/bundle.js`. Its downloader network path uses the retained `httpRequestAsync` bridge / Capacitor HTTP fallback.
+- The `libmorisec.so` load was wrapped in a catch-all and the JNI method had no call site in the checked application JavaScript. The inspected active downloader path does not require these libraries.
+- Branch change removes the dead MORI native loader/JNI methods and three ABI-specific `.so` files, removes the obsolete Gradle packaging rule, and changes CI to assert the active scraper bundle is packaged and `libmorisec.so` is absent.
+- This resolves the specific Android `.so` redistribution question for the proposed build if CI confirms they are absent. It does not clear other upstream MORI/GPL source-correspondence or third-party notice obligations.
+- Regression tests and a fresh Android build must pass before treating the change as validated.

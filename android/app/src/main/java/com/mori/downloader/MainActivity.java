@@ -52,6 +52,7 @@ import java.util.Collections;
 import org.json.JSONArray;
  
 import okhttp3.Call;
+import okhttp3.Dns;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.Headers;
@@ -74,40 +75,10 @@ import android.os.Looper;
 
 public class MainActivity extends BridgeActivity {
 
-    static {
-        try {
-            System.loadLibrary("morisec");
-        } catch (Throwable ignored) {}
-    }
-
-    public static native String getEngineSecurityKeyNative(Context context, String challenge);
-
-    private static final CookieJar memoryCookieJar = new CookieJar() {
-        private final HashMap<String, List<Cookie>> cookieStore = new HashMap<>();
-
-        @Override
-        public synchronized void saveFromResponse(HttpUrl url, List<Cookie> cookies) {
-            List<Cookie> existing = cookieStore.get(url.host());
-            HashMap<String, Cookie> map = new HashMap<>();
-            if (existing != null) {
-                for (Cookie c : existing) {
-                    map.put(c.name(), c);
-                }
-            }
-            for (Cookie c : cookies) {
-                map.put(c.name(), c);
-            }
-            cookieStore.put(url.host(), new ArrayList<>(map.values()));
-        }
-
-        @Override
-        public synchronized List<Cookie> loadForRequest(HttpUrl url) {
-            List<Cookie> cookies = cookieStore.get(url.host());
-            return cookies != null ? new ArrayList<>(cookies) : new ArrayList<>();
-        }
-    };
+    private static final MemoryCookieJar memoryCookieJar = new MemoryCookieJar();
 
     private static final OkHttpClient sharedClient = new OkHttpClient.Builder()
+            .dns(PublicInternetDns.INSTANCE)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -122,14 +93,28 @@ public class MainActivity extends BridgeActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFolderCallbackId = null;
 
+    private static String buildHttpErrorJson(Throwable error) {
+        JSONObject payload = new JSONObject();
+        try {
+            String message = error != null && error.getMessage() != null
+                    ? error.getMessage()
+                    : (error != null ? error.getClass().getSimpleName() : "Unknown error");
+            payload.put("status", 0);
+            payload.put("data", "");
+            payload.put("error", message);
+        } catch (Exception ignored) {}
+        return payload.toString();
+    }
+
     private void sendFolderCallback(String callbackId, String path) {
         mainHandler.post(() -> {
             try {
                 WebView webView = getBridge() != null ? getBridge().getWebView() : null;
                 if (webView != null) {
-                    String js = "if (window.__moriFolderCallback && window.__moriFolderCallback['" + callbackId + "']) { " +
-                                "  window.__moriFolderCallback['" + callbackId + "'](" + JSONObject.quote(path != null ? path : "") + "); " +
-                                "  delete window.__moriFolderCallback['" + callbackId + "']; " +
+                    String quotedCallbackId = ShareActivity.quoteForJavaScript(callbackId);
+                    String js = "if (window.__moriFolderCallback && window.__moriFolderCallback[" + quotedCallbackId + "]) { " +
+                                "  window.__moriFolderCallback[" + quotedCallbackId + "](" + ShareActivity.quoteForJavaScript(path) + "); " +
+                                "  delete window.__moriFolderCallback[" + quotedCallbackId + "]; " +
                                 "}";
                     webView.evaluateJavascript(js, null);
                 }
@@ -203,30 +188,6 @@ public class MainActivity extends BridgeActivity {
 
     public class MoriMainBridge {
         @JavascriptInterface
-        public String getEngineSecurityKey(String challenge) {
-            try {
-                return getEngineSecurityKeyNative(MainActivity.this, challenge);
-            } catch (Throwable e) {
-                return "UNAUTHORIZED_CLONE";
-            }
-        }
-
-        @JavascriptInterface
-        public String getScrapersBinaryBase64() {
-            try (InputStream is = getAssets().open("public/js/scrapers.bin")) {
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                int nRead;
-                byte[] data = new byte[16384];
-                while ((nRead = is.read(data, 0, data.length)) != -1) {
-                    buffer.write(data, 0, nRead);
-                }
-                return Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP);
-            } catch (Exception e) {
-                return "";
-            }
-        }
-
-        @JavascriptInterface
         public void httpRequestAsync(String optionsJson, String reqId) {
             final java.util.concurrent.atomic.AtomicBoolean cancellationFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
             if (reqId != null && !reqId.isEmpty()) httpCancellationFlags.put(reqId, cancellationFlag);
@@ -238,8 +199,8 @@ public class MainActivity extends BridgeActivity {
                 try {
                     result = httpRequest(optionsJson, reqId);
                 } catch (Throwable t) {
-                    String msg = t.getMessage() != null ? t.getMessage().replace("\"", "'") : t.getClass().getSimpleName();
-                    result = "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
+                    result = buildHttpErrorJson(t);
+
                 }
                 final String finalResult = result;
                 final String quotedReqId = JSONObject.quote(reqId != null ? reqId : "");
@@ -369,11 +330,20 @@ public class MainActivity extends BridgeActivity {
                 }
 
                 String resData;
-                if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
-                    byte[] bytes = res.body() != null ? res.body().bytes() : new byte[0];
-                    resData = Base64.encodeToString(bytes, Base64.NO_WRAP);
+                if (res.body() == null) {
+                    resData = "";
                 } else {
-                    resData = res.body() != null ? res.body().string() : "";
+                    try (InputStream responseStream = res.body().byteStream()) {
+                        byte[] responseBytes = LimitedResponseReader.read(responseStream);
+                        if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
+                            resData = Base64.encodeToString(responseBytes, Base64.NO_WRAP);
+                        } else {
+                            java.nio.charset.Charset charset = res.body().contentType() != null
+                                    ? res.body().contentType().charset(java.nio.charset.StandardCharsets.UTF_8)
+                                    : java.nio.charset.StandardCharsets.UTF_8;
+                            resData = new String(responseBytes, charset);
+                        }
+                    }
                 }
 
                 if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
@@ -388,8 +358,8 @@ public class MainActivity extends BridgeActivity {
             } catch (Throwable e) {
                 Log.e("MoriMain", "httpRequest error: " + e.getMessage());
                 if (reqId != null && !reqId.isEmpty() && call != null) activeHttpCalls.remove(reqId, call);
-                String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
-                return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
+                return buildHttpErrorJson(e);
+
             }
         }
 
@@ -420,20 +390,26 @@ public class MainActivity extends BridgeActivity {
         public boolean saveBase64File(String base64Data, String folder, String fileName) {
             try {
                 if (base64Data == null || fileName == null || base64Data.isEmpty() || fileName.isEmpty()) return false;
+                long maxEncodedLength = 4L * ((LimitedResponseReader.MAX_RESPONSE_BYTES + 2L) / 3L);
+                if (base64Data.length() > maxEncodedLength) return false;
                 byte[] bytes = Base64.decode(base64Data, Base64.NO_WRAP);
-                
+                if (bytes.length > LimitedResponseReader.MAX_RESPONSE_BYTES) return false;
+
+                File allowedRoot = null;
                 File dir = null;
                 boolean hasAllFiles = hasAllFilesPermission();
                 if (hasAllFiles && folder != null && !folder.isEmpty()) {
-                    dir = new File(Environment.getExternalStorageDirectory(), folder.replaceFirst("^/+", ""));
+                    allowedRoot = Environment.getExternalStorageDirectory();
+                    File requested = new File(allowedRoot, folder.replaceFirst("^/+", ""));
+                    dir = DownloadPathPolicy.resolveDirectory(allowedRoot, requested);
                 }
-                
+
                 if (dir == null || !dir.exists()) {
-                    File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    allowedRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                     String sub = "Mori";
                     if (folder != null && !folder.isEmpty()) {
                         String clean = folder.replaceFirst("^/+", "");
-                        if (clean.toLowerCase().startsWith("download/")) {
+                        if (clean.toLowerCase(java.util.Locale.ROOT).startsWith("download/")) {
                             sub = clean.substring(9).replaceFirst("^/+", "");
                         } else if (clean.equalsIgnoreCase("download")) {
                             sub = "Mori";
@@ -441,23 +417,21 @@ public class MainActivity extends BridgeActivity {
                             sub = "Mori/" + clean;
                         }
                     }
-                    dir = new File(downloadsDir, sub);
+                    dir = DownloadPathPolicy.resolveDirectory(allowedRoot, new File(allowedRoot, sub));
                 }
-                
-                if (!dir.exists()) {
-                    dir.mkdirs();
-                }
-                
-                File targetFile = new File(dir, fileName);
+
+                if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) return false;
+                dir = DownloadPathPolicy.resolveDirectory(allowedRoot, dir);
+                File targetFile = DownloadPathPolicy.requireDirectChild(dir, new File(dir, fileName));
                 try (FileOutputStream fos = new FileOutputStream(targetFile)) {
                     fos.write(bytes);
                     fos.flush();
                 }
-                
+
                 MediaScannerConnection.scanFile(MainActivity.this, new String[]{targetFile.getAbsolutePath()}, null, null);
                 return true;
             } catch (Exception e) {
-                Log.e("MoriMain", "saveBase64File error: " + e.getMessage());
+                Log.e("MoriMain", "saveBase64File rejected or failed: " + e.getMessage());
                 return false;
             }
         }
@@ -595,6 +569,7 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
                 if (f.exists()) {
+                    f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                     f.setLastModified(System.currentTimeMillis());
                     String name = f.getName().toLowerCase();
                     String mimeType = null;
@@ -671,6 +646,7 @@ public class MainActivity extends BridgeActivity {
                     return;
                 }
 
+                file = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), file);
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 Uri apkUri = FileProvider.getUriForFile(
                     MainActivity.this,
@@ -853,6 +829,7 @@ public class MainActivity extends BridgeActivity {
                     }
 
                     if (f.exists()) {
+                        f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
                         try {
                             retriever.setDataSource(f.getAbsolutePath());
@@ -935,6 +912,7 @@ public class MainActivity extends BridgeActivity {
                     if (d3.exists()) f = d3;
                 }
                 if (f.exists()) {
+                    f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                     Uri fileUri;
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
                         fileUri = FileProvider.getUriForFile(
@@ -1004,6 +982,7 @@ public class MainActivity extends BridgeActivity {
                     if (d5.exists()) f = d5;
                 }
                 if (f.exists()) {
+                    f = SharedStoragePathPolicy.requireExistingFile(Environment.getExternalStorageDirectory(), f);
                     String abs = f.getAbsolutePath();
                     boolean ok = f.delete();
                     try {
@@ -1080,6 +1059,7 @@ public class MainActivity extends BridgeActivity {
                     dir = dir.getParentFile();
                 }
                 if (dir != null && dir.exists()) {
+                    dir = SharedStoragePathPolicy.requireExistingDirectory(Environment.getExternalStorageDirectory(), dir);
                     Uri uri = FileProvider.getUriForFile(
                         MainActivity.this,
                         getApplicationContext().getPackageName() + ".fileprovider",
@@ -1256,7 +1236,8 @@ public class MainActivity extends BridgeActivity {
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setAllowFileAccess(true);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
         ws.setUserAgentString("Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
 
         sniffWebView.setWebChromeClient(new WebChromeClient());
@@ -1474,40 +1455,42 @@ public class MainActivity extends BridgeActivity {
             WebSettings settings = webView.getSettings();
             settings.setAllowFileAccess(true);
             settings.setAllowContentAccess(true);
-            settings.setAllowFileAccessFromFileURLs(true);
-            settings.setAllowUniversalAccessFromFileURLs(true);
+            // Keep local app asset access, but do not grant file-origin scripts
+            // access to arbitrary local files or cross-origin network resources.
+            settings.setAllowFileAccessFromFileURLs(false);
+            settings.setAllowUniversalAccessFromFileURLs(false);
+            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             settings.setMediaPlaybackRequiresUserGesture(false);
 
             webView.setWebViewClient(new BridgeWebViewClient(getBridge()) {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (request == null || request.getUrl() == null) return true;
                     String url = request.getUrl().toString();
-                    if (url.startsWith("whatsapp://") || url.contains("wa.me") || url.contains("api.whatsapp.com")) {
+                    MainWebViewNavigationPolicy.Decision decision =
+                            MainWebViewNavigationPolicy.decide(
+                                    url,
+                                    request.isForMainFrame(),
+                                    request.hasGesture(),
+                                    request.isRedirect());
+                    if (decision == MainWebViewNavigationPolicy.Decision.ALLOW_LOCAL) return false;
+                    if (decision == MainWebViewNavigationPolicy.Decision.OPEN_EXTERNAL) {
                         try {
-                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                            startActivity(intent);
-                            return true;
+                            startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
                         } catch (Exception e) {
-                            return super.shouldOverrideUrlLoading(view, request);
+                            Log.w("MoriMain", "Unable to open external URL", e);
                         }
                     }
-                    return super.shouldOverrideUrlLoading(view, request);
+                    return true;
                 }
 
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                    if (url != null && (url.startsWith("whatsapp://") || url.contains("wa.me") || url.contains("api.whatsapp.com"))) {
-                        try {
-                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                            startActivity(intent);
-                            return true;
-                        } catch (Exception e) {
-                            return super.shouldOverrideUrlLoading(view, url);
-                        }
-                    }
-                    return super.shouldOverrideUrlLoading(view, url);
+                    // Legacy callback has no reliable user-gesture information:
+                    // allow only the packaged app origin and block everything else.
+                    return !MainWebViewNavigationPolicy.isTrustedLocalUrl(url);
                 }
-            });
+            });;
         }
 
         handleIntent(getIntent());
@@ -1554,12 +1537,13 @@ public class MainActivity extends BridgeActivity {
             if ("text/plain".equals(type)) {
                 String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
                 if (sharedText != null) {
-                    final String escapedText = sharedText.replace("'", "\\'").replace("\"", "\\\"").replace("\n", " ");
+                    final String quotedText = ShareActivity.quoteForJavaScript(sharedText);
+                    final String shareEventJson = "{\"text\":" + quotedText + "}";
                     getBridge().getWebView().postDelayed(new Runnable() {
                         @Override
                         public void run() {
-                            getBridge().getWebView().evaluateJavascript("window.moriShareText = '" + escapedText + "';", null);
-                            getBridge().triggerWindowJSEvent("moriShareIntent", "{ \"text\": \"" + escapedText + "\" }");
+                            getBridge().getWebView().evaluateJavascript("window.moriShareText = " + quotedText + ";", null);
+                            getBridge().triggerWindowJSEvent("moriShareIntent", shareEventJson);
                         }
                     }, 1000);
                 }

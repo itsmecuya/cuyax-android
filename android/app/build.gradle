@@ -19,9 +19,6 @@ versionCode 35
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    packagingOptions {
-        pickFirst 'lib/**/libmorisec.so'
-    }
     if (file('src/main/cpp/CMakeLists.txt').exists()) {
         externalNativeBuild {
             cmake {

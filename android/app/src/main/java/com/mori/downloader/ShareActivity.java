@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import okhttp3.Call;
+import okhttp3.Dns;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.Headers;
@@ -52,12 +53,6 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class ShareActivity extends AppCompatActivity {
-
-    static {
-        try {
-            System.loadLibrary("morisec");
-        } catch (Throwable ignored) {}
-    }
 
     private static final String TAG = "MoriShare";
     private static final String CHANNEL_ID = "mori_download";
@@ -72,32 +67,10 @@ public class ShareActivity extends AppCompatActivity {
     private Handler mainHandler = new Handler(Looper.getMainLooper());
     private int notifCounter = 0;
 
-    private static final CookieJar memoryCookieJar = new CookieJar() {
-        private final HashMap<String, List<Cookie>> cookieStore = new HashMap<>();
-
-        @Override
-        public synchronized void saveFromResponse(HttpUrl url, List<Cookie> cookies) {
-            List<Cookie> existing = cookieStore.get(url.host());
-            HashMap<String, Cookie> map = new HashMap<>();
-            if (existing != null) {
-                for (Cookie c : existing) {
-                    map.put(c.name(), c);
-                }
-            }
-            for (Cookie c : cookies) {
-                map.put(c.name(), c);
-            }
-            cookieStore.put(url.host(), new ArrayList<>(map.values()));
-        }
-
-        @Override
-        public synchronized List<Cookie> loadForRequest(HttpUrl url) {
-            List<Cookie> cookies = cookieStore.get(url.host());
-            return cookies != null ? new ArrayList<>(cookies) : new ArrayList<>();
-        }
-    };
+    private static final MemoryCookieJar memoryCookieJar = new MemoryCookieJar();
 
     private static final OkHttpClient sharedClient = new OkHttpClient.Builder()
+            .dns(PublicInternetDns.INSTANCE)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -114,11 +87,9 @@ public class ShareActivity extends AppCompatActivity {
         if (Intent.ACTION_SEND.equals(intent.getAction()) && "text/plain".equals(intent.getType())) {
             String text = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (text != null) {
-                // Extract first URL from text
-                java.util.regex.Matcher m = java.util.regex.Pattern
-                        .compile("https?://[^\\s]+")
-                        .matcher(text);
-                sharedUrl = m.find() ? m.group() : text.trim();
+                // Never pass arbitrary shared text into a privileged WebView.
+                String extractedUrl = ShareUrlPolicy.extractFirstHttpUrl(text);
+                if (extractedUrl != null) sharedUrl = extractedUrl;
             }
         }
 
@@ -164,9 +135,11 @@ public class ShareActivity extends AppCompatActivity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
-        settings.setAllowFileAccessFromFileURLs(true);
-        settings.setAllowUniversalAccessFromFileURLs(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        // The packaged page needs file access to load its own assets, but must not
+        // use file-origin privileges to read other files or arbitrary web origins.
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         // Expose JavascriptInterface
@@ -178,12 +151,34 @@ public class ShareActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                injectConfig();
+                if (ShareWebViewNavigationPolicy.isTrustedSharePage(url)) {
+                    injectConfig();
+                }
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return false;
+                if (request == null || request.getUrl() == null) return true;
+                ShareWebViewNavigationPolicy.Decision decision =
+                        ShareWebViewNavigationPolicy.decide(
+                                request.getUrl().toString(),
+                                request.isForMainFrame(),
+                                request.hasGesture(),
+                                request.isRedirect());
+                if (decision == ShareWebViewNavigationPolicy.Decision.ALLOW_LOCAL) return false;
+                if (decision == ShareWebViewNavigationPolicy.Decision.OPEN_EXTERNAL) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                    } catch (Exception e) {
+                        Log.w(TAG, "Unable to open shared-page link externally", e);
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !ShareWebViewNavigationPolicy.isTrustedSharePage(url);
             }
         });
 
@@ -217,29 +212,30 @@ public class ShareActivity extends AppCompatActivity {
         String filenameTemplate = prefs.getString("mori_filename", "title");
         String filenameCustom = prefs.getString("mori_filename_custom", "");
 
-        String escapedUrl = sharedUrl
-                .replace("\\", "\\\\")
-                .replace("'", "\\'")
-                .replace("\n", " ")
-                .replace("\r", "");
-        String escapedCustom = filenameCustom
-                .replace("\\", "\\\\")
-                .replace("'", "\\'")
-                .replace("\n", " ")
-                .replace("\r", "");
-        String js = "window.__MORI_SHARE_URL = '" + escapedUrl + "';" +
+        String js = "window.__MORI_SHARE_URL = " + quoteForJavaScript(sharedUrl) + ";" +
                 "try { " +
-                "  localStorage.setItem('mori_lang', '" + lang + "');" +
-                "  localStorage.setItem('mori_theme', '" + theme + "');" +
-                "  localStorage.setItem('mori_font', '" + font + "');" +
-                "  localStorage.setItem('mori_prefer_server', '" + preferServer + "');" +
-                "  localStorage.setItem('mori_download_path', '" + downloadPath + "');" +
-                "  localStorage.setItem('mori_auto_folder', '" + autoFolder + "');" +
-                "  localStorage.setItem('mori_filename', '" + filenameTemplate + "');" +
-                "  localStorage.setItem('mori_filename_custom', '" + escapedCustom + "');" +
+                "  localStorage.setItem('mori_lang', " + quoteForJavaScript(lang) + ");" +
+                "  localStorage.setItem('mori_theme', " + quoteForJavaScript(theme) + ");" +
+                "  localStorage.setItem('mori_font', " + quoteForJavaScript(font) + ");" +
+                "  localStorage.setItem('mori_prefer_server', " + quoteForJavaScript(preferServer) + ");" +
+                "  localStorage.setItem('mori_download_path', " + quoteForJavaScript(downloadPath) + ");" +
+                "  localStorage.setItem('mori_auto_folder', " + quoteForJavaScript(autoFolder) + ");" +
+                "  localStorage.setItem('mori_filename', " + quoteForJavaScript(filenameTemplate) + ");" +
+                "  localStorage.setItem('mori_filename_custom', " + quoteForJavaScript(filenameCustom) + ");" +
                 "} catch(e) {};" +
                 "if (typeof window.onMoriConfigReady === 'function') window.onMoriConfigReady();";
         webView.evaluateJavascript(js, null);
+    }
+
+    /**
+     * Encode preference and shared-intent values as JavaScript string literals.
+     * JSONObject.quote handles quotes, slashes and control characters; explicitly
+     * escape JavaScript line separators for compatibility with older WebViews.
+     */
+    static String quoteForJavaScript(String value) {
+        String quoted = JSONObject.quote(value != null ? value : "");
+        return quoted.replace(String.valueOf((char) 0x2028), "\\u2028")
+                .replace(String.valueOf((char) 0x2029), "\\u2029");
     }
 
     private void createNotificationChannel() {
@@ -277,32 +273,6 @@ public class ShareActivity extends AppCompatActivity {
     }
 
     public class MoriShareBridge {
-        @JavascriptInterface
-        public String getEngineSecurityKey(String challenge) {
-            try {
-                return MainActivity.getEngineSecurityKeyNative(ShareActivity.this, challenge);
-            } catch (Throwable e) {
-                Log.e(TAG, "getEngineSecurityKey error", e);
-                return "UNAUTHORIZED_CLONE";
-            }
-        }
-
-        @JavascriptInterface
-        public String getScrapersBinaryBase64() {
-            try (InputStream is = getAssets().open("public/js/scrapers.bin")) {
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                int nRead;
-                byte[] data = new byte[16384];
-                while ((nRead = is.read(data, 0, data.length)) != -1) {
-                    buffer.write(data, 0, nRead);
-                }
-                return android.util.Base64.encodeToString(buffer.toByteArray(), android.util.Base64.NO_WRAP);
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to read scrapers.bin from assets", e);
-                return "";
-            }
-        }
-
         /**
          * Asynchronous HTTP request bridge to keep WebView UI thread completely unblocked.
          * Runs OkHttp request on background executor and calls JS callback with result.
@@ -440,11 +410,20 @@ public class ShareActivity extends AppCompatActivity {
                 }
 
                 String resData;
-                if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
-                    byte[] bytes = res.body() != null ? res.body().bytes() : new byte[0];
-                    resData = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+                if (res.body() == null) {
+                    resData = "";
                 } else {
-                    resData = res.body() != null ? res.body().string() : "";
+                    try (InputStream responseStream = res.body().byteStream()) {
+                        byte[] responseBytes = LimitedResponseReader.read(responseStream);
+                        if ("arraybuffer".equals(respType) || "blob".equals(respType)) {
+                            resData = android.util.Base64.encodeToString(responseBytes, android.util.Base64.NO_WRAP);
+                        } else {
+                            java.nio.charset.Charset charset = res.body().contentType() != null
+                                    ? res.body().contentType().charset(java.nio.charset.StandardCharsets.UTF_8)
+                                    : java.nio.charset.StandardCharsets.UTF_8;
+                            resData = new String(responseBytes, charset);
+                        }
+                    }
                 }
 
                 if (reqId != null && !reqId.isEmpty()) activeHttpCalls.remove(reqId, call);
@@ -532,8 +511,8 @@ public class ShareActivity extends AppCompatActivity {
                         mainHandler.post(() -> {
                             showDownloadFailedNotification(title, errMsg);
                             webView.evaluateJavascript(
-                                "window.onDownloadFailed && window.onDownloadFailed('" +
-                                esc(filename) + "', '" + esc(errMsg) + "')", null);
+                                "window.onDownloadFailed && window.onDownloadFailed(" +
+                                quoteForJavaScript(filename) + ", " + quoteForJavaScript(errMsg) + ")", null);
                         });
                         return;
                     }
@@ -559,12 +538,17 @@ public class ShareActivity extends AppCompatActivity {
                         }
                         targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub.isEmpty() ? "Mori" : sub);
                     }
-                    if (!targetDir.exists()) {
-                        if (!targetDir.mkdirs()) {
-                            targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Mori");
-                            targetDir.mkdirs();
+                    if (!targetDir.exists() && !targetDir.mkdirs()) {
+                        targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Mori");
+                        if (!targetDir.exists() && !targetDir.mkdirs()) {
+                            throw new java.io.IOException("Unable to create download directory");
                         }
                     }
+
+                    // Native-side canonical validation also resolves traversal and symlink components.
+                    File canonicalDir = DownloadPathPolicy.resolveDirectory(
+                            Environment.getExternalStorageDirectory(), targetDir);
+                    targetDir = canonicalDir;
 
                     String sanitizedName = sanitize(filename);
                     int dotPos = sanitizedName.lastIndexOf('.');
@@ -583,8 +567,12 @@ public class ShareActivity extends AppCompatActivity {
                         }
                     }
 
+                    // Ensure both output paths remain direct children of the validated directory.
+                    targetFile = DownloadPathPolicy.requireDirectChild(canonicalDir, targetFile);
+
                     // Write to .tmp file first
                     tempFile = new File(targetDir, targetFile.getName() + ".tmp");
+                    tempFile = DownloadPathPolicy.requireDirectChild(canonicalDir, tempFile);
 
                     try (InputStream is = res.body().byteStream();
                          FileOutputStream fos = new FileOutputStream(tempFile)) {
@@ -731,8 +719,8 @@ public class ShareActivity extends AppCompatActivity {
                         showDownloadCompleteNotification(title);
                         if (webView != null) {
                             webView.evaluateJavascript(
-                                "window.onDownloadComplete && window.onDownloadComplete('" +
-                                esc(filename) + "', '" + esc(saved.getAbsolutePath()) + "')", null);
+                                "window.onDownloadComplete && window.onDownloadComplete(" +
+                                quoteForJavaScript(filename) + ", " + quoteForJavaScript(saved.getAbsolutePath()) + ")", null);
                         }
                     });
 
@@ -744,8 +732,8 @@ public class ShareActivity extends AppCompatActivity {
                     mainHandler.post(() -> {
                         showDownloadFailedNotification(title, e.getMessage());
                         webView.evaluateJavascript(
-                            "window.onDownloadFailed && window.onDownloadFailed('" +
-                            esc(filename) + "', '" + esc(e.getMessage()) + "')", null);
+                            "window.onDownloadFailed && window.onDownloadFailed(" +
+                            quoteForJavaScript(filename) + ", " + quoteForJavaScript(e.getMessage()) + ")", null);
                     });
                 } finally {
                     try {
@@ -818,10 +806,6 @@ public class ShareActivity extends AppCompatActivity {
             );
         }
 
-        private String esc(String s) {
-            if (s == null) return "";
-            return s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", "");
-        }
     }
     
     private String sanitize(String name) {
