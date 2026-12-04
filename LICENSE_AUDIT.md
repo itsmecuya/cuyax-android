@@ -123,3 +123,17 @@ The user supplied the two previously missing original CUYAX artwork files as con
 - Splash/loading artwork: `cuyax_launcher_full.webp`, 1024×1024, 17,866 bytes, SHA-256 `540ea5a3eaefd4589a6b5e28275bfe9ef827f2c335f2973534813d24a36e9af5`.
 
 This resolves the missing-artwork input requirement. It does not mean the assets have been committed or integrated: the GitHub write path available in this session has not yet transferred these binary attachments into Git objects. Keep launcher and splash as separate assets; do not redraw, crop, recolor, or combine them. After transfer, validate Android resource packaging and physical rounded-mask/background appearance.
+
+
+## Current main reconciliation — 2026-12-04
+
+This section supersedes earlier statements in this file that the three `libmorisec.so` binaries remain packaged or are a current release blocker.
+
+- Current main at `9aa59161cf7b9e784826d3e4359bc3d7328433b4` was checked through a fresh recursive Git tree. No paths match `libmorisec`, `scrapers.bin`, `src-scrapers`, or `compile-scrapers`.
+- The current `MainActivity.java` and `ShareActivity.java` no longer load MORI native libraries or declare/call `getEngineSecurityKeyNative`. The unused native component was removed; its binary provenance is therefore no longer a blocker for the current main tree.
+- CI #289 (run `47297224020`) passed on code commit `d0e3e74472964158e60311bf2f907dd320a5c7f1`; subsequent commits `2ea872a` and `9aa5916` are internal-audit/security-documentation updates only. CI #289 verified unit tests, lint, debug APK assembly, package/runtime-asset checks, checksum, and artifact upload. Emulator/device launch was skipped.
+- A signed Release APK/AAB was built successfully in workflow run #8 (`47075442735`), but from old feature-branch commit `374e48b8f3ba6b80b3ced2b7fe5767147ad08dd2`, not current main. Its metadata: package `com.cuyax.app`, versionCode 35, versionName 1.0.0, APK SHA-256 `8c89dba2197e5348b7fde3b14285320919ad2aebcd17afb87c4da15d2add0624`, signing certificate SHA-256 `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`. Do not distribute this artifact as the current-main release.
+- The active runtime tree still contains `public/js/scrapers/index.js`, `httpHelper.js`, and generated `bundle.js`; the editable `src-scrapers/` and `scripts/compile-scrapers.mjs` inputs are absent. The corresponding-source/reproducible-build question for the scraper bundle remains open and must be reconciled before a GPL-compliant binary/source distribution.
+- PR #1 (`feature/reddit-public-scraper`) remains a draft and open. Its head CI passed on `c97d979`, but the PR is reported non-mergeable/dirty and its adapters are explicitly EXPERIMENTAL pending live endpoint and physical-device verification. Do not treat its green CI as proof of provider availability or merge it into the stable release without conflict resolution and live validation.
+- Remaining release gates: exact approved launcher/splash artwork must be committed and verified; resolved Gradle/Maven license closure, third-party notices, and an APK SBOM must be generated from the exact current-main signed build; corresponding-source completeness for scraper runtime must be resolved; current-main signed release build and physical-device smoke/download tests must pass; only then prepare the public source offer and release assets.
+- No public release or upload to `itsme-cuya/CUYAX` is claimed by this audit update.
