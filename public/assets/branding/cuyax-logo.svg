@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" role="img" aria-labelledby="title desc">
+<title id="title">CUYAX</title><desc id="desc">CUYAX black, silver and magenta download emblem and wordmark.</desc>
+<defs><linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c9c3d0"/></linearGradient><linearGradient id="pink" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff3ac1"/><stop offset="1" stop-color="#c90078"/></linearGradient></defs>
+<rect width="1200" height="1200" rx="80" fill="#09070c"/>
+<g transform="translate(170 90) scale(8.2)">
+<path fill="url(#silver)" d="M19 49C19 27 35 12 56 12h22L63 27h-8C42 27 33 36 33 49v6z"/>
+<path fill="url(#pink)" d="M78 12h18L78 31H62z"/>
+<path fill="url(#pink)" d="M19 59l15-15v13c0 12 9 21 21 21h6L45 94C29 90 19 76 19 59z"/>
+<path fill="url(#silver)" d="M70 70h21L75 88H49l15-15z"/>
+<path fill="url(#pink)" d="M46 39h16v15h13L54 76 33 54h13z"/>
+</g>
+<text x="600" y="940" text-anchor="middle" font-family="Arial,sans-serif" font-size="170" font-weight="800" letter-spacing="-12" fill="url(#silver)">CUYA<tspan fill="#f0009b">X</tspan></text>
+<text x="600" y="1030" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" letter-spacing="10" fill="#f5eff7">ANDROID SCRAPER &amp; DOWNLOADER</text>
+</svg>
