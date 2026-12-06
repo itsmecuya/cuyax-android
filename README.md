@@ -9,40 +9,22 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Version-1.0.0-ff4fa3?style=flat-square" alt="Version 1.0.0">
   <img src="https://img.shields.io/badge/Android-Media%20Downloader-17121a?style=flat-square" alt="Android media downloader">
+  <img src="https://img.shields.io/badge/Platforms-18%20Supported-ff4fa3?style=flat-square" alt="18 Supported Platforms">
   <a href="https://github.com/itsme-cuya/CUYAX/releases"><img src="https://img.shields.io/badge/Download-GitHub%20Releases-ff4fa3?style=flat-square" alt="GitHub Releases"></a>
 </p>
 
-**CUYAX** is an Android media downloader with a distinct black-and-pink identity. The first release focuses on its core downloader experience: take a supported media link, fetch available media, and save it directly to the device.
+**CUYAX** is an Android media downloader with an **Obsidian-Black & Pink** identity (`#0b090d` / `#17121a` / `#ff4fa3`), synchronized with upstream MORI v4.8.0 improvements while preserving CUYAX branding, package identity (`com.cuyax.app`), and native Android hardening.
 
-## Current release scope
+## Highlights
 
-- Core media downloader and download management.
-- Share or paste supported media links into CUYAX.
-- WhatsApp connection and configured channel shortcut.
-- Official WhatsApp community channel: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d
-- Dark interface with CUYAX black-and-pink branding.
+- **18 Supported Platforms**: YouTube, TikTok, Instagram, Twitter/X, Facebook, Threads, SoundCloud, Weibo, Spotify, Apple Music, Bandcamp, Pinterest, Bilibili, Douyin, RedNote, Pixiv, Reddit, and TeraBox.
+- **Redesigned Home & Navigation**: Minimalist header with Quick History/Settings access, floating media URL bar, split **Paste / Analyze** FAB, result cards with title renaming, and floating Download Bubble.
+- **Batch & Queue Downloader**: Item selection, concurrent download queue, retry failed items, duplicate URL prevention, custom filename templates, and Android foreground notification progress with instant **Cancel**.
+- **History, Gallery & Privacy Lock**: Multi-select history actions, unread indicator, built-in media player & Gallery tab, PIN + Android Biometric lock (`CryptoObject` hardened), and `allowBackup="false"`.
+- **Diagnostics & Offline Tools**: System Diagnostics dashboard plus offline/online media utilities (Live Sniffer, Audio Extractor, Image/PDF/Video converters, Link Resolver).
+- **Official WhatsApp Community Channel**: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d
 
-### Tools status
-
-The Tools menu is still an early-stage area and is not yet considered fully reliable:
-
-| Tool | Current status |
-|---|---|
-| Image to PDF | Known issue; currently not working correctly |
-| TikTok User Finder | Known issue; requires repair |
-| Username Checker | Results need accuracy improvements |
-| MORI Username Checker | Results need accuracy improvements |
-
-These limitations do not change the current focus of the first release: the downloader has passed the user's physical-device smoke test. Tools improvements are planned for subsequent updates.
-
-## Screenshots
-
-<p align="center">
-  <img src="assets/1.webp" width="24%" alt="CUYAX screenshot 1">
-  <img src="assets/2.webp" width="24%" alt="CUYAX screenshot 2">
-  <img src="assets/3.webp" width="24%" alt="CUYAX screenshot 3">
-  <img src="assets/4.webp" width="24%" alt="CUYAX screenshot 4">
-</p>
+> **Note on Tools & Scraper Source**: Some utilities inside the Tools menu (Image to PDF, TikTok User Finder, Username Checker) remain marked as early-stage/experimental and require device validation. In addition, editable source inputs for `public/js/scrapers/bundle.js` (`src-scrapers/`) must still be reconciled prior to public GPL-3.0 binary distribution (see `LICENSE_AUDIT.md`).
 
 ## Download
 
@@ -51,11 +33,11 @@ Official Android builds will be published on [CUYAX GitHub Releases](https://git
 ## Project identity
 
 - Product name: **CUYAX**
-- Current app version: **1.0.0**
+- Current app version: **1.0.0** (`versionCode 35`)
 - Android application ID: `com.cuyax.app`
-- Development source: this private repository.
+- Development source: private development repository (`itsme-cuya/cuyax-android`)
 - Public release page: [itsme-cuya/CUYAX](https://github.com/itsme-cuya/CUYAX)
-- Support: [WhatsApp](https://wa.me/628172300004)
+- Support: [WhatsApp](https://wa.me/628172300004) · [Instagram](https://instagram.com/itsme.cuya) · [WhatsApp Channel](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d)
 
 ## Build from source
 
@@ -63,16 +45,23 @@ Requirements: Node.js 22, JDK 21, Android SDK, and Android platform build tools.
 
 ```bash
 npm ci
+npm run lint
 npm test
 npx cap sync android
 cd android
-./gradlew assembleDebug
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 The debug APK is generated under `android/app/build/outputs/apk/debug/`.
 
+For local web preview:
+
+```bash
+npm start
+```
+
 ## License and source availability
 
-CUYAX is distributed under the GNU General Public License v3.0. Preserve the applicable upstream copyright and license notices. For every public binary release, the corresponding complete source code and required notices must be made available to recipients, even though the day-to-day development repository remains private. The public release must include a corresponding source archive or an equivalent GPL-compliant source offer.
+CUYAX is distributed under the GNU General Public License v3.0. Preserve the applicable upstream copyright and license notices (`coflyn/Mori`). For every public binary release, the corresponding complete source code and required notices must be made available to recipients.
 
-See [LICENSE](LICENSE) and applicable third-party notices.
+See [LICENSE](LICENSE), [LICENSE_AUDIT.md](LICENSE_AUDIT.md), [SECURITY.md](SECURITY.md), and [sbom.cdx.json](sbom.cdx.json).

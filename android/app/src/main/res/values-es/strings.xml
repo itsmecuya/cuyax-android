@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notif_channel_download">Descarga en segundo plano de Mori</string>
-    <string name="notif_channel_download_desc">Mantiene Mori activo mientras se descargan archivos</string>
-    <string name="notif_channel_complete">Descargas de Mori</string>
-    <string name="notif_channel_complete_desc">Notificaciones de descargas de Mori</string>
+    <string name="notif_channel_download">Descarga en segundo plano de CUYAX</string>
+    <string name="notif_channel_download_desc">Mantiene CUYAX activo mientras se descargan archivos</string>
+    <string name="notif_channel_complete">Descargas de CUYAX</string>
+    <string name="notif_channel_complete_desc">Notificaciones de descargas de CUYAX</string>
     <string name="notif_downloading">Descargando contenido…</string>
-    <string name="notif_downloader_title">Descargador Mori</string>
+    <string name="notif_downloader_title">Descargador CUYAX</string>
     <string name="notif_complete">Descarga completada ✓</string>
     <string name="notif_failed">Error en la descarga</string>
     <string name="notif_media">Contenido</string>

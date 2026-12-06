@@ -201,13 +201,14 @@ public class ShareActivity extends AppCompatActivity {
                 else if (l.startsWith("tl") || l.startsWith("fil")) defaultLang = "tl";
                 else if (l.startsWith("hi")) defaultLang = "hi";
                 else if (l.startsWith("es")) defaultLang = "es";
+                else if (l.startsWith("ku") || l.startsWith("ckb")) defaultLang = "ckb";
             }
         } catch (Exception ignored) {}
         String lang = prefs.getString("mori_lang", defaultLang);
         String theme = prefs.getString("mori_theme", "dark");
         String font = prefs.getString("mori_font", "display");
         String preferServer = prefs.getString("mori_prefer_server", "ask");
-        String downloadPath = prefs.getString("mori_download_path", "Mori");
+        String downloadPath = prefs.getString("mori_download_path", "Download/CUYAX");
         String autoFolder = prefs.getString("mori_auto_folder", "true");
         String filenameTemplate = prefs.getString("mori_filename", "title");
         String filenameCustom = prefs.getString("mori_filename_custom", "");
@@ -236,6 +237,19 @@ public class ShareActivity extends AppCompatActivity {
         String quoted = JSONObject.quote(value != null ? value : "");
         return quoted.replace(String.valueOf((char) 0x2028), "\\u2028")
                 .replace(String.valueOf((char) 0x2029), "\\u2029");
+    }
+
+    private static String buildHttpErrorJson(Throwable error) {
+        JSONObject payload = new JSONObject();
+        try {
+            String message = error != null && error.getMessage() != null
+                    ? error.getMessage()
+                    : (error != null ? error.getClass().getSimpleName() : "Unknown error");
+            payload.put("status", 0);
+            payload.put("data", "");
+            payload.put("error", message);
+        } catch (Exception ignored) {}
+        return payload.toString();
     }
 
     private void createNotificationChannel() {
@@ -289,13 +303,7 @@ public class ShareActivity extends AppCompatActivity {
                 try {
                     result = httpRequest(optionsJson, reqId);
                 } catch (Throwable t) {
-                    JSONObject error = new JSONObject();
-                    try {
-                        error.put("status", 0);
-                        error.put("data", "");
-                        error.put("error", t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
-                    } catch (Exception ignored) {}
-                    result = error.toString();
+                    result = buildHttpErrorJson(t);
                 }
                 final String callbackResult = result;
                 final String quotedReqId = JSONObject.quote(reqId != null ? reqId : "");
@@ -438,8 +446,7 @@ public class ShareActivity extends AppCompatActivity {
             } catch (Exception e) {
                 Log.e(TAG, "httpRequest error: " + e.getMessage());
                 if (reqId != null && !reqId.isEmpty() && call != null) activeHttpCalls.remove(reqId, call);
-                String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'") : e.getClass().getSimpleName();
-                return "{\"status\":0,\"data\":\"\",\"error\":\"" + msg + "\"}";
+                return buildHttpErrorJson(e);
             }
         }
 
@@ -510,9 +517,11 @@ public class ShareActivity extends AppCompatActivity {
                         final String errMsg = "HTTP " + res.code();
                         mainHandler.post(() -> {
                             showDownloadFailedNotification(title, errMsg);
-                            webView.evaluateJavascript(
-                                "window.onDownloadFailed && window.onDownloadFailed(" +
-                                quoteForJavaScript(filename) + ", " + quoteForJavaScript(errMsg) + ")", null);
+                            if (webView != null) {
+                                webView.evaluateJavascript(
+                                    "window.onDownloadFailed && window.onDownloadFailed(" +
+                                    quoteForJavaScript(filename) + ", " + quoteForJavaScript(errMsg) + ")", null);
+                            }
                         });
                         return;
                     }
@@ -532,14 +541,14 @@ public class ShareActivity extends AppCompatActivity {
                             targetDir = new File(Environment.getExternalStorageDirectory(), trimmed);
                         }
                     } else {
-                        String sub = "Mori";
+                        String sub = "CUYAX";
                         if (folder != null && folder.trim().toLowerCase().startsWith("download/")) {
                             sub = folder.trim().substring(9).trim();
                         }
-                        targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub.isEmpty() ? "Mori" : sub);
+                        targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub.isEmpty() ? "CUYAX" : sub);
                     }
                     if (!targetDir.exists() && !targetDir.mkdirs()) {
-                        targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Mori");
+                        targetDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "CUYAX");
                         if (!targetDir.exists() && !targetDir.mkdirs()) {
                             throw new java.io.IOException("Unable to create download directory");
                         }
@@ -731,9 +740,11 @@ public class ShareActivity extends AppCompatActivity {
                     Log.e(TAG, "downloadFile error: " + e.getMessage());
                     mainHandler.post(() -> {
                         showDownloadFailedNotification(title, e.getMessage());
-                        webView.evaluateJavascript(
-                            "window.onDownloadFailed && window.onDownloadFailed(" +
-                            quoteForJavaScript(filename) + ", " + quoteForJavaScript(e.getMessage()) + ")", null);
+                        if (webView != null) {
+                            webView.evaluateJavascript(
+                                "window.onDownloadFailed && window.onDownloadFailed(" +
+                                quoteForJavaScript(filename) + ", " + quoteForJavaScript(e.getMessage()) + ")", null);
+                        }
                     });
                 } finally {
                     try {
@@ -809,12 +820,12 @@ public class ShareActivity extends AppCompatActivity {
     }
     
     private String sanitize(String name) {
-        if (name == null) return "Mori_Media";
+        if (name == null) return "CUYAX_Media";
         String clean = name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
         // Remove leading dots to prevent creating Android hidden files (.filename)
         while (clean.startsWith(".")) {
             clean = clean.substring(1).trim();
         }
-        return clean.isEmpty() ? "Mori_Media" : clean;
+        return clean.isEmpty() ? "CUYAX_Media" : clean;
     }
 }

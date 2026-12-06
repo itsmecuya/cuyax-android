@@ -7,14 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.0.0] - 2026-12-02
+## [1.0.0] - 2026-12-06
 
-### CUYAX First Branded Release
+### CUYAX Release — Mori v4.8.0 Sync, UI Redesign & Security Hardening
 
-- Establish CUYAX as an independently versioned product, separate from the MORI upstream version number.
-- Set Android `versionName`, package metadata, and in-app update comparison to `1.0.0`.
-- Preserve Android `versionCode 35`, package ID `com.cuyax.app`, and the CUYAX release signing identity.
-- Preserve required third-party notices and license terms for included components.
+#### Added & Integrated (Mori v4.8.0 Sync)
+- **Expanded Platform Coverage (18 Platforms)**: Added SoundCloud and Weibo extraction support alongside improved Instagram routing, TikTokIO timeout/fallback fixes, and Bandcamp direct extraction.
+- **Redesigned Home, Navigation & Visual Identity**: Applied CUYAX Obsidian-Black & Pink (`#0b090d` / `#17121a` / `#ff4fa3`) palette across a redesigned Home layout featuring split Paste / Analyze FAB, Quick Settings & Quick History controls, interactive Download Bubble, Rename Title actions, and updated Design System tokens across 8 palettes.
+- **Downloader & Queue Upgrades**: Batch download manager, item selection, retry failed downloads, concurrent download queue scheduling, duplicate URL prevention (`skipDuplicate`), configurable clean filenames, download cancellation, and Android foreground notification progress bar with live cancel action (`DownloadForegroundService` + `MoriMainBridge.updateDownloadProgress`).
+- **History, Gallery & Tools**: Multi-select history actions, individual duplicate deletion, unread history indicator, System Diagnostics page, username checker improvements, and updated localizations across all 11 supported languages (including `en`, `id`, `zh`, `ja`, `ko`, `ar`, `ckb`, `ru`, `tl`, `hi`, `es`).
+
+#### Security & Build Hardening
+- Hardened `/server.js` proxy with native Node `http`/`https`, per-socket DNS-pinning (`createSafeLookup`), full IANA IPv4/IPv6 CIDR blocking, 16 MiB response cap, CRLF header stripping, and removed `axios` / `form-data` dependencies.
+- Fixed `3fff::/20` prefix matching and expanded IANA special-purpose IPv6 CIDR coverage in `PublicInternetDns.java` and `PublicInternetDnsTest.java`.
+- Hardened `AndroidManifest.xml` with `android:allowBackup="false"` and explicit `backup_rules.xml` / `data_extraction_rules.xml` excluding `CapacitorStorage`.
+- Hardened `ShareActivity.java` error JSON construction (`JSONObject`), null-safe WebView callbacks, Kurdish (`ckb`) locale detection, and CUYAX default storage names.
+- Updated build tooling overrides (`tar@8.1.3`), replaced `bun.lock` with reproducible `package-lock.json`, and generated CycloneDX inventory (`sbom.cdx.json`).
+- Established CUYAX identity (`versionName 1.0.0`, `versionCode 35`, `applicationId com.cuyax.app`) with CUYAX release signing configuration.
 
 ## [4.7.0] - 2026-11-29
 
@@ -710,6 +719,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-Developed with ❤️ by coflyn.  
-GitHub: https://github.com/coflyn  
-Instagram: @\_coflyn
+Maintained for **CUYAX** (`itsme-cuya/CUYAX`), synced from upstream MORI (`coflyn/Mori`, GPL-3.0).  
+Public Releases: https://github.com/itsme-cuya/CUYAX  
+Instagram: @itsme.cuya  
+Official Channel: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d

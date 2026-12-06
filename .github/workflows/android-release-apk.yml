@@ -48,6 +48,11 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Run JavaScript lint and dependency audit
+        run: |
+          npm run lint
+          npm audit --audit-level=high
+
       - name: Run upstream JavaScript tests
         env:
           CI: "true"

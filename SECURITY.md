@@ -22,6 +22,14 @@ Please include:
 - Reproduction steps or a minimal proof of concept.
 - Relevant logs with tokens, personal data, and other secrets removed.
 
+## Implemented Controls
+
+- **Native SSRF & DNS Validation (`PublicInternetDns.java`)**: Prefix-mask validation blocks loopback, private, link-local, carrier-grade NAT (`100.64.0.0/10`), benchmarking (`198.18.0.0/15`), IPv4-mapped IPv6 (`::ffff:0:0/96`), NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), discard (`100::/64`), SRv6 (`5f00::/16`), IETF protocol assignments (`2001::/23`), ORCHID/ORCHIDv2 (`2001:10::/28`, `2001:20::/28`), 6to4 (`2002::/16`), and documentation blocks (`2001:db8::/32`, `3fff::/20`) on initial requests and redirects.
+- **Web Proxy SSRF & DNS-Pinning (`/server.js`)**: `/api/http` and `/api/download` validate target URLs and attach `createSafeLookup` directly to Node `http`/`https` requests with connection pooling disabled (`agent: false`), eliminating DNS rebinding TOCTOU windows, stripping CRLF header characters, capping `/api/http` buffered responses at 16 MiB, and re-validating every manual redirect hop.
+- **WebView & JS Bridge Isolation**: `MainActivity` and `ShareActivity` enforce `setAllowFileAccessFromFileURLs(false)`, `setAllowUniversalAccessFromFileURLs(false)`, `MIXED_CONTENT_NEVER_ALLOW`, strict `Content-Security-Policy` headers, navigation policies (`MainWebViewNavigationPolicy`, `ShareWebViewNavigationPolicy`), `ShareUrlPolicy` HTTP(S) extraction, and safe JSON/JS escaping (`JSONObject.quote` / `buildHttpErrorJson`). The untrusted in-app sniffer WebView never receives privileged JavascriptInterfaces.
+- **Native Filesystem Confinement**: `DownloadPathPolicy` and `SharedStoragePathPolicy` canonicalize paths before reading/writing/opening/deleting media and require direct child placement for output files.
+- **Android Backup & Biometric Hardening**: `AndroidManifest.xml` sets `android:allowBackup="false"` with explicit `backup_rules.xml` and `data_extraction_rules.xml` excluding `CapacitorStorage`, caches, and internal files. `@capgo/capacitor-native-biometric@7.6.0` is hardened with a backported `BiometricPrompt.CryptoObject` validation patch (`patches/capgo-native-biometric/AuthActivity.java`).
+
 ## Scope
 
 Security reports are especially welcome for:

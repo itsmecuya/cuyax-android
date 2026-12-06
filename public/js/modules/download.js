@@ -40,6 +40,8 @@ import {
   scrapePixiv,
   scrapeReddit,
   scrapeTeraBox,
+  scrapeSoundCloud,
+  scrapeWeibo,
 } from "../scrapers/index.js";
 import {
   decodeHtmlEntities,
@@ -136,43 +138,64 @@ downloadBtn.addEventListener("click", async () => {
 
     if (batchModalOverlay && batchProgressList) {
       batchProgressList.innerHTML = "";
+      const retryFailedBtn = document.getElementById("batchRetryFailedBtn");
       if (batchModalCounter) {
         batchModalCounter.textContent = `0 / ${batchUrls.length}`;
       }
-      if (batchDownloadAllBtn) batchDownloadAllBtn.classList.add("hidden");
+      if (batchDownloadAllBtn) {
+        batchDownloadAllBtn.classList.add("hidden");
+        batchDownloadAllBtn.disabled = false;
+      }
+      if (retryFailedBtn) retryFailedBtn.classList.add("hidden");
       batchModalOverlay.classList.remove("hidden");
 
       const batchResults = [];
+      let failedIndices = [];
       let completedCount = 0;
 
-      // Render initial pending queue list
-      batchUrls.forEach((bUrl, idx) => {
-        const itemEl = document.createElement("div");
-        itemEl.className = "batch-item";
-        itemEl.id = `batchItem_${idx}`;
-        itemEl.innerHTML = `
-          <div class="batch-item-info">
-            <div class="batch-item-title">Link ${idx + 1}</div>
-            <div class="batch-item-url">${escapeHtml(bUrl)}</div>
-          </div>
-          <div class="batch-item-status pending">PENDING</div>
-        `;
-        batchProgressList.appendChild(itemEl);
-      });
-
-      let batchCancelled = false;
-      for (let i = 0; i < batchUrls.length; i++) {
-        if (batchModalOverlay.classList.contains("hidden")) {
-          batchCancelled = true;
-          break;
+      const updateBatchActionButtons = () => {
+        if (batchDownloadAllBtn) {
+          const selectedCount = batchResults.filter(
+            (r) => r.selected !== false,
+          ).length;
+          if (batchResults.length > 0) {
+            const dlAllText =
+              translations[currentLang]["batch-download-all"] || "Download all";
+            batchDownloadAllBtn.textContent = `${dlAllText} (${selectedCount})`;
+            batchDownloadAllBtn.disabled = selectedCount === 0;
+            batchDownloadAllBtn.classList.remove("hidden");
+          } else {
+            batchDownloadAllBtn.classList.add("hidden");
+          }
         }
+        if (retryFailedBtn) {
+          retryFailedBtn.classList.toggle("hidden", failedIndices.length === 0);
+        }
+      };
+
+      const attachBatchCheckbox = (itemEl, resultEntry) => {
+        if (!itemEl || itemEl.querySelector(".batch-item-check")) return;
+        const check = document.createElement("span");
+        check.className = "batch-item-check checked";
+        itemEl.prepend(check);
+        itemEl.classList.add("selectable");
+        itemEl.onclick = (e) => {
+          if (batchDownloadAllBtn?.disabled && resultEntry.selected !== false) {
+            return;
+          }
+          e.stopPropagation();
+          resultEntry.selected = !resultEntry.selected;
+          check.classList.toggle("checked", resultEntry.selected);
+          itemEl.classList.toggle("unselected", !resultEntry.selected);
+          updateBatchActionButtons();
+        };
+      };
+
+      const analyzeBatchItem = async (i) => {
         const bUrl = batchUrls[i];
-        const statusEl = document.querySelector(
-          `#batchItem_${i} .batch-item-status`,
-        );
-        const titleEl = document.querySelector(
-          `#batchItem_${i} .batch-item-title`,
-        );
+        const itemEl = document.getElementById(`batchItem_${i}`);
+        const statusEl = itemEl?.querySelector(".batch-item-status");
+        const titleEl = itemEl?.querySelector(".batch-item-title");
 
         if (statusEl) {
           statusEl.className = "batch-item-status analyzing";
@@ -182,14 +205,15 @@ downloadBtn.addEventListener("click", async () => {
         const data = await analyzeUrlSilent(bUrl, preferServer);
         completedCount++;
         if (batchModalCounter) {
-          batchModalCounter.textContent = `${completedCount} / ${batchUrls.length}`;
+          batchModalCounter.textContent = `${Math.min(completedCount, batchUrls.length)} / ${batchUrls.length}`;
         }
 
         if (data && data.status) {
           const decodedTitle = decodeHtmlEntities(
             data.result?.title || "Media File",
           );
-          batchResults.push({ url: bUrl, data });
+          const resultEntry = { url: bUrl, data, selected: true };
+          batchResults.push(resultEntry);
           if (titleEl) {
             titleEl.textContent = decodedTitle;
           }
@@ -197,6 +221,7 @@ downloadBtn.addEventListener("click", async () => {
             statusEl.className = "batch-item-status success";
             statusEl.textContent = t("status-ready");
           }
+          attachBatchCheckbox(itemEl, resultEntry);
 
           if (localStorage.getItem("mori_incognito") !== "true") {
             const history = JSON.parse(
@@ -208,7 +233,12 @@ downloadBtn.addEventListener("click", async () => {
               sourceUrl: data.result.sourceUrl || bUrl,
               title: decodedTitle,
               author: data.result.author || "Creator",
-              thumbnail: (typeof data.result.thumbnail === "string" && data.result.thumbnail.startsWith("data:") && data.result.thumbnail.length > 25000) ? "" : (data.result.thumbnail || ""),
+              thumbnail:
+                typeof data.result.thumbnail === "string" &&
+                data.result.thumbnail.startsWith("data:") &&
+                data.result.thumbnail.length > 25000
+                  ? ""
+                  : data.result.thumbnail || "",
               downloads: data.result.downloads || [],
               date: new Date().toLocaleDateString("en-US", {
                 month: "short",
@@ -230,20 +260,68 @@ downloadBtn.addEventListener("click", async () => {
             } else {
               statusEl.className = "batch-item-status error";
               statusEl.textContent = t("status-failed");
+              failedIndices.push(i);
             }
           }
         }
+      };
+
+      // Render initial pending queue list
+      batchUrls.forEach((bUrl, idx) => {
+        const itemEl = document.createElement("div");
+        itemEl.className = "batch-item";
+        itemEl.id = `batchItem_${idx}`;
+        itemEl.innerHTML = `
+          <div class="batch-item-info">
+            <div class="batch-item-title">Link ${idx + 1}</div>
+            <div class="batch-item-url">${escapeHtml(bUrl)}</div>
+          </div>
+          <div class="batch-item-status pending">Pending</div>
+        `;
+        batchProgressList.appendChild(itemEl);
+      });
+
+      let batchCancelled = false;
+      for (let i = 0; i < batchUrls.length; i++) {
+        if (batchModalOverlay.classList.contains("hidden")) {
+          batchCancelled = true;
+          break;
+        }
+        await analyzeBatchItem(i);
       }
 
-      if (!batchCancelled && batchResults.length > 0 && batchDownloadAllBtn) {
-        const dlAllText =
-          translations[currentLang]["batch-download-all"] || "DOWNLOAD ALL";
-        batchDownloadAllBtn.textContent = `${dlAllText} (${batchResults.length})`;
-        batchDownloadAllBtn.classList.remove("hidden");
+      if (!batchCancelled) {
+        updateBatchActionButtons();
+      }
 
+      if (retryFailedBtn) {
+        retryFailedBtn.onclick = async () => {
+          if (failedIndices.length === 0) return;
+          const toRetry = [...failedIndices];
+          failedIndices = [];
+          retryFailedBtn.classList.add("hidden");
+          if (batchDownloadAllBtn) batchDownloadAllBtn.disabled = true;
+          completedCount = Math.max(0, completedCount - toRetry.length);
+          for (const idx of toRetry) {
+            if (batchModalOverlay.classList.contains("hidden")) break;
+            await analyzeBatchItem(idx);
+          }
+          updateBatchActionButtons();
+        };
+      }
+
+      if (!batchCancelled && batchDownloadAllBtn) {
         batchDownloadAllBtn.onclick = async () => {
-          if (batchModalOverlay.classList.contains("hidden")) return;
+          const selectedItems = batchResults.filter(
+            (r) => r.selected !== false,
+          );
+          if (
+            batchModalOverlay.classList.contains("hidden") ||
+            selectedItems.length === 0
+          )
+            return;
           batchDownloadAllBtn.disabled = true;
+          if (retryFailedBtn) retryFailedBtn.classList.add("hidden");
           const batchPhotoMode =
             localStorage.getItem("mori_batch_photo_mode") || "all";
           const concurrentLimit = parseInt(
@@ -261,7 +339,7 @@ downloadBtn.addEventListener("click", async () => {
             cancelDlBtn.id = "batchCancelDownloadBtn";
             cancelDlBtn.textContent =
               translations[currentLang]["btn-cancel-download"] ||
-              "CANCEL DOWNLOAD";
+              "Cancel download";
           }
           if (batchCloseBtn) {
             batchCloseBtn.style.display = "none";
@@ -610,11 +688,11 @@ downloadBtn.addEventListener("click", async () => {
           }
 
           // Concurrent pool — run N downloads at a time
-          for (let i = 0; i < batchResults.length; i += concurrentLimit) {
+          for (let i = 0; i < selectedItems.length; i += concurrentLimit) {
             if (batchDownloadCancelled) {
               // Mark all remaining as cancelled
-              for (let j = i; j < batchResults.length; j++) {
-                const idx = batchUrls.indexOf(batchResults[j].url);
+              for (let j = i; j < selectedItems.length; j++) {
+                const idx = batchUrls.indexOf(selectedItems[j].url);
                 const statusEl = document.querySelector(
                   `#batchItem_${idx} .batch-item-status`,
                 );
@@ -625,7 +703,7 @@ downloadBtn.addEventListener("click", async () => {
               }
               break;
             }
-            const chunk = batchResults.slice(i, i + concurrentLimit);
+            const chunk = selectedItems.slice(i, i + concurrentLimit);
             await Promise.all(
               chunk.map((item) => {
                 const idx = batchUrls.indexOf(item.url);
@@ -636,7 +714,7 @@ downloadBtn.addEventListener("click", async () => {
 
           if (cancelDlBtn && cancelDlBtn.parentNode) cancelDlBtn.remove();
           if (batchCloseBtn) batchCloseBtn.style.display = "";
-          batchDownloadAllBtn.disabled = false;
+          updateBatchActionButtons();
 
           if (batchDownloadCancelled) {
             showToast(
@@ -696,7 +774,7 @@ downloadBtn.addEventListener("click", async () => {
   showLoader();
   downloadBtn.disabled = false; // Keep enabled so it acts as Cancel
   downloadBtn.classList.add("is-cancelling");
-  downloadBtn.textContent = translations[currentLang]["btn-cancel"] || "CANCEL";
+  downloadBtn.textContent = translations[currentLang]["btn-cancel"] || "Cancel";
 
   // Flag to detect if user cancelled analyze
   let analyzeCancelled = false;
@@ -725,7 +803,7 @@ downloadBtn.addEventListener("click", async () => {
       data = await scrapeTikTok(url);
       if (data && data.requireSource) {
         confirmTitle.textContent =
-          translations[currentLang]["label-choose-server"] || "Choose Server";
+          translations[currentLang]["label-choose-server"] || "Choose server";
         confirmMessage.textContent = t("server-desc-tiktok");
         if (cancelConfirmBtn) {
           cancelConfirmBtn.textContent = t("btn-server-2");
@@ -757,14 +835,18 @@ downloadBtn.addEventListener("click", async () => {
         setTikTokSource(chosen);
         data = await scrapeTikTok(url);
       }
-    } else if (url.includes("instagram.com")) {
-      if (preferServer === "server1") setInstagramSource("indown");
-      else if (preferServer === "server2") setInstagramSource("savevid");
-      else setInstagramSource(null);
+    } else if (
+      url.includes("instagram.com") ||
+      url.includes("instagr.am") ||
+      url.includes("ddinstagram.com")
+    ) {
+      if (preferServer === "server1") await setInstagramSource("indown");
+      else if (preferServer === "server2") await setInstagramSource("savevid");
+      else await setInstagramSource(null);
       data = await scrapeInstagram(url);
       if (data && data.requireSource) {
         confirmTitle.textContent =
-          translations[currentLang]["label-choose-server"] || "Choose Server";
+          translations[currentLang]["label-choose-server"] || "Choose server";
         confirmMessage.textContent = t("server-desc-instagram");
         if (cancelConfirmBtn) {
           cancelConfirmBtn.textContent = t("btn-server-2");
@@ -793,7 +875,7 @@ downloadBtn.addEventListener("click", async () => {
             resolve("savevid");
           };
         });
-        setInstagramSource(chosen);
+        await setInstagramSource(chosen);
         data = await scrapeInstagram(url);
       }
     } else if (url.includes("youtube.com") || url.includes("youtu.be")) {
@@ -973,6 +1055,13 @@ downloadBtn.addEventListener("click", async () => {
       url.includes("tibibox")
     ) {
       data = await scrapeTeraBox(url);
+    } else if (
+      url.includes("soundcloud.com") ||
+      url.includes("on.soundcloud.com")
+    ) {
+      data = await scrapeSoundCloud(url);
+    } else if (url.includes("weibo.com") || url.includes("weibo.cn")) {
+      data = await scrapeWeibo(url);
     } else {
       data = { status: false, message: "URL not supported yet." };
     }

@@ -60,9 +60,11 @@ export function setupCustomSelect(selectId, storageKey, textId, menuId) {
                             ? "3"
                             : storageKey === "mori_batch_format"
                               ? "video"
-                              : storageKey === "mori_lang"
-                                ? currentLang
-                                : "default";
+                              : storageKey === "mori_lock_scope"
+                                ? "both"
+                                : storageKey === "mori_lang"
+                                  ? currentLang
+                                  : "default";
   const currentVal = localStorage.getItem(storageKey) || defaultFallback;
 
   // Update display on load
@@ -232,6 +234,12 @@ export function updateCustomSelectsUI() {
   const lockTypeText = document.getElementById("lockTypeText");
   if (lockTypeText)
     lockTypeText.textContent = lang[`lock-type-${currentLock}`] || currentLock;
+
+  const currentLockScope = localStorage.getItem("mori_lock_scope") || "both";
+  const lockScopeText = document.getElementById("lockScopeText");
+  if (lockScopeText)
+    lockScopeText.textContent =
+      lang[`lock-scope-${currentLockScope}`] || currentLockScope;
 
   const currentBatchPhoto =
     localStorage.getItem("mori_batch_photo_mode") || "all";
@@ -421,6 +429,7 @@ export function initLanguageAndNavigation() {
   setupCustomSelect("cornerSelect", "mori_ui_corner", "cornerText", "cornerMenu");
   setupCustomSelect("soundPackSelect", "mori_sound_pack", "soundPackText", "soundPackMenu");
   setupCustomSelect("concurrentSelect", "mori_concurrent", "concurrentText", "concurrentMenu");
+  setupCustomSelect("lockScopeSelect", "mori_lock_scope", "lockScopeText", "lockScopeMenu");
   setupCustomSelect("overwriteSelect", "mori_overwrite", "overwriteText", "overwriteMenu");
   setupCustomSelect("maxRetrySelect", "mori_max_retry", "maxRetryText", "maxRetryMenu");
   setupCustomSelect("dohSelect", "mori_doh", "dohText", "dohMenu");
@@ -499,22 +508,79 @@ export function initLanguageAndNavigation() {
     });
   }
 
-  // 4. Report Bug Button
-  reportBugBtn?.addEventListener("click", () => {
-    const deviceInfo = `Model: ${navigator.userAgent}\nPlatform: ${platformVal?.textContent || "Unknown"}\nVersion: ${APP_VERSION}`;
-    const text = encodeURIComponent(
-      `Halo CUYAX, saya ingin melaporkan bug:\n\n[DESKRIPSI BUG DI SINI]\n\n---\nInfo Perangkat:\n${deviceInfo}`,
-    );
-    const whatsappUrl = `whatsapp://send?phone=628172300004&text=${text}`;
-    const whatsappWebUrl = `https://wa.me/628172300004?text=${text}`;
+  // 4. Report Bug & Request Feature (WhatsApp or GitHub Issue)
+  const openFeedbackDialog = ({ title, desc, ghTitle, ghBody, waText }) => {
     const lang = translations[currentLang] || translations.en;
-    showToast(lang["label-opening-wa"] || "Opening WhatsApp...");
-    if (window.Capacitor?.isNativePlatform?.()) {
-      openExternalUrl(whatsappUrl);
-    } else {
-      openExternalUrl(whatsappWebUrl);
+    const confirmOverlay = document.getElementById("confirmOverlay");
+    const okConfirmBtn = document.getElementById("okConfirmBtn");
+    const cancelConfirmBtn = document.getElementById("cancelConfirmBtn");
+
+    showConfirm(
+      title,
+      desc,
+      () => {
+        const ghUrl = `https://github.com/itsme-cuya/CUYAX/issues/new?title=${encodeURIComponent(ghTitle)}&body=${encodeURIComponent(ghBody)}`;
+        showToast(lang["label-opening-github"] || "Opening GitHub Issues...");
+        openExternalUrl(ghUrl);
+      },
+      () => {
+        const text = encodeURIComponent(waText);
+        const whatsappUrl = `whatsapp://send?phone=628172300004&text=${text}`;
+        const whatsappWebUrl = `https://wa.me/628172300004?text=${text}`;
+        showToast(lang["label-opening-wa"] || "Opening WhatsApp...");
+        if (window.Capacitor?.isNativePlatform?.()) {
+          openExternalUrl(whatsappUrl);
+        } else {
+          openExternalUrl(whatsappWebUrl);
+        }
+      },
+    );
+
+    if (okConfirmBtn) {
+      okConfirmBtn.textContent = lang["btn-github-issue"] || "GitHub Issue";
+      okConfirmBtn.classList.add("neutral-btn");
     }
+    if (cancelConfirmBtn) {
+      cancelConfirmBtn.textContent = lang["btn-whatsapp"] || "WhatsApp";
+      cancelConfirmBtn.classList.add("neutral-btn");
+    }
+    if (confirmOverlay) {
+      confirmOverlay._onDismissOutside = () => {
+        confirmOverlay.classList.add("hidden");
+        confirmOverlay.style.display = "none";
+        confirmOverlay._onDismissOutside = null;
+      };
+    }
+  };
+
+  reportBugBtn?.addEventListener("click", () => {
+    const lang = translations[currentLang] || translations.en;
+    const deviceInfo = `Model: ${navigator.userAgent}\nPlatform: ${platformVal?.textContent || "Unknown"}\nVersion: ${APP_VERSION}`;
+    openFeedbackDialog({
+      title: lang["label-reportbug"] || "Report a Bug",
+      desc:
+        lang["report-bug-desc"] ||
+        "Choose where you want to send your bug report:",
+      ghTitle: "[Bug]: ",
+      ghBody: `### Bug Description\n\n[Describe the issue here]\n\n### Device Info\n\`\`\`\n${deviceInfo}\n\`\`\``,
+      waText: `Halo CUYAX, saya ingin melaporkan bug:\n\n[DESKRIPSI BUG DI SINI]\n\n---\nInfo Perangkat:\n${deviceInfo}`,
+    });
   });
+
+  document
+    .getElementById("requestFeatureBtn")
+    ?.addEventListener("click", () => {
+      const lang = translations[currentLang] || translations.en;
+      openFeedbackDialog({
+        title: lang["label-requestfeature"] || "Request Feature",
+        desc:
+          lang["request-feature-desc"] ||
+          "Choose where you want to send your feature request:",
+        ghTitle: "[Feature]: ",
+        ghBody: `### Feature Request\n\n[Describe the feature or platform you want to add]\n\n### Version\n${APP_VERSION} (${platformVal?.textContent || "Unknown"})`,
+        waText: `Halo CUYAX, saya ingin mengusulkan fitur baru (${APP_VERSION}):\n\n[IDE FITUR DI SINI]`,
+      });
+    });
 
   // 5. WhatsApp Channel Button
   const waChannelAboutBtn = document.getElementById("waChannelAboutBtn");

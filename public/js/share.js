@@ -21,6 +21,8 @@ import {
   scrapePixiv,
   scrapeReddit,
   scrapeTeraBox,
+  scrapeSoundCloud,
+  scrapeWeibo,
 } from "./scrapers/index.js";
 import { cleanUrl } from "./utils/urlUtils.js";
 import { getUserAgent } from "./utils/index.js";
@@ -37,7 +39,7 @@ function applyShareLanguage() {
   document.documentElement.lang = currentLang;
   document.documentElement.setAttribute(
     "dir",
-    currentLang === "ar" ? "rtl" : "ltr",
+    currentLang === "ar" || currentLang === "ckb" ? "rtl" : "ltr",
   );
 
   const fallback = translations.en || {};
@@ -85,7 +87,7 @@ const SERVERS = {
     {
       id: "savevid",
       name: "Server 2",
-      sub: "SnapSave (Reels, Posts & Photos)",
+      sub: "FastDL (Reels, Posts & Photos)",
     },
   ],
   youtube: [
@@ -151,6 +153,9 @@ function detectPlatform(url) {
     url.includes("tibibox")
   )
     return "terabox";
+  if (url.includes("soundcloud.com") || url.includes("on.soundcloud.com"))
+    return "soundcloud";
+  if (url.includes("weibo.com") || url.includes("weibo.cn")) return "weibo";
   return "unknown";
 }
 
@@ -317,6 +322,10 @@ window.startAnalyze = async function () {
       data = await scrapeReddit(targetUrl);
     } else if (currentPlatform === "terabox") {
       data = await scrapeTeraBox(targetUrl);
+    } else if (currentPlatform === "soundcloud") {
+      data = await scrapeSoundCloud(targetUrl);
+    } else if (currentPlatform === "weibo") {
+      data = await scrapeWeibo(targetUrl);
     } else {
       data = {
         status: false,
@@ -388,7 +397,7 @@ function renderDownloadList(result) {
 
   const optionLabel = lang["label-option"] || "Option";
   const downloadBadgeText = (
-    lang["label-download"] || "DOWNLOAD"
+    lang["label-download"] || "Download"
   ).toUpperCase();
 
   downloads.forEach((dl, idx) => {
@@ -433,7 +442,7 @@ async function triggerDownload(dlItem, title, idx) {
   if (btn) {
     btn.classList.add("downloading");
     const badge = btn.querySelector(".dl-badge");
-    if (badge) badge.textContent = lang["label-saving"] || "SAVING...";
+    if (badge) badge.textContent = lang["label-saving"] || "Saving...";
   }
 
   const filename = generateFilename(title, dlItem.type, idx);
@@ -798,6 +807,8 @@ function getFolderForPlatform(platform) {
     threads: "Threads",
     bandcamp: "Bandcamp",
     pixiv: "Pixiv",
+    soundcloud: "SoundCloud",
+    weibo: "Weibo",
   };
   const base = localStorage.getItem("mori_download_path") || "CUYAX";
   const sub = subfolders[platform] || "";
@@ -941,7 +952,7 @@ window.onDownloadComplete = function (filename, savedPath) {
   window.showToast(`${lang["toast-saved"] || "Saved:"} ${filename}`);
 
   const downloadBadgeText = (
-    lang["label-download"] || "DOWNLOAD"
+    lang["label-download"] || "Download"
   ).toUpperCase();
   document.querySelectorAll(".dl-item-btn").forEach((btn) => {
     btn.classList.remove("downloading");
@@ -959,7 +970,7 @@ window.onDownloadComplete = function (filename, savedPath) {
 window.onDownloadFailed = function (filename, error) {
   window.showToast(`${lang["toast-failed"] || "Failed:"} ${error}`);
   const downloadBadgeText = (
-    lang["label-download"] || "DOWNLOAD"
+    lang["label-download"] || "Download"
   ).toUpperCase();
   document.querySelectorAll(".dl-item-btn").forEach((btn) => {
     btn.classList.remove("downloading");

@@ -39,6 +39,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Run JavaScript lint
+        run: npm run lint
+
       - name: Run upstream JavaScript tests
         env:
           CI: "true"

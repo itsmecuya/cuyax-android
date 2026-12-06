@@ -121,6 +121,7 @@ export async function scraperFetch(options, serverName = "Server") {
   if (options.params !== undefined) httpConfig.params = options.params;
   if (options.responseType !== undefined)
     httpConfig.responseType = options.responseType;
+  if (options.redirect !== undefined) httpConfig.redirect = options.redirect;
 
   let response;
   const nativeBridge =

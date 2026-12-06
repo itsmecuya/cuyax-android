@@ -1,6 +1,10 @@
 # CUYAX — Installation & User Guide
 
-CUYAX is an Android media downloader for saving supported videos, photos, and audio directly to your device.
+**CUYAX** is an Android media downloader with an Obsidian-Black & Pink interface for saving videos, audio, photos, and PDFs directly to your device across 18 supported platforms.
+
+## Supported Platforms (18)
+
+YouTube (including Shorts & Playlists), TikTok (slideshows & `tt.site`), Instagram (Reels, Stories, Carousels), Twitter/X, Facebook, Threads, SoundCloud, Weibo, Spotify, Apple Music, Bandcamp, Pinterest, Bilibili, Douyin, RedNote (Xiaohongshu), Pixiv (including Ugoira), Reddit, and TeraBox.
 
 ## Release status
 
@@ -17,16 +21,22 @@ When an official APK is published:
 
 ## Basic use
 
-1. Copy a media link from a supported platform.
-2. Open CUYAX and paste the link, or use Android's Share menu when the source app offers it.
-3. Choose an available format or quality.
-4. Start the download and check its progress in CUYAX.
+1. Copy a media link from any of the 18 supported platforms.
+2. Open CUYAX and tap **Paste** or **Analyze** on the split floating action bar (or share a link directly to **CUYAX Quick Save** from Android's Share menu).
+3. Review the preview, choose formats/qualities or select batch items, optionally rename the title, and start the download.
+4. Monitor live progress in the floating **Download Bubble** or the Android foreground notification (with built-in **Cancel** action).
+5. Manage saved media in **History** (with multi-select, duplicate filtering, favorites, and Privacy Lock) or the **Gallery** tab.
 
 Available formats and results depend on the source platform and its current availability.
 
+## Tools & Diagnostics
+
+- **Built-in Tools**: Live Browser Media Sniffer, Offline Video-to-Audio Extractor, Image Converter, PDF Compressor, Images to PDF, PDF to Images, Offline Video Compressor, Video FPS Converter, Shortlink Resolver, Multi-Platform Username Checker, Anime Reverse Search, and TikTok Profile Lookup.
+- **Settings & System Diagnostics**: Configure Obsidian-Black & Pink or 7 additional color palettes, filename templates (`{platform}`, `{title}`, `{num}`, etc.), concurrency limits, duplicate URL skipping, custom folders (`Download/CUYAX`), PIN/Biometric Privacy Lock, and inspect runtime health via **Settings → System Diagnostics**.
+
 ## Privacy and safety
 
-Downloads are processed on your device. Be mindful of platform terms, copyright, and local law when saving or sharing media. Never install APK files from unofficial sources.
+Downloads are processed on your device. System cloud backup is disabled (`allowBackup="false"`), local history stays private on-device, and built-in Privacy Lock supports PIN and hardware-backed Android Biometrics. Be mindful of platform terms, copyright, and local law when saving or sharing media.
 
 ## License
 

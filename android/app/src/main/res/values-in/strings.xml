@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notif_channel_download">Download Latar Belakang Mori</string>
-    <string name="notif_channel_download_desc">Menjaga Mori tetap aktif selama proses unduh media</string>
-    <string name="notif_channel_complete">Unduhan Mori</string>
-    <string name="notif_channel_complete_desc">Notifikasi unduhan Mori</string>
+    <string name="notif_channel_download">Download Latar Belakang CUYAX</string>
+    <string name="notif_channel_download_desc">Menjaga CUYAX tetap aktif selama proses unduh media</string>
+    <string name="notif_channel_complete">Unduhan CUYAX</string>
+    <string name="notif_channel_complete_desc">Notifikasi unduhan CUYAX</string>
     <string name="notif_downloading">Mengunduh media…</string>
-    <string name="notif_downloader_title">Pengunduh Mori</string>
+    <string name="notif_downloader_title">Pengunduh CUYAX</string>
     <string name="notif_complete">Unduhan Selesai ✓</string>
     <string name="notif_failed">Unduhan Gagal</string>
     <string name="notif_media">Media</string>

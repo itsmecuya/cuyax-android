@@ -10,6 +10,7 @@ import {
 } from "./utils/index.js";
 
 import { setUIState, renderHistory, updateSliderUI } from "./ui.js";
+import { hideModal, hideConfirm } from "./modules/modals.js";
 import { initAuthListeners, verifyLock } from "./modules/authManager.js";
 import {
   autoClearOldHistory,
@@ -65,10 +66,6 @@ import "./ui/downloadBubble.js";
 import { initBgAnimation } from "./modules/bgAnimation.js";
 import { refreshGalleryPage } from "./modules/gallery.js";
 import {
-  applyGalleryVisibility,
-  applyToolsVisibility,
-} from "./modules/settings/appearance.js";
-import {
   initTools,
   isInsideToolSubView,
   closeCurrentToolSubView,
@@ -76,8 +73,6 @@ import {
 } from "./modules/tools/index.js";
 
 initBgAnimation();
-applyGalleryVisibility();
-applyToolsVisibility();
 initTools();
 
 // Batch Mode Toggle
@@ -90,19 +85,21 @@ if (batchToggleBtn) {
       inputWrapper?.classList.add("batch-active");
       urlInput.classList.add("hidden");
       batchUrlInput.classList.remove("hidden");
-      downloadBtn.textContent = lang["btn-analyze-batch"] || "ANALYZE BATCH";
+      downloadBtn.textContent = lang["btn-analyze-batch"] || "Analyze batch";
       const isEmpty = batchUrlInput ? batchUrlInput.value === "" : true;
       clearBtn.classList.toggle("hidden", isEmpty);
-      pasteBtn.classList.toggle("hidden", !isEmpty);
+      pasteBtn.classList.remove("hidden");
+      pasteBtn.classList.toggle("compact-fab", !isEmpty);
     } else {
       batchToggleBtn.classList.remove("active");
       inputWrapper?.classList.remove("batch-active");
       urlInput.classList.remove("hidden");
       batchUrlInput.classList.add("hidden");
-      downloadBtn.textContent = lang["btn-analyze"] || "ANALYZE";
+      downloadBtn.textContent = lang["btn-analyze"] || "Analyze";
       const isEmpty = urlInput.value === "";
       clearBtn.classList.toggle("hidden", isEmpty);
-      pasteBtn.classList.toggle("hidden", !isEmpty);
+      pasteBtn.classList.remove("hidden");
+      pasteBtn.classList.toggle("compact-fab", !isEmpty);
     }
   });
 }
@@ -213,21 +210,17 @@ window.addEventListener("mori_download_cancelled", refreshHistoryIfVisible);
 const pages = ["home", "gallery", "tools", "history", "settings"];
 
 async function switchPage(pageId) {
-  if (pageId === "gallery" && localStorage.getItem("mori_show_gallery") === "false") {
-    switchPage("home");
-    return;
-  }
-
-  if (pageId === "tools" && localStorage.getItem("mori_show_tools") === "false") {
-    switchPage("home");
-    return;
-  }
-
   const isPrivacyOn = localStorage.getItem("mori_privacy_lock") === "true";
   const lockType = localStorage.getItem("mori_lock_type") || "none";
+  const lockScope = localStorage.getItem("mori_lock_scope") || "both";
+  const isLockReady = isPrivacyOn && lockType !== "none";
+  const lockGallery =
+    isLockReady && (lockScope === "both" || lockScope === "gallery");
+  const lockHistory =
+    isLockReady && (lockScope === "both" || lockScope === "history");
 
   if (pageId === "gallery" && !isGalleryUnlocked) {
-    if (isPrivacyOn && lockType !== "none") {
+    if (lockGallery) {
       const verified = await verifyLock("label-biometric-reason", currentLang);
       if (verified) {
         setGalleryUnlocked(true);
@@ -239,8 +232,13 @@ async function switchPage(pageId) {
     }
   }
 
+  if (pageId === "history") {
+    document.body?.classList.remove("has-unread-history");
+    localStorage.setItem("mori_unread_history", "false");
+  }
+
   if (pageId === "history" && !isHistoryUnlocked) {
-    if (isPrivacyOn && lockType !== "none") {
+    if (lockHistory) {
       const verified = await verifyLock("label-biometric-reason", currentLang);
       if (verified) {
         setHistoryUnlocked(true);
@@ -293,6 +291,10 @@ async function switchPage(pageId) {
 
   const targetPage = document.getElementById(targetPageId);
   if (targetPage) targetPage.classList.remove("hidden");
+  if (pageId !== "history" && isEditingHistory) {
+    setUIState({ isEditingHistory: false });
+  }
+  document.body.dataset.page = pageId;
 
   // Reset settings to main menu when entering settings page
   if (pageId === "settings") {
@@ -332,8 +334,37 @@ document.addEventListener("visibilitychange", () => {
 
 setTimeout(refreshAllVideoThumbnails, 5000);
 
-// Global Event Delegation for Navigation Items
+// Global Event Delegation for Navigation Items & Left Dropup
+document.body.dataset.page = "home";
 document.addEventListener("click", (e) => {
+  const dropupBtn = document.getElementById("navDropupBtn");
+  const dropupMenu = document.getElementById("navDropupMenu");
+  if (dropupBtn && dropupMenu) {
+    if (e.target.closest("#navDropupBtn")) {
+      e.stopPropagation();
+      document.getElementById("downloadBubbleDropup")?.classList.remove("open");
+      dropupMenu.classList.toggle("hidden");
+      return;
+    }
+    const jumpBtn = e.target.closest(".mori-dropup-item");
+    if (jumpBtn) {
+      e.stopPropagation();
+      const pageId = jumpBtn.getAttribute("data-jump");
+      dropupMenu.classList.add("hidden");
+      if (pageId === "bubble") {
+        document.getElementById("downloadBubbleBtn")?.click();
+        return;
+      }
+      if (pageId) {
+        switchPage(pageId);
+      }
+      return;
+    }
+    if (!e.target.closest("#moriLeftNav")) {
+      dropupMenu.classList.add("hidden");
+    }
+  }
+
   const navItem = e.target.closest(".nav-item");
   if (navItem) {
     e.preventDefault();
@@ -371,6 +402,7 @@ document.addEventListener(
 
     const target = e.target;
     if (
+      document.querySelector(".modal-overlay:not(.hidden), .gallery-viewer") ||
       target.closest("#slidesWrapper") ||
       target.closest(".slider-container") ||
       target.closest(".media-slide") ||
@@ -387,12 +419,7 @@ document.addEventListener(
     const activeNavItem = document.querySelector(".nav-item.active");
     if (!activeNavItem) return;
 
-    const isGalleryOn = localStorage.getItem("mori_show_gallery") !== "false";
-    const isToolsOn = localStorage.getItem("mori_show_tools") !== "false";
-    const activePages = ["home"];
-    if (isGalleryOn) activePages.push("gallery");
-    if (isToolsOn) activePages.push("tools");
-    activePages.push("history", "settings");
+    const activePages = ["home", "gallery", "tools", "history", "settings"];
 
     const currentPage = activeNavItem.getAttribute("data-page");
     const currentIndex = activePages.indexOf(currentPage);
@@ -445,7 +472,18 @@ if (
 
     const openModal = document.querySelector(".modal-overlay:not(.hidden)");
     if (openModal) {
-      openModal.classList.add("hidden");
+      if (openModal.id === "modalOverlay") {
+        hideModal();
+      } else if (openModal.id === "confirmOverlay") {
+        if (typeof openModal._onDismissOutside === "function") {
+          openModal._onDismissOutside();
+        } else {
+          hideConfirm();
+        }
+      } else {
+        stopAllMedia(openModal);
+        openModal.classList.add("hidden");
+      }
       return;
     }
 

@@ -55,6 +55,9 @@ class DownloadBubbleManager {
     window.addEventListener("mori_language_changed", () => {
       this.refreshTranslations();
     });
+    window.addEventListener("mori_download_cancelled", () => {
+      this.cancelAll();
+    });
   }
 
   refreshTranslations() {
@@ -262,15 +265,20 @@ class DownloadBubbleManager {
     dl.status = displayMsg;
 
     if (dl.element) {
-      dl.element.classList.add("completed");
       const bar = dl.element.querySelector(".dbd-item-bar");
       const pctEl = dl.element.querySelector(".dbd-item-percent");
       const statusEl = dl.element.querySelector(".dbd-item-status");
       const cancelBtn = dl.element.querySelector(".dbd-item-cancel");
-      if (bar) bar.style.width = "100%";
-      if (pctEl) pctEl.textContent = "✓";
-      if (statusEl) statusEl.textContent = displayMsg;
       if (cancelBtn) cancelBtn.style.display = "none";
+      if (bar) bar.style.width = "100%";
+      if (pctEl) pctEl.textContent = "100%";
+
+      setTimeout(() => {
+        if (!dl.element || !this.activeDownloads.has(id)) return;
+        dl.element.classList.add("completed");
+        if (pctEl) pctEl.textContent = "✓";
+        if (statusEl) statusEl.textContent = displayMsg;
+      }, 280);
     }
 
     this.updateOverallProgress();
@@ -279,7 +287,7 @@ class DownloadBubbleManager {
 
     setTimeout(() => {
       this.removeItem(id);
-    }, 1800);
+    }, 2000);
   }
 
   failDownload(id, errorText = null) {
@@ -326,6 +334,17 @@ class DownloadBubbleManager {
     }, 1200);
   }
 
+  cancelAll() {
+    for (const [id, dl] of Array.from(this.activeDownloads.entries())) {
+      if (typeof dl.onCancel === "function") {
+        try {
+          dl.onCancel();
+        } catch (_) {}
+      }
+      this.removeItem(id);
+    }
+  }
+
   removeItem(id) {
     const dl = this.activeDownloads.get(id);
     if (dl?.element) {
@@ -364,6 +383,10 @@ class DownloadBubbleManager {
       } else {
         this.iconWrap.classList.remove("downloading");
       }
+    }
+
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("has-active-downloads", count > 0);
     }
 
     this.updateOverallProgress();

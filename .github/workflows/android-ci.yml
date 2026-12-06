@@ -52,6 +52,12 @@ jobs:
         working-directory: .
         run: npm ci
 
+      - name: Run JavaScript lint and dependency audit
+        working-directory: .
+        run: |
+          npm run lint
+          npm audit --audit-level=high
+
       - name: Run upstream JavaScript tests
         working-directory: .
         env:

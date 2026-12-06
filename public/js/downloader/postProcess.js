@@ -84,6 +84,7 @@ export async function handlePostDownload({
 
   if (
     !window._moriPlaylistDownloading &&
+    localStorage.getItem("mori_notifications") !== "false" &&
     window.MoriMainBridge?.showCompleteNotification
   ) {
     try {
@@ -100,7 +101,7 @@ export async function handlePostDownload({
       const b = btn.querySelector(".dl-badge");
       if (b) {
         b.textContent =
-          translations[currentLang]?.["label-download"] || "DOWNLOAD";
+          translations[currentLang]?.["label-download"] || "Download";
       } else {
         btn.innerHTML = originalContent;
       }

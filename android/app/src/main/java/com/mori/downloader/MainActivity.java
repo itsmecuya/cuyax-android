@@ -74,6 +74,22 @@ import android.os.Handler;
 import android.os.Looper;
 
 public class MainActivity extends BridgeActivity {
+    private static java.lang.ref.WeakReference<MainActivity> activeInstance;
+    private static volatile boolean downloadCancelRequested = false;
+
+    public static void triggerCancelFromNotification() {
+        downloadCancelRequested = true;
+        MainActivity act = activeInstance != null ? activeInstance.get() : null;
+        if (act == null) return;
+        act.mainHandler.post(() -> {
+            try {
+                WebView webView = act.getBridge() != null ? act.getBridge().getWebView() : null;
+                if (webView != null) {
+                    webView.evaluateJavascript("if (window._moriCancelDownload) window._moriCancelDownload();", null);
+                }
+            } catch (Exception ignored) {}
+        });
+    }
 
     private static final MemoryCookieJar memoryCookieJar = new MemoryCookieJar();
 
@@ -406,15 +422,15 @@ public class MainActivity extends BridgeActivity {
 
                 if (dir == null || !dir.exists()) {
                     allowedRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                    String sub = "Mori";
+                    String sub = "CUYAX";
                     if (folder != null && !folder.isEmpty()) {
                         String clean = folder.replaceFirst("^/+", "");
                         if (clean.toLowerCase(java.util.Locale.ROOT).startsWith("download/")) {
                             sub = clean.substring(9).replaceFirst("^/+", "");
                         } else if (clean.equalsIgnoreCase("download")) {
-                            sub = "Mori";
+                            sub = "CUYAX";
                         } else {
-                            sub = "Mori/" + clean;
+                            sub = "CUYAX/" + clean;
                         }
                     }
                     dir = DownloadPathPolicy.resolveDirectory(allowedRoot, new File(allowedRoot, sub));
@@ -465,9 +481,18 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void startDownloadService(String title) {
+            downloadCancelRequested = false;
+            updateDownloadProgress(title, -1, "");
+        }
+
+        @JavascriptInterface
+        public void updateDownloadProgress(String title, int progress, String detail) {
+            if (downloadCancelRequested) return;
             try {
                 Intent intent = new Intent(MainActivity.this, DownloadForegroundService.class);
-                intent.putExtra("title", title != null ? title : getString(R.string.notif_downloading));
+                intent.putExtra("title", title != null ? title : getString(R.string.notif_downloader_title));
+                intent.putExtra("progress", progress);
+                intent.putExtra("detail", detail != null ? detail : "");
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                     startForegroundService(intent);
                 } else {
@@ -476,6 +501,13 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception e) {
                 e.printStackTrace();
             }
+        }
+
+        private android.app.PendingIntent createOpenAppPendingIntent() {
+            Intent openIntent = new Intent(MainActivity.this, MainActivity.class);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE;
+            return android.app.PendingIntent.getActivity(MainActivity.this, 0, openIntent, flags);
         }
 
         @JavascriptInterface
@@ -503,6 +535,7 @@ public class MainActivity extends BridgeActivity {
                         .setSmallIcon(android.R.drawable.stat_sys_download_done)
                         .setContentTitle(getString(R.string.notif_complete))
                         .setContentText((title != null ? title : getString(R.string.notif_media)) + (path != null ? " · " + path : ""))
+                        .setContentIntent(createOpenAppPendingIntent())
                         .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
                         .setAutoCancel(true);
                 nm.notify((int) System.currentTimeMillis(), b.build());
@@ -526,6 +559,7 @@ public class MainActivity extends BridgeActivity {
                         .setSmallIcon(android.R.drawable.stat_notify_error)
                         .setContentTitle(getString(R.string.notif_failed))
                         .setContentText((title != null ? title : getString(R.string.notif_media)) + ": " + (error != null ? error : getString(R.string.notif_failed_reason)))
+                        .setContentIntent(createOpenAppPendingIntent())
                         .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
                         .setAutoCancel(true);
                 nm.notify((int) System.currentTimeMillis(), b.build());
@@ -1448,6 +1482,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        activeInstance = new java.lang.ref.WeakReference<>(this);
 
         WebView webView = getBridge().getWebView();
         if (webView != null) {

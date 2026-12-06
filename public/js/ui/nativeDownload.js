@@ -80,22 +80,77 @@ export async function startNativeDownload(
     return { success: true, skipped: true };
   }
 
-  if (!Filesystem) {
+  if (localStorage.getItem("mori_skip_duplicate") === "true") {
     try {
-      if (!url.startsWith("blob:") && !url.startsWith("data:")) {
-        const blobRes = await fetch(url).catch(() => null);
+      const targetCheck = (sourceUrl || url).trim().replace(/\/+$/, "");
+      const hist = JSON.parse(localStorage.getItem("mori_history") || "[]");
+      const dup = Array.isArray(hist)
+        ? hist.find(
+            (h) =>
+              typeof h?.url === "string" &&
+              h.url.trim().replace(/\/+$/, "") === targetCheck,
+          )
+        : null;
+      if (dup) {
+        let existsOnDisk = !Filesystem;
+        const candidatePath =
+          dup.localPath ||
+          (Array.isArray(dup.localFiles) && dup.localFiles[0]?.path) ||
+          "";
+        if (Filesystem && candidatePath) {
+          const dirs = ["EXTERNAL_STORAGE", "DOCUMENTS", "EXTERNAL"];
+          for (const d of dirs) {
+            const st = await Filesystem.stat({
+              path: candidatePath,
+              directory: d,
+            }).catch(() => null);
+            if (st) {
+              existsOnDisk = true;
+              break;
+            }
+          }
+        }
+        if (existsOnDisk) {
+          showToast(t("toast-duplicate-skipped"));
+          return { success: true, skipped: true };
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (!Filesystem) {
+    let actualDownloadUrl = url;
+    try {
+      if (needsAsyncResolving(url)) {
+        const resolved = await resolveDownloadUrl({
+          url,
+          btn,
+          updateProgress: () => {},
+          checkCancelled: () => Boolean(window._moriDownloadCancelled),
+        });
+        if (resolved?.cancelled) return { success: false, error: "Cancelled" };
+        if (resolved?.url) actualDownloadUrl = resolved.url;
+      }
+      actualDownloadUrl = cleanDownloadUrl(actualDownloadUrl);
+      const ext = resolveExtension(type, actualDownloadUrl);
+      const sanitizedTitle = sanitizeTitle(title, type);
+      const fileName = generateFileName(
+        sanitizedTitle,
+        ext,
+        sourceUrl,
+        actualDownloadUrl,
+        type,
+      );
+
+      if (!actualDownloadUrl.startsWith("blob:") && !actualDownloadUrl.startsWith("data:")) {
+        let blobRes = await fetch(actualDownloadUrl).catch(() => null);
+        if (!blobRes || !blobRes.ok) {
+          const proxyUrl = `/api/download?url=${encodeURIComponent(actualDownloadUrl)}&filename=${encodeURIComponent(fileName)}${sourceUrl && /^https?:\/\//i.test(sourceUrl) ? `&referer=${encodeURIComponent(sourceUrl)}` : ""}`;
+          blobRes = await fetch(proxyUrl).catch(() => null);
+        }
         if (blobRes && blobRes.ok) {
           const blobData = await blobRes.blob();
           const blobUrl = URL.createObjectURL(blobData);
-          const ext = resolveExtension(type, url);
-          const sanitizedTitle = sanitizeTitle(title, type);
-          const fileName = generateFileName(
-            sanitizedTitle,
-            ext,
-            sourceUrl,
-            url,
-            type,
-          );
           const a = document.createElement("a");
           a.href = blobUrl;
           a.download = fileName;
@@ -109,13 +164,14 @@ export async function startNativeDownload(
     } catch (_) {}
     try {
       const a = document.createElement("a");
-      a.href = url;
+      a.href = actualDownloadUrl;
       a.download = "";
       a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
       a.click();
-    } catch (_) {
-      window.open(url, "_blank");
-    }
+      document.body.removeChild(a);
+    } catch (_) {}
     return { success: true };
   }
 
@@ -168,6 +224,8 @@ export async function startNativeDownload(
       return "RedNote";
     if (src.includes("threads")) return "Threads";
     if (src.includes("reddit") || src.includes("redd.it")) return "Reddit";
+    if (src.includes("soundcloud")) return "SoundCloud";
+    if (src.includes("weibo")) return "Weibo";
     if (
       src.includes("terabox") ||
       src.includes("1024tera") ||
@@ -200,6 +258,14 @@ export async function startNativeDownload(
   let progressListener = null;
   let progressUrl = url;
 
+  const onGlobalCancel = () => {
+    itemCancelled = true;
+    handleCancelCleanup(btn, originalContent, progressContainer);
+  };
+  window.addEventListener("mori_download_cancelled", onGlobalCancel, {
+    once: true,
+  });
+
   downloadBubble.addDownload({
     id: dlId,
     title: effectiveTitle,
@@ -211,8 +277,8 @@ export async function startNativeDownload(
   });
 
   let currentProgressVal = 0;
+  let lastNotifUpdate = 0;
   const updateProgress = (pct, statusText, badgeText = null) => {
-    if (hideProgress) return;
     if (typeof pct === "number" && !isNaN(pct)) {
       const maxCap = pct >= 100 ? 100 : 99;
       const targetPct = Math.min(
@@ -221,6 +287,31 @@ export async function startNativeDownload(
       );
       currentProgressVal = targetPct;
     }
+
+    if (
+      window.MoriMainBridge?.updateDownloadProgress &&
+      !window._moriDownloadCancelled &&
+      !itemCancelled
+    ) {
+      const now = Date.now();
+      if (currentProgressVal >= 100 || now - lastNotifUpdate >= 600) {
+        lastNotifUpdate = now;
+        try {
+          const activeCount = window._moriActiveDownloadsCount || 1;
+          const notifTitle =
+            activeCount > 1
+              ? `${effectiveTitle} (${activeCount})`
+              : effectiveTitle;
+          window.MoriMainBridge.updateDownloadProgress(
+            notifTitle,
+            currentProgressVal > 0 ? currentProgressVal : -1,
+            statusText || `${currentProgressVal}%`,
+          );
+        } catch (_) {}
+      }
+    }
+
+    if (hideProgress) return;
     if (progressBar) progressBar.style.width = `${currentProgressVal}%`;
     downloadBubble.updateProgress(
       dlId,
@@ -280,6 +371,7 @@ export async function startNativeDownload(
 
     const onRealProgress = (progress) => {
       if (!progress) return;
+      if (window._moriDownloadCancelled || itemCancelled) return;
       if (progress.url && progress.url !== progressUrl) return;
       const bytes = Number(progress.bytes ?? progress.bytesWritten ?? 0);
       const contentLength = Number(progress.contentLength ?? 0);
@@ -472,9 +564,10 @@ export async function startNativeDownload(
       downloadHeaders,
       directoriesToTry,
       checkCancelled,
+      onProgress: (pct) => updateProgress(pct),
       onSaving: () => {
         const savingText =
-          translations[currentLang]?.["label-saving"] || "SAVING...";
+          translations[currentLang]?.["label-saving"] || "Saving...";
         updateProgress(99, savingText, savingText);
       },
     });
@@ -541,6 +634,7 @@ export async function startNativeDownload(
     // Trigger System Tray Notification when download fails
     if (
       !window._moriPlaylistDownloading &&
+      localStorage.getItem("mori_notifications") !== "false" &&
       window.MoriMainBridge?.showFailedNotification
     ) {
       try {
@@ -561,7 +655,7 @@ export async function startNativeDownload(
           b.style.color = "#ffffff";
         } else {
           b.textContent =
-            translations[currentLang]?.["label-download"] || "DOWNLOAD";
+            translations[currentLang]?.["label-download"] || "Download";
         }
       } else {
         btn.innerHTML = originalContent;
@@ -599,5 +693,6 @@ export async function startNativeDownload(
         await progressListener.remove?.();
       } catch (_) {}
     }
+    window.removeEventListener("mori_download_cancelled", onGlobalCancel);
   }
 }
