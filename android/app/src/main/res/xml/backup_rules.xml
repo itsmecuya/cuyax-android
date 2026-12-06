@@ -3,5 +3,4 @@
     <exclude domain="sharedpref" path="CapacitorStorage.xml" />
     <exclude domain="sharedpref" path="." />
     <exclude domain="file" path="." />
-    <exclude domain="cache" path="." />
 </full-backup-content>
