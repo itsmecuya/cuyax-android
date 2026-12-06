@@ -2417,7 +2417,7 @@ function initPdf2imgController() {
             pageSaveBtn.disabled = true;
             await saveBlobToMori(p.blob, fileName, "Download/CUYAX", {
               title: `${baseName} (Page ${p.pageNum})`,
-              type: "Image",
+              type: "IMAGE",
               tool: "pdf-to-image",
             });
             pageSaveBtn.disabled = false;
@@ -2454,7 +2454,7 @@ function initPdf2imgController() {
         const fileName = `${baseName}_page_${p.pageNum}.${ext}`;
         await saveBlobToMori(p.blob, fileName, "Download/CUYAX", {
           title: `${baseName} (Page ${p.pageNum})`,
-          type: "Image",
+          type: "IMAGE",
           tool: "pdf-to-image",
         });
       }

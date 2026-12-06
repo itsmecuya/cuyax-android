@@ -717,13 +717,22 @@ function loadVideoThumbnailAsync(item, img) {
 
       // 4. Fallback: Video element canvas capture
       const mediaUrl = toLocalMediaUrl(item.path);
+      let thumbDone = false;
+      const finishThumb = () => {
+        if (!thumbDone) {
+          thumbDone = true;
+          onDone();
+        }
+      };
+      const thumbFallbackTimer = setTimeout(finishThumb, 4000);
       extractCanvasThumb(mediaUrl, (dataUrl) => {
+        clearTimeout(thumbFallbackTimer);
         if (dataUrl) {
           persistThumb(item.path, dataUrl);
           img.src = dataUrl;
         }
+        finishThumb();
       });
-      setTimeout(onDone, 200);
     } catch (_) {
       onDone();
     }
@@ -1553,12 +1562,27 @@ function renderAudioInViewer(body, item, mediaUrl) {
   audio.src = mediaUrl;
   if (autoPlaySetting) audio.play().catch(() => {});
 
+  const rawAudioPath = mediaUrl || item.path || "";
+  let cleanPath = item.path || rawAudioPath;
+  if (cleanPath.includes("_capacitor_file_")) {
+    cleanPath = cleanPath.substring(
+      cleanPath.indexOf("_capacitor_file_") + 16,
+    );
+  }
+  if (cleanPath.startsWith("file://")) {
+    cleanPath = cleanPath.replace(/^file:\/\//, "");
+  }
+  try {
+    cleanPath = decodeURIComponent(cleanPath);
+  } catch (_) {}
+
   let audioRetried = false;
   audio.onerror = async () => {
     if (
       !audioRetried &&
-      (cleanPath.includes("_capacitor_file_") ||
-        cleanPath.startsWith("file://")) &&
+      (rawAudioPath.includes("_capacitor_file_") ||
+        rawAudioPath.startsWith("file://") ||
+        cleanPath.startsWith("/")) &&
       window.Capacitor?.isNativePlatform?.() &&
       window.Capacitor?.Plugins?.Filesystem
     ) {

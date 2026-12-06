@@ -506,14 +506,14 @@ if (
       ".settings-sub-page:not(.hidden)",
     );
     if (activeSubPage) {
-      if (activeSubPage.id === "settingsLiveBg") {
-        activeSubPage.classList.add("hidden");
-        document
-          .getElementById("settingsAppearance")
-          ?.classList.remove("hidden");
+      const backTarget = activeSubPage
+        .querySelector(".back-btn-settings")
+        ?.getAttribute("data-back-target");
+      activeSubPage.classList.add("hidden");
+      if (backTarget) {
+        document.getElementById(backTarget)?.classList.remove("hidden");
         return;
       }
-      activeSubPage.classList.add("hidden");
       document.getElementById("settingsMainMenu")?.classList.remove("hidden");
       return;
     }

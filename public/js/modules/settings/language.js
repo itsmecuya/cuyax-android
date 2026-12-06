@@ -2,7 +2,7 @@
 import { translations } from "../../i18n/index.js";
 import { showToast, previewSound, setUtilsState } from "../../utils/index.js";
 import { setUIState, renderHistory } from "../../ui.js";
-import { showConfirm } from "../modals.js";
+import { showConfirm, showInfoModal } from "../modals.js";
 import { onHistoryItemClick, onHistoryDeleteClick } from "../history.js";
 import {
   APP_VERSION,
@@ -255,18 +255,6 @@ export function updateCustomSelectsUI() {
     batchFormatText.textContent =
       lang[`batch-format-${currentBatchFormat}`] || currentBatchFormat;
 
-  const currentBackup = localStorage.getItem("mori_auto_backup") || "off";
-  const autoBackupText = document.getElementById("autoBackupText");
-  if (autoBackupText) {
-    if (currentBackup === "off")
-      autoBackupText.textContent = lang["backup-off"] || "Off";
-    else if (currentBackup === "7")
-      autoBackupText.textContent = lang["backup-weekly"] || "Weekly (7 Days)";
-    else if (currentBackup === "30")
-      autoBackupText.textContent =
-        lang["backup-monthly"] || "Monthly (30 Days)";
-  }
-
   const currentAnimSpeed = localStorage.getItem("mori_anim_speed") || "normal";
   const animSpeedText = document.getElementById("animSpeedText");
   if (animSpeedText)
@@ -444,19 +432,35 @@ export function initLanguageAndNavigation() {
     });
   }
 
-  // 2. Sub-page Navigation
+  // 2. Sub-page Navigation (with nested parent tracking, e.g. About -> Developer)
+  const openSettingsSubPage = (targetId, sourceEl) => {
+    const targetPage = document.getElementById(targetId);
+    if (!targetPage) return;
+
+    const parentSubPage = sourceEl?.closest?.(".settings-sub-page")?.id || null;
+    const backBtn = targetPage.querySelector(".back-btn-settings");
+    if (backBtn && targetId !== "settingsLiveBg") {
+      if (parentSubPage && parentSubPage !== targetId) {
+        backBtn.setAttribute("data-back-target", parentSubPage);
+      } else {
+        backBtn.removeAttribute("data-back-target");
+      }
+    }
+
+    document
+      .querySelectorAll(".settings-sub-page")
+      .forEach((p) => p.classList.add("hidden"));
+    const mainMenu = document.getElementById("settingsMainMenu");
+    if (mainMenu) mainMenu.classList.add("hidden");
+    targetPage.classList.remove("hidden");
+  };
+
   document.addEventListener("click", (e) => {
     const menuItem = e.target.closest(".settings-menu-item, [data-target]");
     if (menuItem) {
       const targetId = menuItem.getAttribute("data-target");
       if (targetId) {
-        document
-          .querySelectorAll(".settings-sub-page")
-          .forEach((p) => p.classList.add("hidden"));
-        const mainMenu = document.getElementById("settingsMainMenu");
-        if (mainMenu) mainMenu.classList.add("hidden");
-        const targetPage = document.getElementById(targetId);
-        if (targetPage) targetPage.classList.remove("hidden");
+        openSettingsSubPage(targetId, menuItem);
       }
       return;
     }
@@ -476,6 +480,18 @@ export function initLanguageAndNavigation() {
       }
     }
   });
+
+  document
+    .querySelector(".cuyax-settings-brand-bar[data-target]")
+    ?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openSettingsSubPage(
+          e.currentTarget.getAttribute("data-target"),
+          e.currentTarget,
+        );
+      }
+    });
 
   // 3. Reset Settings Button
   const resetSettingsBtn = document.getElementById("resetSettingsBtn");
@@ -584,14 +600,146 @@ export function initLanguageAndNavigation() {
       });
     });
 
-  // 5. WhatsApp Channel Button
-  const waChannelAboutBtn = document.getElementById("waChannelAboutBtn");
-  waChannelAboutBtn?.addEventListener("click", (e) => {
-    e.preventDefault();
-    openExternalUrl("https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d");
+  // 5. Official Links Integration (Settings, About, & About Developer)
+  const officialExternalUrls = {
+    settingsWaCommunityBtn:
+      "https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2",
+    devWaCommunityBtn:
+      "https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2",
+    settingsWaChannelBtn:
+      "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d",
+    devWaChannelBtn: "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d",
+    waChannelAboutBtn: "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d",
+    settingsTrakteerBtn: "https://trakteer.id/itsme.cuya",
+    devTrakteerBtn: "https://trakteer.id/itsme.cuya",
+    settingsSaweriaBtn: "https://saweria.co/halocuya",
+    devSaweriaBtn: "https://saweria.co/halocuya",
+    devIgBtn: "https://www.instagram.com/itsme.cuya/",
+    devTiktokBtn: "https://www.tiktok.com/@itsme.cuya",
+    devYoutubeBtn: "https://www.youtube.com/@ITSME-CUYA",
+    devGithubBtn: "https://github.com/itsme-cuya/CUYAX",
+  };
+
+  Object.entries(officialExternalUrls).forEach(([elId, url]) => {
+    document.getElementById(elId)?.addEventListener("click", (e) => {
+      e.preventDefault();
+      openExternalUrl(url);
+    });
   });
 
-  // 6. Close dropdowns when clicking outside
+  document
+    .querySelectorAll("#settingsAbout a.settings-item.link-item")
+    .forEach((anchor) => {
+      if (anchor.id === "waChannelAboutBtn") return;
+      anchor.addEventListener("click", (e) => {
+        const href = anchor.getAttribute("href");
+        if (href) {
+          e.preventDefault();
+          openExternalUrl(href);
+        }
+      });
+    });
+
+  document.getElementById("devWaContactBtn")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const lang = translations[currentLang] || translations.en;
+    showToast(lang["label-opening-wa"] || "Opening WhatsApp...");
+    if (window.Capacitor?.isNativePlatform?.()) {
+      openExternalUrl("whatsapp://send?phone=628172300004");
+    } else {
+      openExternalUrl("https://wa.me/628172300004");
+    }
+  });
+
+  // 6. Privacy, Permissions, Security Policy & Open-Source Licenses Modals
+  const bindPolicyModal = (btnId, titleKey, bodyKey, fallbackTitle) => {
+    document.getElementById(btnId)?.addEventListener("click", () => {
+      const lang = translations[currentLang] || translations.en;
+      const fallback = translations.en || {};
+      const title = lang[titleKey] || fallback[titleKey] || fallbackTitle;
+      const body = lang[bodyKey] || fallback[bodyKey] || "";
+      showInfoModal(title, body);
+    });
+  };
+
+  bindPolicyModal(
+    "privacyPermissionsItem",
+    "label-permissions-overview",
+    "permissions-body",
+    "Permission Usage",
+  );
+  bindPolicyModal(
+    "privacyInfoBtn",
+    "label-privacy-info",
+    "privacy-info-body",
+    "Privacy Policy",
+  );
+  bindPolicyModal(
+    "securityPolicyBtn",
+    "label-security-policy",
+    "security-policy-body",
+    "Security & Fair Usage",
+  );
+  bindPolicyModal(
+    "openSourceLicensesBtn",
+    "label-licenses",
+    "licenses-body",
+    "Open-Source Licenses",
+  );
+
+  // 7. QRIS Fallback & Tap-to-Enlarge Zoom Modal
+  const devQrisImg = document.getElementById("devQrisImg");
+  const devQrisFallback = document.getElementById("devQrisFallback");
+  const devQrisFrame = document.getElementById("devQrisFrame");
+  const openQrisZoomBtn = document.getElementById("openQrisZoomBtn");
+  const qrisZoomOverlay = document.getElementById("qrisZoomOverlay");
+  const closeQrisZoomBtn = document.getElementById("closeQrisZoomBtn");
+
+  const showQrisFallback = () => {
+    devQrisImg?.classList.add("hidden");
+    devQrisFallback?.classList.remove("hidden");
+  };
+
+  if (devQrisImg) {
+    devQrisImg.addEventListener("error", showQrisFallback);
+    if (devQrisImg.complete && devQrisImg.naturalWidth === 0) {
+      showQrisFallback();
+    }
+  }
+
+  const openQrisModal = () => {
+    if (!qrisZoomOverlay) return;
+    if (devQrisImg && devQrisImg.classList.contains("hidden")) return;
+    qrisZoomOverlay.classList.remove("hidden");
+  };
+
+  const closeQrisModal = () => {
+    qrisZoomOverlay?.classList.add("hidden");
+  };
+
+  openQrisZoomBtn?.addEventListener("click", openQrisModal);
+  devQrisFrame?.addEventListener("click", openQrisModal);
+  devQrisFrame?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openQrisModal();
+    }
+  });
+  closeQrisZoomBtn?.addEventListener("click", closeQrisModal);
+  qrisZoomOverlay?.addEventListener("click", (e) => {
+    if (e.target === qrisZoomOverlay) closeQrisModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      qrisZoomOverlay &&
+      !qrisZoomOverlay.classList.contains("hidden")
+    ) {
+      closeQrisModal();
+    }
+  });
+
+  // 8. Close dropdowns when clicking outside
   document.addEventListener("click", () => {
     document
       .querySelectorAll(".dropdown-menu")

@@ -120,6 +120,7 @@ export async function startNativeDownload(
 
   if (!Filesystem) {
     let actualDownloadUrl = url;
+    let fileName = "";
     try {
       if (needsAsyncResolving(url)) {
         const resolved = await resolveDownloadUrl({
@@ -134,7 +135,7 @@ export async function startNativeDownload(
       actualDownloadUrl = cleanDownloadUrl(actualDownloadUrl);
       const ext = resolveExtension(type, actualDownloadUrl);
       const sanitizedTitle = sanitizeTitle(title, type);
-      const fileName = generateFileName(
+      fileName = generateFileName(
         sanitizedTitle,
         ext,
         sourceUrl,
@@ -163,9 +164,20 @@ export async function startNativeDownload(
       }
     } catch (_) {}
     try {
+      if (!fileName) {
+        const fallbackExt = resolveExtension(type, actualDownloadUrl);
+        const fallbackTitle = sanitizeTitle(title, type);
+        fileName = generateFileName(
+          fallbackTitle,
+          fallbackExt,
+          sourceUrl,
+          actualDownloadUrl,
+          type,
+        );
+      }
       const a = document.createElement("a");
       a.href = actualDownloadUrl;
-      a.download = "";
+      a.download = fileName || "CUYAX_Media";
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       document.body.appendChild(a);

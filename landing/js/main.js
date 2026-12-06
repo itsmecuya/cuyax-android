@@ -620,14 +620,14 @@
 
   // Fetch updated count; fallback to shields.io when GitHub API hits rate limit
   function fetchStars() {
-    return fetch("https://api.github.com/repos/coflyn/Mori")
+    return fetch("https://api.github.com/repos/itsme-cuya/CUYAX")
       .then((res) => {
         if (!res.ok) throw new Error("GitHub API " + res.status);
         return res.json().then((d) => d.stargazers_count);
       })
       .catch(() => {
         return fetch(
-          "https://img.shields.io/github/stars/coflyn/Mori.json",
+          "https://img.shields.io/github/stars/itsme-cuya/CUYAX.json",
         ).then((res) => {
           if (!res.ok) throw new Error("Shields API " + res.status);
           return res.json().then((d) => parseInt(d.value, 10));
@@ -797,14 +797,18 @@
     const num = tag.replace(/^v/, "");
 
     const defaultLabels = {
-      android: `Mori v${num}.apk`,
-      cli: "npx @coflyn/mori",
-      ios: `Mori v${num}.ipa (AltStore / TrollStore)`,
+      android: `CUYAX v${num}.apk`,
+      cli: "Desktop CLI distribution is not currently available",
+      ios: "iOS build is not currently available",
     };
 
     document.querySelectorAll("[data-dl-file]").forEach((el) => {
       const platform = el.getAttribute("data-dl-file");
-      if (defaultLabels[platform]) {
+      if (platform === "android" && defaultLabels.android) {
+        el.textContent = defaultLabels.android;
+      } else if (platform === "ios" && assets && assets.ios) {
+        el.textContent = `CUYAX v${num}.ipa`;
+      } else if (defaultLabels[platform]) {
         el.textContent = defaultLabels[platform];
       }
     });
@@ -812,11 +816,11 @@
     document.querySelectorAll("[data-dl-card]").forEach((card) => {
       const platform = card.getAttribute("data-dl-card");
       if (platform === "cli") {
-        card.href = "https://www.npmjs.com/package/@coflyn/mori";
+        card.href = "https://github.com/itsme-cuya/CUYAX";
       } else if (assets && assets[platform]) {
         card.href = assets[platform];
       } else {
-        card.href = `https://github.com/coflyn/Mori/releases/tag/${tag}`;
+        card.href = `https://github.com/itsme-cuya/CUYAX/releases/tag/${tag}`;
       }
     });
 
@@ -832,26 +836,24 @@
         floatingText: "Download APK",
       },
       macos: {
-        heroText: "Install CLI: npx @coflyn/mori",
-        floatingText: "Run Mori CLI",
+        heroText: "View CUYAX Releases",
+        floatingText: "CUYAX Releases",
       },
       windows: {
-        heroText: "Install CLI: npx @coflyn/mori",
-        floatingText: "Run Mori CLI",
+        heroText: "View CUYAX Releases",
+        floatingText: "CUYAX Releases",
       },
       ios: {
-        heroText: "Download for iOS (.ipa)",
-        floatingText: "Download .IPA",
+        heroText: "View CUYAX Releases",
+        floatingText: "CUYAX Releases",
       },
     };
 
     if (os && osMeta[os]) {
       const targetUrl =
-        os === "macos" || os === "windows"
-          ? "https://www.npmjs.com/package/@coflyn/mori"
-          : assets && assets[os]
-            ? assets[os]
-            : `https://github.com/coflyn/Mori/releases/tag/${tag}`;
+        assets && assets[os]
+          ? assets[os]
+          : `https://github.com/itsme-cuya/CUYAX/releases/tag/${tag}`;
 
       if (heroBtn) {
         heroBtn.textContent = osMeta[os].heroText;
@@ -872,7 +874,7 @@
         floatingBtn.href = "#download";
       }
       if (floatingText) {
-        floatingText.textContent = "Download Mori";
+        floatingText.textContent = "Download CUYAX";
       }
     }
 
@@ -910,7 +912,7 @@
       }
     } catch (_) {}
 
-    fetch("https://api.github.com/repos/coflyn/Mori/releases/latest")
+    fetch("https://api.github.com/repos/itsme-cuya/CUYAX/releases/latest")
       .then((res) => {
         if (!res.ok) throw new Error("Status " + res.status);
         return res.json();
@@ -971,7 +973,7 @@
     }
   } catch (_) {}
 
-  fetch("https://raw.githubusercontent.com/coflyn/Mori/main/CHANGELOG.md")
+  fetch("https://raw.githubusercontent.com/itsme-cuya/CUYAX/main/CHANGELOG.md")
     .then((res) => {
       if (!res.ok) throw new Error("Status " + res.status);
       return res.text();
@@ -990,7 +992,7 @@
     .catch(() => {
       container.innerHTML = `
         <div class="changelog-loading">
-          <span>Unable to load updates live. <a href="https://github.com/coflyn/Mori/blob/main/CHANGELOG.md" target="_blank" rel="noopener">View full changelog on GitHub</a></span>
+          <span>Unable to load updates live. <a href="https://github.com/itsme-cuya/CUYAX/blob/main/CHANGELOG.md" target="_blank" rel="noopener">View full changelog on GitHub</a></span>
         </div>`;
       syncDownloadRelease();
     });

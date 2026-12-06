@@ -92,11 +92,13 @@ export async function saveBlobToMori(blob, fileName, folder = "Download/CUYAX", 
           const shouldSaveToPhotos =
             localStorage.getItem("mori_save_to_photos") !== "false";
           if (shouldSaveToPhotos) {
-            if (window.MoriMainBridge?.saveToCameraRoll) {
-              window.MoriMainBridge.saveToCameraRoll(fullSavedPath);
-            } else if (window.MoriMainBridge?.scanMediaFile) {
-              window.MoriMainBridge.scanMediaFile(fullSavedPath);
-            }
+            try {
+              if (window.MoriMainBridge?.saveToCameraRoll) {
+                window.MoriMainBridge.saveToCameraRoll(fullSavedPath);
+              } else if (window.MoriMainBridge?.scanMediaFile) {
+                window.MoriMainBridge.scanMediaFile(fullSavedPath);
+              }
+            } catch (_) {}
           }
           let savedUri = fullSavedPath;
           try {

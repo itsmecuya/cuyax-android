@@ -110,3 +110,23 @@ The scraper-source reproducibility gap is closed. CI and signed Release workflow
 - The broad storage and package-install permissions are feature-related in the existing source audit and still need least-privilege/product-policy review; do not remove them blindly.
 - Required next evidence: exact screenshot of the Play Protect dialog (including title, body, buttons, and any "Details" / app name text), and ideally the result after choosing Google's scan option if offered. Keep Play Protect enabled. Do not instruct users to bypass or disable protection.
 - Official references: [Play Protect warning guidance](https://developers.google.com/android/play-protect/warning-dev-guidance), [on-device protections](https://developers.google.com/android/play-protect/client-protections), and [Potentially Harmful Applications](https://developers.google.com/android/play-protect/potentially-harmful-applications).
+
+
+## WebView Runtime, Landing Decoupling, Dependency & Notice Audit — 2026-12-06
+
+- **Consolidated Third-Party Notices**: Added `/THIRD_PARTY_NOTICES.md` and updated `/LICENSE_AUDIT.md` covering upstream Mori (`coflyn/Mori`, `@coflyn/mori@1.2.2`, `GPL-3.0-or-later`), MPL-2.0 Android `CryptoObject` backport (`patches/capgo-native-biometric/`), vendored `pdf-lib`/`pdfjs-dist`, 241 CycloneDX components (`sbom.cdx.json`), and 86 resolved Android Gradle runtime dependencies.
+- **Verified Runtime & UI Bug Fixes**:
+  - `public/js/modules/gallery.js`: Defined `cleanPath` before `audio.onerror` in `renderAudioInViewer` (eliminating `ReferenceError`), and tied `loadVideoThumbnailAsync` queue completion to `extractCanvasThumb` callback with a safety fallback timeout.
+  - `public/js/modules/download.js`: Replaced byte-by-byte `.reduce()` PDF base64 conversion with chunked `Uint8Array` encoding.
+  - `public/js/ui/nativeDownload.js`: Preserved generated filenames on the web fallback `<a download>` anchor.
+  - `public/js/share.js`: Aligned `getFolderForPlatform` default folder to `Download/CUYAX`.
+  - `public/js/components/player.js`: Prevented stale `mori-loading` class on already-initialized local sources and consolidated duplicate `video.onloadedmetadata` handlers.
+  - `public/js/ui/result.js`: Used `originalUrl || urlInput?.value || ""` for preview mode classification and revoked temporary PDF `blob:` URLs after web download.
+  - `public/js/modules/tools/storageHelper.js` & `public/js/modules/tools/index.js`: Guarded post-write media-scanner calls in `try/catch` and normalized PDF-to-Image history type to `"IMAGE"`.
+  - `landing/`: Removed Vercel Web Analytics script, fixed broken `CUYAXassets/icon.png` meta URLs, updated `theme-color` to `#0b090d`, updated GitHub API/release/changelog endpoints in `landing/js/main.js` from `coflyn/Mori` to `itsme-cuya/CUYAX`, removed stale `getmori.vercel.app` references in `robots.txt`/`sitemap.xml`, and aligned FAQ copy with unreleased iOS/CLI status.
+- **Live Server & Upstream Verification Snapshot (2026-12-06)**:
+  - Local proxy (`/server.js`) passed live SSRF blocking tests (`127.0.0.1`, `169.254.169.254`, `10.0.0.1` -> HTTP `400`) and public proxy/download tests.
+  - Tools verified live: `animeSearch` (`api.trace.moe`), `tiktokFinder` (`tikuserfinder.com`), `usernameChecker` (29 checks, 0 errors), and `linkResolver` (`move2link` bypass).
+  - Scrapers verified live from container egress: Pixiv, Pinterest, Bilibili, TikTok (`tiktokio`), Spotify (`spotidown`), Bandcamp, and Apple Music metadata extraction (`applemusic_resolve:` token); YouTube (`gg`/`mobi`), Twitter (`tvd`/`savetwt`), Instagram (`indown`/`savevid`), Facebook, Reddit, and SoundCloud encountered upstream rate-limits, CF/403 blocks, timeouts, or upstream markup rejections from the server IP.
+- **Unchanged Android & Release Gates**: Native Gradle builds (`./gradlew`), APK/AAB signing verification, ADB/physical-device re-tests, Play Protect dialog capture, and public GitHub Release publication require a JDK 21 + Android SDK + official keystore environment outside this web/Node workspace.
+

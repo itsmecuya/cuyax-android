@@ -9,7 +9,7 @@
       content="CUYAX is a free, private downloader for videos, photos, and music from 16 platforms. No ads, no accounts. Runs entirely on your device."
     />
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#1a1814" />
+    <meta name="theme-color" content="#0b090d" />
     <meta name="application-name" content="CUYAX" />
     <meta name="apple-mobile-web-app-title" content="CUYAX" />
 
@@ -28,7 +28,7 @@
     />
     <meta
       property="og:image"
-      content="https://github.com/itsme-cuya/CUYAXassets/icon.png"
+      content="https://github.com/itsme-cuya/CUYAX/raw/main/landing/assets/icon.png"
     />
     <meta property="og:image:alt" content="CUYAX · Media Downloader" />
 
@@ -41,7 +41,7 @@
     />
     <meta
       name="twitter:image"
-      content="https://github.com/itsme-cuya/CUYAXassets/icon.png"
+      content="https://github.com/itsme-cuya/CUYAX/raw/main/landing/assets/icon.png"
     />
     <meta name="twitter:image:alt" content="CUYAX Logo" />
 
@@ -49,7 +49,7 @@
     <link rel="icon" href="assets/logo.png" type="image/png" />
     <link
       rel="apple-touch-icon"
-      href="https://github.com/itsme-cuya/CUYAXassets/icon.png"
+      href="assets/icon.png"
     />
 
     <!-- Google Fonts & Preconnect -->
@@ -153,16 +153,6 @@
         ]
       }
     </script>
-
-    <!-- Vercel Web Analytics -->
-    <script>
-      window.va =
-        window.va ||
-        function () {
-          (window.vaq = window.vaq || []).push(arguments);
-        };
-    </script>
-    <script defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
     <canvas id="petals-canvas" aria-hidden="true"></canvas>
@@ -1453,16 +1443,15 @@
               >
                 <div class="faq-answer-inner">
                   <p>
-                    CUYAX for iOS ships as a .ipa file and requires sideloading
-                    via AltStore or TrollStore. It is not available on the App
-                    Store. The
+                    An iOS build is not currently published. CUYAX releases
+                    target Android first; follow updates and installation
+                    instructions in the
                     <a
                       href="https://github.com/itsme-cuya/CUYAX/blob/main/GUIDE.md"
                       target="_blank"
                       rel="noopener"
                       >Installation Guide</a
-                    >
-                    covers the full process step by step.
+                    >.
                   </p>
                 </div>
               </dd>
@@ -1539,9 +1528,10 @@
               >
                 <div class="faq-answer-inner">
                   <p>
-                    Yes. You can run CUYAX directly in your terminal using
-                    <code>Desktop CLI distribution is not currently available</code> on macOS, Linux, or Windows without installing anything permanently.
-                    The CLI supports all 16 mobile platforms plus 11 additional file hosts, resolvers, and comic/anime downloads.
+                    A standalone npm CLI package is not currently published.
+                    CUYAX includes a workspace CLI companion under
+                    <code>cli/</code> for local usage; check the repository for
+                    current build and release availability.
                   </p>
                 </div>
               </dd>

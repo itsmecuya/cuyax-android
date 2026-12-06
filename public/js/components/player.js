@@ -319,7 +319,9 @@ export function createVideoPlayer(dl, index, resultThumbnail) {
     video.poster = posterThumb;
   }
 
-  playerContainer.classList.add("mori-loading");
+  if (!isLocal || !video.src) {
+    playerContainer.classList.add("mori-loading");
+  }
 
   video.onwaiting = () => {
     if (isTransitioningFs || isDragging) return;
@@ -334,11 +336,6 @@ export function createVideoPlayer(dl, index, resultThumbnail) {
   video.onloadeddata = () => {
     removeLoading();
     tryAutoPlay();
-  };
-  video.onloadedmetadata = () => {
-    removeLoading();
-    updateProgress();
-    playerContainer.style.aspectRatio = "auto";
   };
   video.onstalled = removeLoading;
   video.onpause = removeLoading;
@@ -846,6 +843,7 @@ export function createVideoPlayer(dl, index, resultThumbnail) {
 
   video.ontimeupdate = updateProgress;
   video.onloadedmetadata = () => {
+    removeLoading();
     updateProgress();
     // Remove fixed aspect ratio, let it be natural or max-height
     playerContainer.style.aspectRatio = "auto";

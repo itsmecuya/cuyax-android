@@ -546,12 +546,21 @@ downloadBtn.addEventListener("click", async () => {
                           window.Capacitor?.isNativePlatform?.() &&
                           Filesystem
                         ) {
-                          const base64Pdf = btoa(
-                            pdfBuffer.reduce(
-                              (acc, byte) => acc + String.fromCharCode(byte),
-                              "",
-                            ),
-                          );
+                          const bytes =
+                            pdfBuffer instanceof Uint8Array
+                              ? pdfBuffer
+                              : new Uint8Array(pdfBuffer);
+                          const chunks = [];
+                          const chunkSize = 0x8000;
+                          for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+                            chunks.push(
+                              String.fromCharCode.apply(
+                                null,
+                                bytes.subarray(offset, offset + chunkSize),
+                              ),
+                            );
+                          }
+                          const base64Pdf = btoa(chunks.join(""));
                           try {
                             await Filesystem.writeFile({
                               path: savedPdfPath,

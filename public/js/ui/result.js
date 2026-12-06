@@ -639,15 +639,17 @@ export function renderResult(result, originalUrl) {
 
   let sliderItems = slideData.filter((dl) => !dl.isMirror);
 
+  const sourceLink = originalUrl || urlInput?.value || "";
+
   // For platforms with multiple stream qualities (Bilibili, Douyin, and RedNote video), only keep the first video stream for the preview slides to avoid duplicates
   const isBilibili =
-    /bilibili|bili\.im/i.test(urlInput.value) ||
+    /bilibili|bili\.im/i.test(sourceLink) ||
     (result.title && /bilibili|bili\.im/i.test(result.title.toLowerCase()));
   const isDouyin =
-    /douyin/i.test(urlInput.value) ||
+    /douyin/i.test(sourceLink) ||
     (result.title && /douyin/i.test(result.title.toLowerCase()));
   const isRedNoteVideo =
-    (/xiaohongshu|rednote/i.test(urlInput.value) ||
+    (/xiaohongshu|rednote/i.test(sourceLink) ||
       (result.title &&
         /xiaohongshu|rednote/i.test(result.title.toLowerCase()))) &&
     sliderItems.some((dl) => {
@@ -655,11 +657,11 @@ export function renderResult(result, originalUrl) {
       return t.includes("VIDEO") || t.includes("MP4") || /\d+p/i.test(t);
     });
   const isTwitterVideo =
-    (/twitter\.com|x\.com|fixupx|fxtwitter|vxtwitter/i.test(urlInput.value) ||
+    (/twitter\.com|x\.com|fixupx|fxtwitter|vxtwitter/i.test(sourceLink) ||
       (result.title && /twitter/i.test(result.title.toLowerCase()))) &&
     !sliderItems.some((dl) => dl.type === "IMAGE" || dl.type === "PHOTO");
   const isTikTokVideo =
-    (/tiktok\.com/i.test(urlInput.value) ||
+    (/tiktok\.com/i.test(sourceLink) ||
       (result.title && /tiktok/i.test(result.title.toLowerCase()))) &&
     !sliderItems.some((dl) => dl.type === "IMAGE" || dl.type === "PHOTO");
 
@@ -688,7 +690,7 @@ export function renderResult(result, originalUrl) {
 
   const isSinglePreview =
     /youtube\.com|youtu\.be|spotify\.com|music\.apple\.com|bandcamp\.com|soundcloud\.com|bilibili\.com|bilibili\.tv|bilivideo|bili\.im/i.test(
-      urlInput.value,
+      sourceLink,
     ) ||
     (result.title &&
       /youtube|spotify|apple music|bandcamp|soundcloud|bilibili|bili\.im/i.test(
@@ -1657,10 +1659,14 @@ export async function exportGalleryToPdf(
       reader.readAsDataURL(blob);
     } else {
       const blob = new Blob([pdfBytes], { type: "application/pdf" });
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
+      link.href = blobUrl;
       link.download = fileName;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
       showToast(translations[currentLang]["toast-pdf-downloaded"]);
       downloadBubble.completeDownload(
         pdfDlId,
@@ -1676,7 +1682,7 @@ export async function exportGalleryToPdf(
             url: itemUrl,
             sourceUrl: itemUrl,
             path: fileName,
-            uri: link.href,
+            uri: blobUrl,
             title: `${(title || "Gallery").replace(/[^\w\s]/gi, "").trim()} (PDF)`,
             thumbnail: thumbnail || null,
             type: "PDF",

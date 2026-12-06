@@ -811,7 +811,10 @@ function getFolderForPlatform(platform) {
     soundcloud: "SoundCloud",
     weibo: "Weibo",
   };
-  const base = localStorage.getItem("mori_download_path") || "CUYAX";
+  let base = (localStorage.getItem("mori_download_path") || "").trim();
+  if (!base || base === "CUYAX") {
+    base = "Download/CUYAX";
+  }
   const sub = subfolders[platform] || "";
   const autoFolder = localStorage.getItem("mori_auto_folder") !== "false";
   return autoFolder && sub ? `${base}/${sub}` : base;
