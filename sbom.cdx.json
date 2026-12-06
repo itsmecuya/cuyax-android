@@ -255,9 +255,16 @@
     {
       "type": "library",
       "name": "@coflyn/mori",
-      "version": "unknown",
-      "purl": "pkg:npm/%40coflyn/mori@unknown",
-      "scope": "required"
+      "version": "1.2.2",
+      "purl": "pkg:npm/%40coflyn/mori@1.2.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ]
     },
     {
       "type": "library",
