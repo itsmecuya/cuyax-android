@@ -20,5 +20,6 @@ assert.equal(patched, patchSource, "Installed Android plugin must contain the re
 assert.match(patched, /biometricPrompt\.authenticate\(promptInfo, cryptoObject\)/);
 assert.match(patched, /validateCryptoObject\(result\)/);
 assert.match(patched, /cryptoObject\.getCipher\(\)\.doFinal/);
+assert.match(patched, /setUserAuthenticationValidityDurationSeconds\(-1\)/);
 
 console.log("Android biometric hardening backport verification passed!");

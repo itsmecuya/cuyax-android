@@ -197,7 +197,8 @@ public class AuthActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             builder.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG);
         } else {
-            builder.setUserAuthenticationValidityDurationSeconds(1);
+            // Require fresh biometric authorization for every cryptographic operation on API 23-29.
+            builder.setUserAuthenticationValidityDurationSeconds(-1);
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
