@@ -1,0 +1,90 @@
+name: CUYAX Corresponding Source Archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: "Exact source commit used for the tested signed Release build"
+        required: true
+        default: "47d5f847886dfae9b280f0a4721a34fdcf472197"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package-corresponding-source:
+    name: Package exact CUYAX corresponding source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate requested source commit
+        id: source
+        env:
+          SOURCE_COMMIT_INPUT: ${{ inputs.source_commit }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$SOURCE_COMMIT_INPUT" | grep -Eq '^[0-9a-fA-F]{40}$'; then
+            echo "::error::source_commit must be a full 40-character Git commit SHA."
+            exit 1
+          fi
+          echo "commit=$(printf '%s' "$SOURCE_COMMIT_INPUT" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout exact release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify source identity and package archive
+        env:
+          SOURCE_COMMIT: ${{ steps.source.outputs.commit }}
+        run: |
+          set -euo pipefail
+          ACTUAL_COMMIT="$(git rev-parse HEAD)"
+          if [ "$ACTUAL_COMMIT" != "$SOURCE_COMMIT" ]; then
+            echo "::error::Checked out commit does not match requested release source."
+            exit 1
+          fi
+
+          mkdir -p dist-source
+          ARCHIVE="CUYAX-corresponding-source-${SOURCE_COMMIT}.zip"
+          git archive --format=zip --prefix="CUYAX-source-${SOURCE_COMMIT}/" "$SOURCE_COMMIT" -o "dist-source/$ARCHIVE"
+
+          cat > "dist-source/CUYAX-source-manifest-${SOURCE_COMMIT}.txt" <<EOF
+          Product: CUYAX
+          Source repository: https://github.com/itsme-cuya/cuyax-android
+          Exact source commit: $SOURCE_COMMIT
+          Archive: $ARCHIVE
+          Package identity: com.cuyax.app
+          Release source archive only; this is not an APK or AAB.
+          The archive contains the tracked source tree at the exact commit used for the signed Release build.
+          It does not contain private signing keys, GitHub Secrets, build outputs, or dependency installation directories.
+          Primary project license: GNU GPL version 3.0 (see LICENSE in the archive).
+          Preserve applicable upstream MORI and third-party license/copyright notices included in the source tree.
+          Third-party dependency inventory: sbom.cdx.json.
+          EOF
+
+          (
+            cd dist-source
+            sha256sum "$ARCHIVE" "CUYAX-source-manifest-${SOURCE_COMMIT}.txt" > SHA256SUMS.txt
+          )
+
+          unzip -t "dist-source/$ARCHIVE"
+          test -s "dist-source/$ARCHIVE"
+          test -s "dist-source/SHA256SUMS.txt"
+          echo "### CUYAX Corresponding Source Archive" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Exact source commit: `$SOURCE_COMMIT`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Archive: `$ARCHIVE`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Archive size: $(stat -c '%s' "dist-source/$ARCHIVE") bytes" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Archive SHA-256: $(sha256sum "dist-source/$ARCHIVE" | cut -d ' ' -f 1)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ZIP integrity: passed" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload corresponding source package (temporary workflow artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUYAX-corresponding-source-47d5f847
+          path: dist-source/*
+          retention-days: 30
+          if-no-files-found: error
