@@ -57,13 +57,12 @@ jobs:
           # Handoff packages are tracked for the AI Studio transfer workflow, not part of distributable source.
           # Remove every entry under public/handoff from this archive only; never modify the checked-out source tree.
           ARCHIVE_PREFIX="CUYAX-source-${SOURCE_COMMIT}/"
-          while IFS= read -r HANDOFF_ENTRY; do
-            case "$HANDOFF_ENTRY" in
-              "${ARCHIVE_PREFIX}public/handoff/"*)
-                zip -q -d "dist-source/$ARCHIVE" "$HANDOFF_ENTRY"
-                ;;
-            esac
-          done < <(unzip -Z1 "dist-source/$ARCHIVE")
+          mapfile -t HANDOFF_ENTRIES < <(
+            unzip -Z1 "dist-source/$ARCHIVE" | grep -F "${ARCHIVE_PREFIX}public/handoff/" || true
+          )
+          for HANDOFF_ENTRY in "${HANDOFF_ENTRIES[@]}"; do
+            zip -q -d "dist-source/$ARCHIVE" "$HANDOFF_ENTRY"
+          done
 
           # Defense-in-depth exclusion check (case-insensitive, strictly root-anchored allowlist):
           # fail if private keys, credentials, tokens, keystores, APKs/AABs, or build artifacts appear.
