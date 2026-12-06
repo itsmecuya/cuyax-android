@@ -79,3 +79,14 @@ Cleartext HTTP is enabled application-wide. Scraper endpoints include HTTP and H
 ## Conclusion
 
 The scraper-source reproducibility gap is closed. CI and signed Release workflows passed, the Release signing-certificate gate passed, and the developer reports successful physical-device launch and download testing. CUYAX is **not yet publicly released**: corresponding-source packaging, final device regression coverage, Play Protect investigation, and public release publication remain outstanding.
+
+
+## Corresponding-source archive workflow added — 2026-12-06
+
+- Added `.github/workflows/cuyax-source-archive.yml` on `main` (workflow commit `20778902339a1dfcd9f5d732fa01a90dcdf0e396`).
+- The workflow is manually dispatched and defaults to the exact signed Release source commit `47d5f847886dfae9b280f0a4721a34fdcf472197`.
+- It checks out and verifies the exact 40-character commit, creates a ZIP from the tracked Git tree (without private keys, secrets, generated build outputs, or installed dependencies), validates ZIP integrity, writes a source manifest, calculates SHA-256 checksums, and uploads a temporary workflow artifact for 30 days.
+- This workflow has been committed but **has not been run yet**. Its output is not a public download until the artifact is downloaded and attached to the corresponding public GitHub Release.
+- The workflow does not rebuild the APK/AAB and does not consume the Android build pipeline.
+- The public `itsme-cuya/CUYAX` repository still has no GitHub Releases at the time of this check.
+- License review remains open: the archive contains the tracked source tree, GPL-3.0 project license, MPL-2.0 backport notice/license, and CycloneDX SBOM; the SBOM and source snapshot still need a final third-party notice/license completeness review before binary publication.
