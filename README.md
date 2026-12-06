@@ -24,7 +24,7 @@
 - **Diagnostics & Offline Tools**: System Diagnostics dashboard plus offline/online media utilities (Live Sniffer, Audio Extractor, Image/PDF/Video converters, Link Resolver).
 - **Official WhatsApp Community Channel**: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d
 
-> **Note on Tools & Scraper Source**: Some utilities inside the Tools menu (Image to PDF, TikTok User Finder, Username Checker) remain marked as early-stage/experimental and require device validation. In addition, editable source inputs for `public/js/scrapers/bundle.js` (`src-scrapers/`) must still be reconciled prior to public GPL-3.0 binary distribution (see `LICENSE_AUDIT.md`).
+> **Note on Tools & Scraper Source**: Editable scraper sources (`src-scrapers/`) and the deterministic compiler (`scripts/compile-scrapers.mjs`) have been restored and are checked byte-for-byte against the committed bundle and Ed25519 signature in CI. Some utilities inside the Tools menu (Image to PDF, TikTok User Finder, Username Checker) remain early-stage/experimental and require separate device validation.
 
 ## Download
 
@@ -47,6 +47,7 @@ Requirements: Node.js 22, JDK 21, Android SDK, and Android platform build tools.
 npm ci
 npm run lint
 npm test
+npm run check:scrapers
 npx cap sync android
 cd android
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
