@@ -1,32 +1,48 @@
-# CUYAX Release Gate Recheck — 2026-12-06
+# CUYAX Release Gate Recheck — 2026-12-06 (updated after physical-device test)
 
-## Scope and verified state
+## Verified source and automated build state
 
 - Private source of truth: `itsme-cuya/cuyax-android`, branch `main`.
-- Current branch head at review time: `4f257c0aef6b4c3d0f7a55d310a27c9857e839bf`. This is a documentation-only audit commit whose parent is the CI-tested source commit `3e564289b9f2512025310bed05a91a8607f99cb9`.
-- CI run `47659888160` for the source commit completed successfully: JavaScript lint/dependency audit (including `npm run check:scrapers`), upstream JS tests, Android Unit Tests, Android Lint, Debug APK assembly, package/scraper asset verification, checksum, and artifact upload all passed.
-- Android emulator launch smoke test was skipped. The produced APK is a Debug APK, not the signed production Release APK.
-- Public distribution repository `itsme-cuya/CUYAX` is public and currently has no GitHub Releases (API returned an empty release list).
+- Release source commit: `47d5f847886dfae9b280f0a4721a34fdcf472197`.
+- CI run `47659888160` passed JavaScript lint/dependency audit (including deterministic scraper verification), upstream JavaScript tests, Android Unit Tests, Android Lint, Debug APK assembly, package/scraper asset verification, checksum, and artifact upload.
+- Signed Release run `47661088241` completed with conclusion `success` for the release source commit above.
+- The signed Release job passed its required four-secret presence check, JavaScript lint/audit, upstream JavaScript tests, Android Unit Tests, Android Lint, signed APK/AAB build, APK identity/signature/metadata verification, temporary keystore cleanup, and APK/AAB artifact uploads.
+- The workflow's signing-certificate gate requires SHA-256 fingerprint `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`. Because the certificate-verification step and entire job succeeded, the required fingerprint gate passed. Secret values and keystore bytes were not inspected or exposed.
+- The workflow artifact ZIP digests are not the hashes of the APK/AAB files inside those ZIPs. Build metadata sidecars inside the artifacts contain the direct APK/AAB hashes.
 
-## Release workflow findings
+## Physical-device validation reported by developer
 
-File: `.github/workflows/android-release-apk.yml`.
+After downloading the signed Release APK artifact, the developer reported:
+- The APK installed successfully after uninstalling the previously installed `com.cuyax.app` build.
+- The Release app opens normally.
+- App menus/functions tested so far operate normally.
+- A real media download completed successfully and was reported as working smoothly.
 
-- Workflow is manual-only (`workflow_dispatch`).
-- It requires all four secrets: `CUYAX_RELEASE_KEYSTORE_BASE64`, `CUYAX_RELEASE_STORE_PASSWORD`, `CUYAX_RELEASE_KEY_ALIAS`, and `CUYAX_RELEASE_KEY_PASSWORD`; it deliberately refuses debug-signing fallback.
-- It verifies the signing certificate SHA-256 against `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`. The actual secret values and keystore cannot be inspected through this review, so the match is unverified until the workflow runs.
-- It builds APK and AAB, checks package ID `com.cuyax.app`, and uploads both only as private workflow artifacts (30-day retention). It does not create a GitHub Release or publish assets to `itsme-cuya/CUYAX`.
-- Release workflow was updated after this audit to run `:app:testDebugUnitTest` before Android Lint, matching the Android Unit Tests gate in CI. This workflow edit has not yet been exercised by a signed release run.
-- No supported workflow-dispatch or release-publication action was available in the connected GitHub tool set during this review; no new Actions run was triggered.
+This is positive physical-device smoke-test evidence for the current signed Release build, but it is not exhaustive coverage of every provider, share target, custom folder, APK self-update, or backup/data flow.
+
+### Install-over-existing conflict
+
+- The old and new builds both use application ID `com.cuyax.app`.
+- Android rejected installation over the existing app; installation succeeded after the old app was uninstalled.
+- A signing-certificate mismatch between the installed build and the Release build is the leading explanation, but the old installed APK certificate has not yet been extracted and compared. Do not describe the cause as conclusively proven.
+- Preserve the official Release signing key for all future updates. Do not rotate it. A future update must be signed by the same certificate as the currently installed Release build to install over it without uninstalling.
+
+### Google Play Protect warning
+
+The developer reports that Play Protect displayed a warning describing the app as potentially harmful, while offering a user-controlled “install anyway” path. The app was installed and the tested download worked.
+- This warning is not proof that the app contains malware, but neither does successful CI/signature verification establish that the warning is a false positive.
+- No claim of Google Play Protect approval or malware-free certification is made.
+- Keep this as an open security/reputation investigation. Do not advise users to disable Play Protect globally or present bypassing the warning as a fix.
+- Review the exact warning classification, package reputation, permissions, network behavior, and binary scan results before broad public promotion.
 
 ## Build metadata observations
 
 From `android/app/build.gradle`:
 - `applicationId` is `com.cuyax.app`.
 - `namespace` remains `com.mori.downloader`.
-- `versionCode` is 35 while `versionName` is `1.0.0`.
+- `versionCode` is 35 and `versionName` is `1.0.0`.
 
-The legacy Java namespace and internal identifiers are not necessarily user-visible branding. Do not rename them as a cosmetic cleanup: Android package/class references, persisted preference keys, notification channels, and installed-app data may depend on them. Any migration requires a compatibility plan and regression tests. Confirm whether versionCode/versionName are intentional before the first official release.
+Do not rename the legacy Java namespace as cosmetic cleanup. Android package/class references, persisted preference keys, notification channels, and installed-app data may depend on it. Any migration requires a compatibility plan and regression tests.
 
 ## Android permission and storage observations
 
@@ -39,25 +55,27 @@ Manifest declares:
 
 Prior source audit establishes that `MANAGE_EXTERNAL_STORAGE` is used for custom/broad download-folder support and `REQUEST_INSTALL_PACKAGES` supports the in-app APK install/update flow. Do not remove these blindly; they require feature-preserving redesign and device tests if reduced.
 
-The FileProvider paths XML currently includes `<external-path path="."/>`, a broad external-storage root. Narrowing it may break share/export/install paths; first inventory all FileProvider call sites and test every affected flow.
+The FileProvider paths XML includes a broad `<external-path path="."/>` root. Narrowing it may break share/export/install paths; first inventory all FileProvider call sites and test every affected flow.
 
 Cleartext HTTP is enabled application-wide. Scraper endpoints include HTTP and HTTPS support; do not disable globally until endpoint inventory and regression tests prove HTTPS-only compatibility. A narrowly scoped network security configuration is preferable if supported.
 
 ## Licensing and public distribution
 
-- Public README correctly states that CUYAX is derived in part from Mori and that applicable upstream copyright/license notices must remain. This legal provenance should not be removed as cosmetic branding.
-- The README promises that each public binary release will include the complete corresponding source archive and required notices. No public release currently exists.
-- Before publishing any APK, prepare an exact source archive for the same source commit, include build scripts and upstream/third-party notices, and verify GPL-3.0 corresponding-source obligations. Do not publish the APK alone.
+- The private README states CUYAX derives in part from Mori and preserves applicable upstream notices.
+- The editable scraper source modules and deterministic compiler have been restored; CI runs `npm run check:scrapers` to verify the committed bundle and signature reproducibly.
+- The public repository README promises a complete corresponding-source archive and required notices for each public binary release.
+- No public GitHub Release has been published yet.
+- Before publishing APK/AAB, prepare an exact source archive corresponding to release source commit `47d5f847886dfae9b280f0a4721a34fdcf472197`, include build scripts and applicable upstream/third-party notices, and verify GPL-3.0 corresponding-source obligations. Documentation-only commits after that source commit must not be confused with the source used to build the tested APK/AAB.
 
-## Release blockers
+## Remaining release gates
 
-1. Verify the four release secrets exist and the resulting signing certificate matches the expected fingerprint.
-2. Run the signed release workflow and inspect APK/AAB signatures, package ID, version metadata, hashes, and install/update behavior on a physical device.
-3. Add Android Unit Tests to the release workflow gate.
-4. Complete the exact corresponding-source archive and notice package.
-5. Publish APK, AAB if desired, source archive, checksums, and release notes to the public `itsme-cuya/CUYAX` Releases page.
-6. Complete runtime tests for emulator/device launch, share target, downloader providers, custom folder selection, APK update/install, backup/data behavior, and network/SSL settings.
+1. Compare the old installed APK certificate with the official Release certificate if the exact old APK is still available; otherwise retain the cause as probable, not confirmed.
+2. Continue device regression tests for share targets, multiple supported providers, custom folder selection, in-app APK update/install, and data/backup behavior.
+3. Investigate the Play Protect warning without asking users to disable protection; distinguish reputation/sideload warning from a malware detection.
+4. Generate and verify the exact corresponding-source archive for release commit `47d5f847886dfae9b280f0a4721a34fdcf472197`, including GPL-3.0 and upstream/third-party notices.
+5. Prepare release notes and direct APK/AAB/source-archive checksums.
+6. Publish APK, AAB if desired, exact source archive, checksums, and release notes to the public `itsme-cuya/CUYAX` Releases page only after the source-compliance gate is satisfied.
 
 ## Conclusion
 
-The scraper-source reproducibility gap is closed and the current CI-tested source passes the available automated debug gates. CUYAX is **not yet release-ready**: signed release output, certificate match, physical-device release smoke test, corresponding-source package, and public release publication remain unverified or incomplete.
+The scraper-source reproducibility gap is closed. CI and signed Release workflows passed, the Release signing-certificate gate passed, and the developer reports successful physical-device launch and download testing. CUYAX is **not yet publicly released**: corresponding-source packaging, final device regression coverage, Play Protect investigation, and public release publication remain outstanding.
