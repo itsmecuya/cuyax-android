@@ -143,7 +143,7 @@ function createHistoryCard(
   card.innerHTML = `
     ${isEditingHistory ? `<span class="hist-select-check ${isSelected ? "checked" : ""}"></span>` : ""}
     <div class="history-thumb-container">
-        <img src="${escapeHtml(thumbSrc)}" alt="" class="hist-img" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}';">
+        <img src="${escapeHtml(thumbSrc)}" alt="" class="hist-img" referrerpolicy="no-referrer">
         ${item.localFiles && item.localFiles.length > 1 ? `<div class="multi-indicator">${item.localFiles.length}</div>` : ""}
         ${isDownloading ? `<div class="hist-downloading-overlay"><div class="hist-dl-spinner"></div></div>` : ""}
     </div>
@@ -161,6 +161,17 @@ function createHistoryCard(
           </button>`
     }
   `;
+
+  const thumbImg = card.querySelector(".hist-img");
+  if (thumbImg) {
+    thumbImg.addEventListener(
+      "error",
+      () => {
+        thumbImg.src = fallbackUrl;
+      },
+      { once: true },
+    );
+  }
 
   const favBtn = card.querySelector(".hist-fav-btn");
   if (favBtn) {

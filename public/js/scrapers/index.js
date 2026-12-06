@@ -24,12 +24,12 @@ function loadBundleScript() {
         resolve(mod);
       } else {
         script.remove();
-        reject(new Error("[Mori] Scraper bundle loaded without exports."));
+        reject(new Error("[CUYAX] Scraper bundle loaded without exports."));
       }
     };
     script.onerror = () => {
       script.remove();
-      reject(new Error("[Mori] Could not load scrapers/bundle.js"));
+      reject(new Error("[CUYAX] Could not load scrapers/bundle.js"));
     };
     document.head.appendChild(script);
   });
@@ -40,11 +40,11 @@ async function loadCoreScrapers() {
   _corePromise = (async () => {
     try {
       const mod = await loadBundleScript();
-      if (!mod) throw new Error("[Mori] Failed to initialize core scraper modules.");
+      if (!mod) throw new Error("[CUYAX] Failed to initialize core scraper modules.");
       return mod;
     } catch (e) {
       _corePromise = null;
-      console.error("[Mori] Fatal init error:", e);
+      console.error("[CUYAX] Fatal init error:", e);
       if (typeof window.showFatalErrorModal === "function") {
         window.showFatalErrorModal(e.message || String(e));
       }
@@ -102,7 +102,7 @@ export async function scrapeDouyin(url, ...rest) {
         targetUrl = resolvedUrl;
       }
     } catch (e) {
-      console.warn("[Mori] Douyin resolver warning:", e);
+      console.warn("[CUYAX] Douyin resolver warning:", e);
     }
   }
 

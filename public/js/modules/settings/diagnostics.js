@@ -221,7 +221,7 @@ export function initDiagnostics() {
       online: navigator.onLine,
       connection: navigator.connection?.effectiveType || null,
       language: localStorage.getItem("mori_lang") || "en",
-      theme: localStorage.getItem("mori_theme") || "light",
+      theme: localStorage.getItem("mori_theme") || "dark",
       preferServer: localStorage.getItem("mori_prefer_server") || "auto",
       doh: localStorage.getItem("mori_doh") || "off",
       timeout: localStorage.getItem("mori_request_timeout") || "30",

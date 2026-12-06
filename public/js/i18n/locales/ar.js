@@ -431,7 +431,7 @@ export default {
   "share-err-failed": "فشل في تحليل الرابط.",
   "share-err-no-links": "لم يتم العثور على روابط تحميل.",
   "share-err-unsupported": "رابط منصة غير مدعوم.",
-  "share-msg": "جرب تطبيق CUYAX الرائع لتحميل الوسائط من أي مكان! https://github.com/itsme-cuya/cuyax-android",
+  "share-msg": "جرب تطبيق CUYAX الرائع لتحميل الوسائط من أي مكان! https://github.com/itsme-cuya/CUYAX",
   "share-panel-sub": "إعداد وتحميل الوسائط",
   "share-panel-title": "حفظ سريع CUYAX",
   "sound-chime": "رنين حديث",

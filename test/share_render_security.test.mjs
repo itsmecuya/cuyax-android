@@ -98,3 +98,12 @@ assert.match(shareActivitySource, /ShareUrlPolicy\.extractFirstHttpUrl\(text\)/,
   "ShareActivity must extract and validate an explicit HTTP(S) URL before loading the privileged page");
 assert.doesNotMatch(shareActivitySource, /m\.find\(\)\s*\?\s*m\.group\(\)\s*:\s*text\.trim\(\)/,
   "ShareActivity must never pass arbitrary shared text as a URL");
+
+assert.doesNotMatch(shareHtml, /\bon\w+\s*=/i,
+  "Share overlay HTML must not use inline event handlers blocked by script-src 'self'");
+assert.match(source, /getElementById\(["']backdrop["']\)\?\.addEventListener\(["']click["']/,
+  "Share overlay script must attach CSP-safe click listener for backdrop");
+assert.match(source, /getElementById\(["']cancelBtn["']\)\?\.addEventListener\(["']click["']/,
+  "Share overlay script must attach CSP-safe click listener for cancelBtn");
+assert.match(source, /getElementById\(["']analyzeBtn["']\)\?\.addEventListener\(["']click["']/,
+  "Share overlay script must attach CSP-safe click listener for analyzeBtn");

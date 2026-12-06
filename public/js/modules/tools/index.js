@@ -2265,7 +2265,7 @@ function initImg2pdfController() {
       /\.[^/.]+$/,
       "",
     );
-    const fileName = `${baseName}_mori.pdf`;
+    const fileName = `${baseName}_cuyax.pdf`;
     saveBtn.disabled = true;
     await saveBlobToMori(generatedPdfBlob, fileName, "Download/CUYAX", {
       title: `${baseName} (PDF)`,

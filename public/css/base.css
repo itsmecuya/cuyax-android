@@ -8,6 +8,12 @@
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }
 
 input,
@@ -24,6 +30,13 @@ select,
 textarea {
   font-family: inherit;
   font-size: 16px;
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 html,
@@ -48,12 +61,13 @@ body {
 
 .app-container {
   width: 100%;
-  max-width: 500px;
+  max-width: var(--app-max-w, 500px);
   padding: calc(40px + env(safe-area-inset-top)) 20px
     calc(110px + env(safe-area-inset-bottom)) 20px;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
+  transition: max-width 0.2s ease;
 }
 
 header {
@@ -72,7 +86,6 @@ header {
 .dynamic-greeting #greetingText {
   font-size: 0.85rem;
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 2.5px;
   color: var(--text-main);
   opacity: 0.9;
@@ -90,7 +103,6 @@ header h1 {
   font-weight: 600;
   color: var(--primary);
   margin-bottom: 8px;
-  text-transform: uppercase;
   letter-spacing: 2px;
 }
 
@@ -106,7 +118,7 @@ header p {
   right: 0;
   margin: 0 auto;
   width: 100%;
-  max-width: 500px;
+  max-width: var(--app-max-w, 500px);
   background-color: var(--bg-color);
   border-top: 1px solid var(--border-color);
   display: flex;
@@ -139,7 +151,6 @@ header p {
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.2px;
-  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

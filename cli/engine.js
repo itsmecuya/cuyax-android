@@ -402,8 +402,10 @@ export function getStats() {
   };
 }
 
-// 3. OTA Hot-Patching Engine (Mori Core + Scrapr Engine)
-const GITHUB_REPO = "coflyn/Mori";
+// 3. OTA Hot-Patching Engine (CUYAX Core + optional Scrapr Engine)
+const GITHUB_REPO = process.env.CUYAX_SCRAPER_REPO || "itsme-cuya/CUYAX";
+const ENABLE_UPSTREAM_SCRAPR_OTA =
+  process.env.CUYAX_ENABLE_UPSTREAM_SCRAPR_OTA === "true";
 const OTA_DIR = CONFIG_DIR;
 export const OTA_BUNDLE_PATH = path.join(OTA_DIR, "scrapers-bundle.js");
 export const OTA_META_PATH = path.join(OTA_DIR, "scrapers-meta.json");
@@ -412,9 +414,15 @@ export const SCRAPR_DIR = path.join(CONFIG_DIR, "scrapr");
 export const SCRAPR_BUNDLE_PATH = path.join(SCRAPR_DIR, "scrapr-bundle.cjs");
 export const SCRAPR_META_PATH = path.join(SCRAPR_DIR, "version.json");
 export const SCRAPR_VERSION_URL =
-  "https://raw.githubusercontent.com/coflyn/scrapr/main/package.json";
+  process.env.CUYAX_SCRAPR_VERSION_URL ||
+  (ENABLE_UPSTREAM_SCRAPR_OTA
+    ? "https://raw.githubusercontent.com/coflyn/scrapr/main/package.json"
+    : "");
 export const SCRAPR_BUNDLE_URL =
-  "https://raw.githubusercontent.com/coflyn/scrapr/main/bundle.cjs";
+  process.env.CUYAX_SCRAPR_BUNDLE_URL ||
+  (ENABLE_UPSTREAM_SCRAPR_OTA
+    ? "https://raw.githubusercontent.com/coflyn/scrapr/main/bundle.cjs"
+    : "");
 const SCRAPR_FALLBACK_VERSION = "1.3.1";
 
 export function isNewerSemver(latest, current) {
@@ -483,23 +491,23 @@ export function getActiveScraprVersion() {
  * Downloads and installs Mori Core Engine into ~/.mori/
  */
 export async function downloadMoriEngine(onProgress) {
-  if (onProgress) onProgress("Fetching Mori version metadata...");
+  if (onProgress) onProgress("Fetching CUYAX scraper version metadata...");
   const metaRes = await fetch(OTA_VERSION_URL, {
     signal: AbortSignal.timeout(10000),
-    headers: { "User-Agent": "Mori-CLI", "Cache-Control": "no-cache" },
+    headers: { "User-Agent": "CUYAX-CLI", "Cache-Control": "no-cache" },
   });
-  if (!metaRes.ok) throw new Error(`Failed to fetch Mori version (HTTP ${metaRes.status})`);
+  if (!metaRes.ok) throw new Error(`Failed to fetch CUYAX scraper version (HTTP ${metaRes.status})`);
   const meta = await metaRes.json();
 
-  if (onProgress) onProgress("Downloading Mori Engine bundle (~80 KB)...");
+  if (onProgress) onProgress("Downloading CUYAX Engine bundle (~80 KB)...");
   const bundleRes = await fetch(OTA_BUNDLE_URL, {
     signal: AbortSignal.timeout(30000),
-    headers: { "User-Agent": "Mori-CLI", "Cache-Control": "no-cache" },
+    headers: { "User-Agent": "CUYAX-CLI", "Cache-Control": "no-cache" },
   });
-  if (!bundleRes.ok) throw new Error(`Failed to download Mori bundle (HTTP ${bundleRes.status})`);
+  if (!bundleRes.ok) throw new Error(`Failed to download CUYAX scraper bundle (HTTP ${bundleRes.status})`);
   const bundleText = await bundleRes.text();
   if (!bundleText || bundleText.length < 5000) {
-    throw new Error("Invalid Mori bundle payload received.");
+    throw new Error("Invalid CUYAX scraper bundle payload received.");
   }
 
   if (!fs.existsSync(OTA_DIR)) {
@@ -527,37 +535,41 @@ export async function downloadMoriEngine(onProgress) {
 }
 
 /**
- * Downloads and installs Scrapr Engine into ~/.mori/scrapr/
+ * Downloads and installs optional Scrapr Engine into local config directory
  */
 export async function downloadScraprEngine(onProgress) {
   if (onProgress) onProgress("Fetching Scrapr metadata...");
   let version = SCRAPR_FALLBACK_VERSION;
-  try {
-    const metaRes = await fetch(SCRAPR_VERSION_URL, {
-      signal: AbortSignal.timeout(10000),
-      headers: { "User-Agent": "Mori-CLI", "Cache-Control": "no-cache" },
-    });
-    if (metaRes.ok) {
-      const meta = await metaRes.json();
-      if (meta.version) version = meta.version;
-    }
-  } catch (_) {}
+  if (SCRAPR_VERSION_URL) {
+    try {
+      const metaRes = await fetch(SCRAPR_VERSION_URL, {
+        signal: AbortSignal.timeout(10000),
+        headers: { "User-Agent": "CUYAX-CLI", "Cache-Control": "no-cache" },
+      });
+      if (metaRes.ok) {
+        const meta = await metaRes.json();
+        if (meta.version) version = meta.version;
+      }
+    } catch (_) {}
+  }
 
   if (onProgress) onProgress("Downloading Scrapr Engine bundle (~2.7 MB)...");
   let bundleText = "";
 
-  // 1. Try remote GitHub raw URL
-  try {
-    const bundleRes = await fetch(SCRAPR_BUNDLE_URL, {
-      signal: AbortSignal.timeout(45000),
-      headers: { "User-Agent": "Mori-CLI", "Cache-Control": "no-cache" },
-    });
-    if (bundleRes.ok) {
-      bundleText = await bundleRes.text();
-    }
-  } catch (_) {}
+  // 1. Try configured remote URL only when explicitly enabled
+  if (SCRAPR_BUNDLE_URL) {
+    try {
+      const bundleRes = await fetch(SCRAPR_BUNDLE_URL, {
+        signal: AbortSignal.timeout(45000),
+        headers: { "User-Agent": "CUYAX-CLI", "Cache-Control": "no-cache" },
+      });
+      if (bundleRes.ok) {
+        bundleText = await bundleRes.text();
+      }
+    } catch (_) {}
+  }
 
-  // 2. Local fallback during development if remote is not yet pushed
+  // 2. Local fallback during development
   if (!bundleText || bundleText.length < 50000) {
     const localDevScrapr = path.resolve(__dirname, "../../../scrapr/bundle.cjs");
     if (fs.existsSync(localDevScrapr)) {
@@ -567,7 +579,9 @@ export async function downloadScraprEngine(onProgress) {
 
   if (!bundleText || bundleText.length < 50000) {
     throw new Error(
-      "Failed to download Scrapr bundle. Ensure bundle.cjs is published or pushed to coflyn/scrapr.",
+      ENABLE_UPSTREAM_SCRAPR_OTA
+        ? "Failed to download Scrapr bundle from configured endpoint."
+        : "External Scrapr OTA is disabled. Set CUYAX_ENABLE_UPSTREAM_SCRAPR_OTA=true to enable upstream Scrapr downloads.",
     );
   }
 
@@ -621,7 +635,7 @@ export async function fetchMoriEngineHistory() {
       `https://api.github.com/repos/${GITHUB_REPO}/commits?path=public/js/scrapers/bundle.js&per_page=15`,
       {
         signal: AbortSignal.timeout(10000),
-        headers: { "User-Agent": "Mori-CLI" },
+        headers: { "User-Agent": "CUYAX-CLI" },
       },
     );
     if (!res.ok) return [];
@@ -640,7 +654,7 @@ export async function fetchMoriEngineHistory() {
 
 export async function downloadMoriEngineByCommit(commitSha, onProgress) {
   const shortSha = commitSha.slice(0, 7);
-  if (onProgress) onProgress(`Fetching Mori Core bundle at commit ${shortSha}...`);
+  if (onProgress) onProgress(`Fetching CUYAX scraper bundle at commit ${shortSha}...`);
 
   const bundleUrl = `https://raw.githubusercontent.com/${GITHUB_REPO}/${commitSha}/public/js/scrapers/bundle.js`;
   const metaUrl = `https://raw.githubusercontent.com/${GITHUB_REPO}/${commitSha}/public/scrapers-version.json`;
@@ -648,11 +662,11 @@ export async function downloadMoriEngineByCommit(commitSha, onProgress) {
   const [bundleRes, metaRes] = await Promise.all([
     fetch(bundleUrl, {
       signal: AbortSignal.timeout(30000),
-      headers: { "User-Agent": "Mori-CLI", "Cache-Control": "no-cache" },
+      headers: { "User-Agent": "CUYAX-CLI", "Cache-Control": "no-cache" },
     }),
     fetch(metaUrl, {
       signal: AbortSignal.timeout(15000),
-      headers: { "User-Agent": "Mori-CLI", "Cache-Control": "no-cache" },
+      headers: { "User-Agent": "CUYAX-CLI", "Cache-Control": "no-cache" },
     }).catch(() => null),
   ]);
 
@@ -698,10 +712,11 @@ export async function downloadMoriEngineByCommit(commitSha, onProgress) {
 }
 
 export async function fetchScraprEngineVersions() {
+  if (!ENABLE_UPSTREAM_SCRAPR_OTA) return [];
   try {
     const res = await fetch("https://registry.npmjs.org/@coflyn/scrapr", {
       signal: AbortSignal.timeout(10000),
-      headers: { "User-Agent": "Mori-CLI" },
+      headers: { "User-Agent": "CUYAX-CLI" },
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -716,18 +731,20 @@ export async function downloadScraprEngineVersion(targetVersion, onProgress) {
   if (onProgress) onProgress(`Downloading Scrapr Engine v${targetVersion}...`);
   let bundleText = "";
 
-  const urls = [
-    `https://unpkg.com/@coflyn/scrapr@${targetVersion}/bundle.cjs`,
-    `https://cdn.jsdelivr.net/npm/@coflyn/scrapr@${targetVersion}/bundle.cjs`,
-    `https://raw.githubusercontent.com/coflyn/scrapr/v${targetVersion}/bundle.cjs`,
-    `https://raw.githubusercontent.com/coflyn/scrapr/main/bundle.cjs`,
-  ];
+  const urls = ENABLE_UPSTREAM_SCRAPR_OTA
+    ? [
+        `https://unpkg.com/@coflyn/scrapr@${targetVersion}/bundle.cjs`,
+        `https://cdn.jsdelivr.net/npm/@coflyn/scrapr@${targetVersion}/bundle.cjs`,
+        `https://raw.githubusercontent.com/coflyn/scrapr/v${targetVersion}/bundle.cjs`,
+        `https://raw.githubusercontent.com/coflyn/scrapr/main/bundle.cjs`,
+      ]
+    : [];
 
   for (const u of urls) {
     try {
       const res = await fetch(u, {
         signal: AbortSignal.timeout(30000),
-        headers: { "User-Agent": "Mori-CLI", "Cache-Control": "no-cache" },
+        headers: { "User-Agent": "CUYAX-CLI", "Cache-Control": "no-cache" },
       });
       if (res.ok) {
         bundleText = await res.text();
@@ -744,7 +761,11 @@ export async function downloadScraprEngineVersion(targetVersion, onProgress) {
   }
 
   if (!bundleText || bundleText.length < 50000) {
-    throw new Error(`Failed to download Scrapr v${targetVersion} bundle.`);
+    throw new Error(
+      ENABLE_UPSTREAM_SCRAPR_OTA
+        ? `Failed to download Scrapr v${targetVersion} bundle.`
+        : "External Scrapr OTA is disabled. Set CUYAX_ENABLE_UPSTREAM_SCRAPR_OTA=true to enable.",
+    );
   }
 
   if (!fs.existsSync(SCRAPR_DIR)) {
@@ -770,7 +791,7 @@ export async function downloadScraprEngineVersion(targetVersion, onProgress) {
 }
 
 /**
- * Checks for Mori Core OTA updates from GitHub raw.
+ * Checks for CUYAX Core OTA updates from GitHub raw.
  */
 export async function checkForOtaUpdate(force = false) {
   if (!isMoriInstalled()) {
@@ -779,7 +800,7 @@ export async function checkForOtaUpdate(force = false) {
   try {
     const metaRes = await fetch(OTA_VERSION_URL, {
       signal: AbortSignal.timeout(force ? 8000 : 2500),
-      headers: { "User-Agent": "Mori-CLI-OTA", "Cache-Control": "no-cache" },
+      headers: { "User-Agent": "CUYAX-CLI-OTA", "Cache-Control": "no-cache" },
     });
     if (!metaRes.ok) return { updated: false, reason: "Fetch error" };
 
@@ -789,7 +810,7 @@ export async function checkForOtaUpdate(force = false) {
     if (remoteMeta.scraperVersion && remoteMeta.scraperVersion > currentVer) {
       const bundleRes = await fetch(OTA_BUNDLE_URL, {
         signal: AbortSignal.timeout(15000),
-        headers: { "User-Agent": "Mori-CLI-OTA", "Cache-Control": "no-cache" },
+        headers: { "User-Agent": "CUYAX-CLI-OTA", "Cache-Control": "no-cache" },
       });
       if (!bundleRes.ok)
         return { updated: false, reason: "Bundle download error" };
@@ -837,16 +858,19 @@ export async function checkForOtaUpdate(force = false) {
 }
 
 /**
- * Checks for Scrapr Engine OTA updates from GitHub raw.
+ * Checks for optional Scrapr Engine OTA updates when explicitly configured.
  */
 export async function checkForScraprOtaUpdate(force = false) {
   if (!isScraprInstalled()) {
     return { updated: false, notInstalled: true };
   }
+  if (!SCRAPR_VERSION_URL || !SCRAPR_BUNDLE_URL) {
+    return { updated: false, disabled: true };
+  }
   try {
     const metaRes = await fetch(SCRAPR_VERSION_URL, {
       signal: AbortSignal.timeout(force ? 8000 : 2500),
-      headers: { "User-Agent": "Mori-CLI-OTA", "Cache-Control": "no-cache" },
+      headers: { "User-Agent": "CUYAX-CLI-OTA", "Cache-Control": "no-cache" },
     });
     if (!metaRes.ok) return { updated: false, reason: "Fetch error" };
 
@@ -856,7 +880,7 @@ export async function checkForScraprOtaUpdate(force = false) {
     if (remoteMeta.version && isNewerSemver(remoteMeta.version, currentVer)) {
       const bundleRes = await fetch(SCRAPR_BUNDLE_URL, {
         signal: AbortSignal.timeout(30000),
-        headers: { "User-Agent": "Mori-CLI-OTA", "Cache-Control": "no-cache" },
+        headers: { "User-Agent": "CUYAX-CLI-OTA", "Cache-Control": "no-cache" },
       });
       if (!bundleRes.ok)
         return { updated: false, reason: "Scrapr bundle download error" };
@@ -2314,7 +2338,7 @@ export async function resolveUrl(url, onStatus) {
 
 // 7. Filename Sanitizer
 export function sanitizeFilename(title, ext = "mp4") {
-  const decoded = decodeHtmlEntities(title || "Mori_Download");
+  const decoded = decodeHtmlEntities(title || "CUYAX_Download");
   const safe = decoded
     .replace(/[\\/:*?"<>|#%&{}\[\]@$^+=~`';,]/g, "")
     .replace(/\s+/g, "_")

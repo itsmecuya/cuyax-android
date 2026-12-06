@@ -6,7 +6,7 @@
   padding: 4px 8px;
   background: rgba(var(--primary-rgb), 0.05);
   border-radius: 4px;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--card-border);
   font-size: 0.8rem;
 }
 
@@ -23,7 +23,7 @@
   align-items: center;
   padding: 16px;
   background: var(--surface);
-  border: 1px solid var(--primary);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-lg, 10px);
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -32,12 +32,10 @@
 }
 
 .settings-menu-item:hover {
-  background: rgba(0, 0, 0, 0.03);
-  transform: translateX(4px);
-}
-
-[data-theme="dark"] .settings-menu-item:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surface-high);
+  border-color: rgba(var(--primary-rgb, 255, 79, 163), 0.38);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
 }
 
 .settings-menu-item:active {
@@ -48,7 +46,7 @@
   width: 44px;
   height: 44px;
   background: var(--bg-color);
-  border: 1px solid var(--primary);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-m, 8px);
   display: flex;
   align-items: center;
@@ -67,7 +65,6 @@
   font-weight: 700;
   color: var(--text-main);
   margin-bottom: 2px;
-  text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
@@ -79,12 +76,12 @@
 
 /* Sub-page Transitions */
 .settings-sub-page {
-  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideInRight 0.16s cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 @keyframes slideInRight {
   from {
-    transform: translateX(15px);
+    transform: translateX(14px);
     opacity: 0;
   }
   to {
@@ -104,7 +101,6 @@
 .sub-page-header h3 {
   font-size: 1.1rem;
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 1px;
 }
 
@@ -112,7 +108,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--card-border);
   background: var(--surface);
   color: var(--text-main);
   display: flex;
@@ -124,7 +120,7 @@
 
 .back-btn-settings:hover {
   background: var(--primary);
-  color: var(--bg-color);
+  color: var(--on-primary);
 }
 
 .settings-section-divider {
@@ -132,7 +128,6 @@
   font-size: 0.7rem;
   font-weight: 800;
   color: var(--primary);
-  text-transform: uppercase;
   letter-spacing: 1.5px;
   opacity: 0.8;
 }
@@ -142,7 +137,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 14px 18px;
-  border-bottom: 1px solid var(--primary);
+  border-bottom: 1px solid var(--card-border);
   position: relative;
   min-height: 58px;
   box-sizing: border-box;
@@ -205,13 +200,13 @@
   background: rgba(var(--primary-rgb, 255, 79, 163), 0.08);
   padding: 8px 12px;
   border-radius: var(--radius-lg, 10px);
-  border: 1px dashed var(--primary);
+  border: 1px dashed var(--card-border);
 }
 
 .custom-select {
   position: relative;
   background: var(--surface);
-  border: 1px solid var(--primary);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-lg, 10px);
   padding: 6px 12px;
   height: 38px;
@@ -256,7 +251,7 @@
   background: var(--surface) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--card-border);
   border-radius: 12px;
   width: auto;
   min-width: 160px;
@@ -348,7 +343,6 @@
 
 .settings-item span {
   font-weight: 600;
-  text-transform: uppercase;
   font-size: 0.9rem;
 }
 
@@ -362,7 +356,6 @@
   font-size: 0.6rem;
   font-weight: 800;
   color: var(--primary);
-  text-transform: uppercase;
   max-width: 80px;
   text-align: right;
   line-height: 1.1;
@@ -371,7 +364,6 @@
 .toggle {
   font-size: 0.8rem;
   color: var(--text-secondary);
-  text-transform: uppercase;
 }
 
 .toggle-switch {
@@ -546,8 +538,7 @@ body.dark-theme .action-item:active,
 }
 
 .link-item:hover {
-  background-color: var(--surface);
-  filter: invert(0.05);
+  background-color: var(--surface-high);
 }
 
 .link-item .info-val {
@@ -564,7 +555,6 @@ body.dark-theme .action-item:active,
   gap: 10px;
   font-size: 0.85rem;
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 0.5px;
   min-width: 0;
   flex: 1;
@@ -602,7 +592,7 @@ body.dark-theme .action-item:active,
   padding: 14px 18px 16px;
   min-height: auto;
   cursor: pointer;
-  border-bottom: 1px solid var(--primary);
+  border-bottom: 1px solid var(--card-border);
   transition: background-color 0.2s ease;
 }
 
@@ -689,7 +679,7 @@ body.dark-theme .action-item:active,
 
 .bg-anim-card {
   background-color: var(--surface);
-  border: 1px solid var(--primary);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-l, 8px);
   overflow: hidden;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
@@ -817,4 +807,46 @@ body.dark-theme .action-item:active,
 
 .bg-range-slider::-webkit-slider-thumb:active {
   transform: scale(1.15);
+}
+
+/* Color Palette Cards (Material You style) */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 10px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-l);
+  margin-bottom: 18px;
+}
+
+.palette-card {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-l);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--bg-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 10px;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.palette-card:active {
+  transform: scale(0.95);
+}
+
+.palette-card.active {
+  border: 2px solid var(--primary);
+  background-color: var(--primary-container);
+}
+
+.palette-card svg {
+  width: 100%;
+  height: 100%;
+  max-width: 44px;
+  max-height: 44px;
+  display: block;
 }

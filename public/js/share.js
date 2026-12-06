@@ -163,6 +163,7 @@ function initUI() {
   applyShareLanguage();
 
   const theme = localStorage.getItem("mori_theme") || "dark";
+  document.documentElement.setAttribute("data-theme", theme);
   if (theme === "light") document.body.classList.add("light-theme");
   else document.body.classList.remove("light-theme");
 
@@ -978,6 +979,10 @@ window.onDownloadFailed = function (filename, error) {
     if (badge) badge.textContent = downloadBadgeText;
   });
 };
+
+document.getElementById("backdrop")?.addEventListener("click", window.dismissPanel);
+document.getElementById("cancelBtn")?.addEventListener("click", window.cancelOrDismiss);
+document.getElementById("analyzeBtn")?.addEventListener("click", window.startAnalyze);
 
 window.onMoriConfigReady = function () {
   initUI();

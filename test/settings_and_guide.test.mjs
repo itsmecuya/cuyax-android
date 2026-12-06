@@ -52,6 +52,12 @@ assert.ok(
     !modalCss.includes("#ff3b5c"),
   "Legacy MORI red accent must not remain in favorite UI"
 );
+assert.ok(
+  !galleryCss.includes('content: "MORI"') &&
+    !homeCss.includes('content: "MORI"') &&
+    !modalCss.includes('content: "MORI"'),
+  "CSS thumbnail/audio placeholders must display CUYAX instead of MORI"
+);
 
 // 2. Verify language.js defaults
 const languageContent = fs.readFileSync(

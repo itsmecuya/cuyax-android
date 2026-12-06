@@ -431,7 +431,7 @@ export default {
   "share-err-failed": "Не удалось разобрать ссылку.",
   "share-err-no-links": "Ссылки для скачивания не найдены.",
   "share-err-unsupported": "Неподдерживаемая ссылка платформы.",
-  "share-msg": "Попробуйте CUYAX — классное приложение для загрузки медиа откуда угодно! https://github.com/itsme-cuya/cuyax-android",
+  "share-msg": "Попробуйте CUYAX — классное приложение для загрузки медиа откуда угодно! https://github.com/itsme-cuya/CUYAX",
   "share-panel-sub": "Настройка и загрузка медиа",
   "share-panel-title": "CUYAX Быстрое сохранение",
   "sound-chime": "Колокольчик",

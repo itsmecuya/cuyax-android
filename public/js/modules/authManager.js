@@ -40,7 +40,7 @@ export async function verifyBiometric(
         await NativeBiometric.verifyIdentity({
           reason:
             translations[currentLang][reasonLabel] || "Authentication required",
-          title: "Mori Privacy Lock",
+          title: "CUYAX Privacy Lock",
           subtitle: "",
           description: "",
         });

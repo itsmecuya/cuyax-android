@@ -71,7 +71,7 @@ export function sanitizeHistoryStorage() {
       }
     }
   } catch (e) {
-    console.warn("[Mori History] sanitizeHistoryStorage failed:", e);
+    console.warn("[CUYAX History] sanitizeHistoryStorage failed:", e);
   }
 }
 sanitizeHistoryStorage();
@@ -132,7 +132,7 @@ export function safeSetHistory(history) {
     return true;
   } catch (quotaErr) {
     console.warn(
-      "[Mori History] LocalStorage quota exceeded, initiating progressive cleanup...",
+      "[CUYAX History] LocalStorage quota exceeded, initiating progressive cleanup...",
       quotaErr,
     );
 
@@ -170,7 +170,7 @@ export function safeSetHistory(history) {
       return true;
     } catch (e2) {
       console.warn(
-        "[Mori History] Tier 2 cleanup: stripping all data URLs and compacting...",
+        "[CUYAX History] Tier 2 cleanup: stripping all data URLs and compacting...",
         e2,
       );
       try {
@@ -212,7 +212,7 @@ export function safeSetHistory(history) {
         return true;
       } catch (e3) {
         console.error(
-          "[Mori History] Tier 3 cleanup: preserving favorites only...",
+          "[CUYAX History] Tier 3 cleanup: preserving favorites only...",
           e3,
         );
         try {
@@ -567,8 +567,8 @@ window.addEventListener("mori_file_saved", async (e) => {
               localThumbnail: localThumbnail,
               thumbnail: keepOriginalThumb,
               thumbVersion: 5,
-              versionCode: 26,
-              versionName: "4.7.0",
+              versionCode: 35,
+              versionName: "1.0.0",
               thumbRepaired: true,
             };
           }

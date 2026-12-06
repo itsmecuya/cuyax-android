@@ -435,7 +435,7 @@ export default {
   "share-err-failed": "No se ha podido analizar el enlace.",
   "share-err-no-links": "No se han encontrado enlaces de descarga.",
   "share-err-unsupported": "Enlace de una plataforma no compatible.",
-  "share-msg": "¡Echa un vistazo a CUYAX, una app genial para descargar contenido de cualquier sitio! https://github.com/itsme-cuya/cuyax-android",
+  "share-msg": "¡Echa un vistazo a CUYAX, una app genial para descargar contenido de cualquier sitio! https://github.com/itsme-cuya/CUYAX",
   "share-panel-sub": "Configura y descarga contenido",
   "share-panel-title": "Guardado rápido de CUYAX",
   "sound-chime": "Campanilla moderna",

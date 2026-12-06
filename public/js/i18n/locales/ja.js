@@ -458,7 +458,7 @@
   "share-err-no-links": "ダウンロードリンクが見つかりませんでした。",
   "share-err-unsupported": "サポートされていないプラットフォームのリンクです。",
   "share-msg":
-    "どこからでもメディアをダウンロードできる素晴らしいアプリ、CUYAXをチェックしてください！ https://github.com/itsme-cuya/cuyax-android",
+    "どこからでもメディアをダウンロードできる素晴らしいアプリ、CUYAXをチェックしてください！ https://github.com/itsme-cuya/CUYAX",
   "share-panel-sub": "メディアの設定とダウンロード",
   "share-panel-title": "CUYAX クイック保存",
   "sound-chime": "モダンチャイム",

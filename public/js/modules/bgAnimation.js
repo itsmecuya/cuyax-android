@@ -731,7 +731,7 @@ function animate() {
     document.body.classList.contains("dark-theme") ||
     document.documentElement.getAttribute("data-theme") === "dark";
 
-  const colorRGB = isDark ? "245, 240, 225" : "40, 36, 30";
+  const colorRGB = isDark ? "244, 237, 242" : "34, 24, 30";
   const brightnessFactor = currentBrightness / 100;
 
   ctx.clearRect(0, 0, width, height);

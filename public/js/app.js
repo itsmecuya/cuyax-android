@@ -365,6 +365,16 @@ document.addEventListener("click", (e) => {
     }
   }
 
+  const jumpTarget = e.target.closest("[data-jump-page]");
+  if (jumpTarget) {
+    e.preventDefault();
+    const pageId = jumpTarget.getAttribute("data-jump-page");
+    if (pageId) {
+      switchPage(pageId);
+    }
+    return;
+  }
+
   const navItem = e.target.closest(".nav-item");
   if (navItem) {
     e.preventDefault();

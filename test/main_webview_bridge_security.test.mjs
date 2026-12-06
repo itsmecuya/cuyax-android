@@ -55,4 +55,8 @@ assert.match(mainActivity, /request\.isForMainFrame\(\)/,
 assert.doesNotMatch(mainActivity, /sniffWebView\.addJavascriptInterface|addJavascriptInterface\([^)]*sniff/i,
   "The untrusted sniffer browser must not receive the privileged native bridge");
 
+const uiJs = await readFile(new URL("../public/js/ui.js", import.meta.url), "utf8");
+assert.doesNotMatch(uiJs, /\bonerror\s*=/i,
+  "History card thumbnails must not use inline onerror handlers blocked by script-src 'self'");
+
 console.log("Main WebView CSP, scraper loader, and native bridge boundary checks passed.");

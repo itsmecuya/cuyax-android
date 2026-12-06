@@ -77,8 +77,10 @@ function isNewerVersion(latest, current) {
 }
 
 async function checkCliUpdate() {
+  const updateUrl = process.env.CUYAX_CLI_UPDATE_URL;
+  if (!updateUrl) return null;
   try {
-    const res = await fetch("https://registry.npmjs.org/@coflyn/mori/latest", {
+    const res = await fetch(updateUrl, {
       signal: AbortSignal.timeout(2000),
       headers: { Accept: "application/json" },
     });

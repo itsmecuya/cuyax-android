@@ -14,6 +14,30 @@ import {
   shareAppBtn,
 } from "./core.js";
 
+const RELEASES_LATEST_URL = "https://github.com/itsme-cuya/CUYAX/releases/latest";
+const TRUSTED_RELEASE_HOSTS = new Set([
+  "github.com",
+  "objects.githubusercontent.com",
+  "release-assets.githubusercontent.com",
+  "github-releases.githubusercontent.com",
+]);
+
+export function isTrustedReleaseUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return TRUSTED_RELEASE_HOSTS.has(host) || host.endsWith(".githubusercontent.com");
+  } catch (_) {
+    return false;
+  }
+}
+
+function getSafeReleaseUrl(rawUrl, fallback = REPO_URL) {
+  return isTrustedReleaseUrl(rawUrl) ? rawUrl : fallback;
+}
+
 export function isNewerVersion(latest, current) {
   if (!latest || !current) return false;
   const parse = (v) => v.split(".").map((n) => parseInt(n, 10) || 0);
@@ -23,13 +47,27 @@ export function isNewerVersion(latest, current) {
     const numL = l[i] || 0;
     const numC = c[i] || 0;
     if (numL > numC) return true;
-    if (numL < numC) return false;
+    if (numL < c) return false;
   }
   return false;
 }
 
+export async function parseReleaseResponse(res) {
+  if (!res) throw new Error("Empty response");
+  const status = typeof res.status === "number" ? res.status : 0;
+  if (status === 404) {
+    return { unavailable: true, status: 404 };
+  }
+  if ((typeof res.ok === "boolean" && !res.ok) || status >= 400) {
+    throw new Error(`GitHub release check failed (HTTP ${status || "error"})`);
+  }
+  if (typeof res.json === "function") {
+    return await res.json();
+  }
+  return typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+}
+
 async function fetchLatestRelease() {
-  let data;
   if (CapacitorHttp) {
     const res = await CapacitorHttp.get({
       url: UPDATE_CHECK_URL,
@@ -38,12 +76,14 @@ async function fetchLatestRelease() {
         "User-Agent": "CUYAX-App",
       },
     });
-    data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
-  } else {
-    const res = await fetch(UPDATE_CHECK_URL);
-    data = await res.json();
+    return parseReleaseResponse(res);
   }
-  return data;
+  const res = await fetch(UPDATE_CHECK_URL, {
+    headers: {
+      Accept: "application/vnd.github+json",
+    },
+  });
+  return parseReleaseResponse(res);
 }
 
 function formatChangelog(raw, latest, publishedAt, lang = {}) {
@@ -132,13 +172,17 @@ async function downloadAndInstallApk(apkAsset, latest, btn) {
     window.Capacitor?.isNativePlatform?.() &&
     window.Capacitor?.getPlatform?.() === "android";
 
-  if (!isAndroid || !window.MoriMainBridge?.installApk || !Filesystem) {
-    openExternalUrl(apkAsset?.browser_download_url || REPO_URL);
+  const safeAssetUrl = isTrustedReleaseUrl(apkAsset?.browser_download_url)
+    ? apkAsset.browser_download_url
+    : "";
+
+  if (!isAndroid || !window.MoriMainBridge?.installApk || !Filesystem || !safeAssetUrl) {
+    openExternalUrl(safeAssetUrl || RELEASES_LATEST_URL);
     return;
   }
 
   const lang = translations[currentLang] || {};
-  const apkFileName = apkAsset.name || `CUYAX-v${latest}.apk`;
+  const apkFileName = (apkAsset.name || `CUYAX-v${latest}.apk`).replace(/[^a-zA-Z0-9._-]/g, "_");
   const targetPath = `Download/CUYAX/${apkFileName}`;
   let progressListener = null;
 
@@ -166,14 +210,14 @@ async function downloadAndInstallApk(apkAsset, latest, btn) {
 
     let savedDir = "EXTERNAL_STORAGE";
     await Filesystem.downloadFile({
-      url: apkAsset.browser_download_url,
+      url: safeAssetUrl,
       path: targetPath,
       directory: "EXTERNAL_STORAGE",
       progress: true,
     }).catch(async () => {
       savedDir = "DOCUMENTS";
       await Filesystem.downloadFile({
-        url: apkAsset.browser_download_url,
+        url: safeAssetUrl,
         path: targetPath,
         directory: "DOCUMENTS",
         progress: true,
@@ -206,7 +250,7 @@ async function downloadAndInstallApk(apkAsset, latest, btn) {
     console.error("In-app update download failed:", err);
     const failMsg = lang["toast-download-failed"] || "Download failed";
     showToast?.(`${failMsg}, ${lang["label-open-github"] || "opening GitHub..."}`);
-    openExternalUrl(apkAsset?.browser_download_url || REPO_URL);
+    openExternalUrl(safeAssetUrl || RELEASES_LATEST_URL);
   } finally {
     if (progressListener) {
       try {
@@ -288,21 +332,23 @@ function showUpdateModal(data, latest, isManual = false) {
     const updateBtn = document.getElementById("inAppUpdateBtn");
     const repoLink = document.getElementById("manualRepoLink");
 
+    const releasePageUrl = getSafeReleaseUrl(data?.html_url, RELEASES_LATEST_URL);
+
     if (updateBtn) {
       updateBtn.onclick = () => {
         if (isAndroid && apkAsset) {
           downloadAndInstallApk(apkAsset, latest, updateBtn);
         } else if (isIos) {
-          openExternalUrl(ipaAsset?.browser_download_url || data?.html_url || REPO_URL);
+          openExternalUrl(getSafeReleaseUrl(ipaAsset?.browser_download_url, releasePageUrl));
         } else {
-          openExternalUrl(data?.html_url || REPO_URL);
+          openExternalUrl(releasePageUrl);
         }
       };
     }
 
     if (repoLink) {
       repoLink.onclick = () => {
-        openExternalUrl(data?.html_url || REPO_URL);
+        openExternalUrl(releasePageUrl);
       };
     }
   }, 50);
@@ -317,6 +363,15 @@ export async function checkUpdate() {
 
   try {
     const data = await fetchLatestRelease();
+    if (data?.unavailable) {
+      if (actionLabel) actionLabel.textContent = origText;
+      const lang = translations[currentLang] || {};
+      showInfoModal(
+        lang["label-update"] || "Update",
+        lang["label-up-to-date"] || "You are on the latest version.",
+      );
+      return;
+    }
     const latest = (data?.tag_name || "").replace(/^v/i, "");
 
     if (latest && isNewerVersion(latest, APP_VERSION)) {
@@ -344,6 +399,7 @@ export async function autoCheckUpdate() {
 
   try {
     const data = await fetchLatestRelease();
+    if (data?.unavailable) return;
     const latest = (data?.tag_name || "").replace(/^v/i, "");
     const skipKey = `mori_skip_auto_update_v${latest}`;
     if (localStorage.getItem(skipKey)) return;
@@ -393,28 +449,6 @@ shareAppBtn?.addEventListener("click", async () => {
     }
   }
 });
-
-// Test trigger for development/testing popup
-window.testUpdatePopup = (mockVersion = "4.5.3") => {
-  showUpdateModal(
-    {
-      tag_name: `v${mockVersion}`,
-      published_at: "2026-11-06T06:13:43Z",
-      body: "- **Batch Media Format Setting**:\n- **Pure Audio Batch Handling**:\n- **Batch YouTube Shorts Normalization**:\n- **YouTube Shorts Download (#20)**:",
-      assets: [
-        {
-          name: `CUYAX-v${mockVersion}.apk`,
-          size: 3565158,
-          browser_download_url: "https://github.com/itsme-cuya/CUYAX/releases/latest",
-        },
-      ],
-    },
-    mockVersion,
-    true,
-  );
-};
-
-
 
 // Bug-report dialog is wired in settings/language.js using SUPPORT_WHATSAPP_URL.
 export const SUPPORT_WHATSAPP_URL = "https://wa.me/628172300004";

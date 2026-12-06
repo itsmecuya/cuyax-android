@@ -22,7 +22,7 @@ function switchInstant(fn) {
 
 export function applyColorAccent() {
   const accent = localStorage.getItem("mori_accent") || "default";
-  const theme = localStorage.getItem("mori_theme") || "light";
+  const theme = localStorage.getItem("mori_theme") || "dark";
   if (accent === "default") {
     document.documentElement.removeAttribute("data-accent");
     const color = accentColors.black[theme] || "#ff4fa3";
@@ -89,7 +89,7 @@ export function applyUiCorner() {
  */
 export function initAppearance() {
   // 1. Theme initialization
-  const savedTheme = localStorage.getItem("mori_theme") || "light";
+  const savedTheme = localStorage.getItem("mori_theme") || "dark";
   document.documentElement.setAttribute("data-theme", savedTheme);
   if (darkModeToggle) darkModeToggle.checked = savedTheme === "dark";
 
