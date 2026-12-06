@@ -67,11 +67,15 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
-      - name: Run Android Lint (same gate as CI)
+      - name: Run Android Unit Tests (same gate as CI)
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:lintDebug --no-daemon
+          ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint (same gate as CI)
+        working-directory: android
+        run: ./gradlew :app:lintDebug --no-daemon
 
       - name: Decode release keystore into runner temporary directory
         env:
