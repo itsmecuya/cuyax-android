@@ -54,12 +54,49 @@ jobs:
           MANIFEST="CUYAX-source-manifest-${SOURCE_COMMIT}.txt"
           git archive --format=zip --prefix="CUYAX-source-${SOURCE_COMMIT}/" "$SOURCE_COMMIT" -o "dist-source/$ARCHIVE"
 
-          # Defense-in-depth exclusion check: fail if private keys, secrets, keystores, or build artifacts appear.
-          FORBIDDEN_LIST="$(unzip -Z1 "dist-source/$ARCHIVE" | grep -E '(\.(jks|keystore|p12|pfx|apk|aab|ipa)$|(^|/)\.env(\.[^/]+)?$|(^|/)node_modules/|(^|/)android/app/build/|bundle-ed25519\.pem$|\.pem$)' | grep -vE '((^|/)\.env\.example$|(^|/)cli/bundle-signing-key\.pub\.pem$)' || true)"
+          # Defense-in-depth exclusion check (case-insensitive, strictly root-anchored allowlist):
+          # fail if private keys, credentials, tokens, keystores, APKs/AABs, or build artifacts appear.
+          ARCHIVE_PREFIX="CUYAX-source-${SOURCE_COMMIT}/"
+          ENTRIES_FILE="$(mktemp)"
+          trap 'rm -f "$ENTRIES_FILE"' EXIT
+          unzip -Z1 "dist-source/$ARCHIVE" > "$ENTRIES_FILE"
+
+          # Verify every archive entry resides strictly inside CUYAX-source-${SOURCE_COMMIT}/ with no traversal
+          OUTSIDE_PREFIX="$(grep -Ev "^CUYAX-source-${SOURCE_COMMIT}/" "$ENTRIES_FILE" || true)"
+          if [ -n "$OUTSIDE_PREFIX" ]; then
+            echo "::error::Archive contains entries outside expected prefix CUYAX-source-${SOURCE_COMMIT}/:"
+            printf '%s\n' "$OUTSIDE_PREFIX"
+            exit 1
+          fi
+          if grep -Eq '(^|/)\.\.(/|$)' "$ENTRIES_FILE"; then
+            echo "::error::Path traversal detected in source archive."
+            exit 1
+          fi
+          if unzip -Z "dist-source/$ARCHIVE" | grep -Eq '^[[:space:]]*l[rwx-]{9}[[:space:]]'; then
+            echo "::error::Symlink entries are not permitted in source archive."
+            exit 1
+          fi
+
+          # Strip the exact commit prefix, keep only non-empty relative file paths, and exempt ONLY exact root allowlist
+          FORBIDDEN_LIST="$(
+            sed -n "s|^CUYAX-source-${SOURCE_COMMIT}/||p" "$ENTRIES_FILE" \
+              | grep -v '^$' \
+              | grep -vE '^(cli/bundle-signing-key\.pub\.pem|\.env\.example)$' \
+              | grep -iE '(\.(key|pem|p8|p12|pfx|jks|keystore|bks|pkcs12|cer|crt|der|csr|spc|p7b|p7c|mobileprovision|asc|gpg|pgp|kdbx|kdb|ovpn|ppk|snk|apk|aab|ipa|apks|xapk|dmg|exe|msi|xcarchive|tar|tgz|gz|zip|rar|7z|hprof|class|dex|so|o|a)$|(^|/)\.env($|\.)|(^|/)\.?(npmrc|yarnrc(\.ya?ml)?|pypirc|netrc|git-credentials|dockercfg|kubeconfig)$|(^|/)(local\.properties|key\.properties|signing\.properties|release\.properties|keystore\.properties|secrets?\.properties|credentials?\.properties|upload-keystore\.properties)$|(^|/)(google-services\.json|googleservice-info\.plist)$|(^|/)id_(rsa|dsa|ecdsa|ed25519|xmss)(\.[^/]+)?$|(^|/)service[-_.]?account[^/]*\.(json|txt|pem|key|p12)$|(^|/)(secrets?|credentials?|tokens?|private[-_.]?key|signing[-_.]?key|keystore|release[-_.]?key|bundle[-_.]?ed25519|authorized_keys|known_hosts)(\.[^/]+)?$|(^|/)[^/]*(private[-_.]?key|signing[-_.]?key|secret[-_.]?key|keystore|bundle[-_.]?ed25519)[^/]*$|(^|/)[^/]*\.secret(\.[^/]+)?$|(^|/)(\.git|\.gradle|node_modules|dist|dist-source|build|downloads|handoff|captures)(/|$)|^android/app/src/main/(assets/public|cpp)(/|$)|^ios/App/(Pods|build|build-output|\.build)(/|$))' || true
+          )"
           if [ -n "$FORBIDDEN_LIST" ]; then
-            echo "::error::Forbidden secret or build-output files detected in source archive:"
+            echo "::error::Forbidden secret, key, credential, or build-output files detected in source archive:"
             printf '%s\n' "$FORBIDDEN_LIST"
             exit 1
+          fi
+
+          # Ensure allowlisted cli/bundle-signing-key.pub.pem is strictly an SPKI public key (never a private key)
+          if grep -Fxq "${ARCHIVE_PREFIX}cli/bundle-signing-key.pub.pem" "$ENTRIES_FILE"; then
+            PUB_KEY_CONTENT="$(unzip -p "dist-source/$ARCHIVE" "${ARCHIVE_PREFIX}cli/bundle-signing-key.pub.pem")"
+            if ! printf '%s' "$PUB_KEY_CONTENT" | grep -Fq -- "-----BEGIN PUBLIC KEY-----" || printf '%s' "$PUB_KEY_CONTENT" | grep -iqE -- "PRIVATE[[:space:]]+KEY"; then
+              echo "::error::cli/bundle-signing-key.pub.pem failed public-key verification."
+              exit 1
+            fi
           fi
 
           APP_ID="$(sed -nE 's/^[[:space:]]*applicationId[[:space:]]+"([^"]+)".*/\1/p' android/app/build.gradle | head -n 1)"
@@ -83,10 +120,15 @@ jobs:
           Archive: $ARCHIVE
           Archive SHA-256: $ARCHIVE_SHA256
           Artifact scope: Corresponding source archive only (this is not an APK or AAB).
-          Exclusions: Private signing keys, keystores, GitHub Secrets, .env files, build outputs, and node_modules are excluded.
+          Exclusions: Private signing keys, credentials, tokens, keystores, GitHub Secrets, .env files, build outputs, and node_modules are excluded.
           Primary license: GNU GPL version 3.0 or later (see LICENSE in archive).
           Third-party & upstream notices: See THIRD_PARTY_NOTICES.md, LICENSE_AUDIT.md, and sbom.cdx.json in archive.
           EOF
+
+          # Deep archive + manifest content scan when scripts/verify-source-archive.mjs is present on source commit
+          if [ -f "scripts/verify-source-archive.mjs" ]; then
+            node scripts/verify-source-archive.mjs "dist-source/$ARCHIVE" "dist-source/$MANIFEST" "$SOURCE_COMMIT"
+          fi
 
           (
             cd dist-source
@@ -110,7 +152,7 @@ jobs:
             echo "- Archive size: $(stat -c '%s' "dist-source/$ARCHIVE") bytes"
             echo "- Archive SHA-256: \`$ARCHIVE_SHA256\`"
             echo "- Artifact name: \`CUYAX-corresponding-source-${SOURCE_COMMIT:0:8}\`"
-            echo "- Exclusion scan, ZIP integrity, and SHA256SUMS verification: passed"
+            echo "- Exclusion scan, content verification, ZIP integrity, and SHA256SUMS verification: passed"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload corresponding source package (temporary workflow artifact)

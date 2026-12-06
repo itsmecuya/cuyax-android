@@ -21,8 +21,12 @@ assert.ok(
     sourceArchiveYml.includes('git archive --format=zip --prefix="CUYAX-source-${SOURCE_COMMIT}/" "$SOURCE_COMMIT"') &&
     sourceArchiveYml.includes("CUYAX-corresponding-source-${{ steps.source.outputs.short_commit }}") &&
     sourceArchiveYml.includes("sha256sum -c SHA256SUMS.txt") &&
-    sourceArchiveYml.includes("Created at (UTC):"),
-  "cuyax-source-archive.yml must validate explicit commit SHA, verify exclusions & checksums, and upload dynamic commit artifact",
+    sourceArchiveYml.includes("Created at (UTC):") &&
+    sourceArchiveYml.includes("^(cli/bundle-signing-key\\.pub\\.pem|\\.env\\.example)$") &&
+    sourceArchiveYml.includes("grep -iE") &&
+    sourceArchiveYml.includes("-----BEGIN PUBLIC KEY-----") &&
+    sourceArchiveYml.includes("scripts/verify-source-archive.mjs"),
+  "cuyax-source-archive.yml must validate explicit commit SHA, enforce anchored exclusions & content checks, verify checksums, and upload dynamic commit artifact",
 );
 
 // 2. Android CI workflow must retain all required verification gates and bounded emulator polling
