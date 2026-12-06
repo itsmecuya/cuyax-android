@@ -51,6 +51,7 @@ jobs:
       - name: Run JavaScript lint and dependency audit
         run: |
           npm run lint
+          npm run check:scrapers
           npm audit --audit-level=high
 
       - name: Run upstream JavaScript tests
