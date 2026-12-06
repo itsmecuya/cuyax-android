@@ -16,7 +16,7 @@ File: `.github/workflows/android-release-apk.yml`.
 - It requires all four secrets: `CUYAX_RELEASE_KEYSTORE_BASE64`, `CUYAX_RELEASE_STORE_PASSWORD`, `CUYAX_RELEASE_KEY_ALIAS`, and `CUYAX_RELEASE_KEY_PASSWORD`; it deliberately refuses debug-signing fallback.
 - It verifies the signing certificate SHA-256 against `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`. The actual secret values and keystore cannot be inspected through this review, so the match is unverified until the workflow runs.
 - It builds APK and AAB, checks package ID `com.cuyax.app`, and uploads both only as private workflow artifacts (30-day retention). It does not create a GitHub Release or publish assets to `itsme-cuya/CUYAX`.
-- Release workflow runs JS lint, scraper reproducibility/signature check, npm audit, JS tests, and Android lint, but does not currently run Android Unit Tests. Add parity with CI before treating it as a release gate.
+- Release workflow was updated after this audit to run `:app:testDebugUnitTest` before Android Lint, matching the Android Unit Tests gate in CI. This workflow edit has not yet been exercised by a signed release run.
 - No supported workflow-dispatch or release-publication action was available in the connected GitHub tool set during this review; no new Actions run was triggered.
 
 ## Build metadata observations
