@@ -54,6 +54,17 @@ jobs:
           MANIFEST="CUYAX-source-manifest-${SOURCE_COMMIT}.txt"
           git archive --format=zip --prefix="CUYAX-source-${SOURCE_COMMIT}/" "$SOURCE_COMMIT" -o "dist-source/$ARCHIVE"
 
+          # Handoff packages are tracked for the AI Studio transfer workflow, not part of distributable source.
+          # Remove every entry under public/handoff from this archive only; never modify the checked-out source tree.
+          ARCHIVE_PREFIX="CUYAX-source-${SOURCE_COMMIT}/"
+          while IFS= read -r HANDOFF_ENTRY; do
+            case "$HANDOFF_ENTRY" in
+              "${ARCHIVE_PREFIX}public/handoff/"*)
+                zip -q -d "dist-source/$ARCHIVE" "$HANDOFF_ENTRY"
+                ;;
+            esac
+          done < <(unzip -Z1 "dist-source/$ARCHIVE")
+
           # Defense-in-depth exclusion check (case-insensitive, strictly root-anchored allowlist):
           # fail if private keys, credentials, tokens, keystores, APKs/AABs, or build artifacts appear.
           ARCHIVE_PREFIX="CUYAX-source-${SOURCE_COMMIT}/"
@@ -120,7 +131,7 @@ jobs:
           Archive: $ARCHIVE
           Archive SHA-256: $ARCHIVE_SHA256
           Artifact scope: Corresponding source archive only (this is not an APK or AAB).
-          Exclusions: Private signing keys, credentials, tokens, keystores, GitHub Secrets, .env files, build outputs, and node_modules are excluded.
+          Exclusions: Private signing keys, credentials, tokens, keystores, GitHub Secrets, .env files, public/handoff transfer packages, build outputs, and node_modules are excluded.
           Primary license: GNU GPL version 3.0 or later (see LICENSE in archive).
           Third-party & upstream notices: See THIRD_PARTY_NOTICES.md, LICENSE_AUDIT.md, and sbom.cdx.json in archive.
           EOF
