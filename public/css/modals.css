@@ -205,8 +205,9 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: rgba(5, 4, 8, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -220,13 +221,15 @@
 }
 
 .modal-content {
-  background-color: var(--bg-color);
+  background-color: var(--surface);
   width: min(92vw, 440px);
   max-width: 440px;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(var(--primary-rgb, 255, 79, 163), 0.12);
   animation: modalContentEntrance 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }

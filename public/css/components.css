@@ -14,15 +14,15 @@
 
 .custom-toast {
   position: fixed;
-  bottom: calc(105px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%) translateY(24px) scale(0.94);
-  background: var(--surface);
-  border: 1.5px solid var(--card-border);
+  background: var(--surface-high);
+  border: 1px solid rgba(var(--primary-rgb), 0.36);
   color: var(--text-main);
-  padding: 12px 24px;
+  padding: 11px 20px;
   border-radius: var(--radius-xl);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 600;
   z-index: 9999;
   display: inline-flex;
@@ -35,16 +35,22 @@
   line-height: 1.35;
   white-space: pre-wrap;
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.32),
-    0 0 0 1px rgba(var(--primary-rgb), 0.26);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    0 0 18px rgba(var(--primary-rgb), 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.3s ease;
+    opacity 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.28s ease;
+}
+
+@media (min-width: 860px) {
+  .custom-toast {
+    bottom: 28px;
+  }
 }
 
 .custom-toast.show {
@@ -55,9 +61,9 @@
 
 .download-bubble-container {
   position: fixed;
-  bottom: calc(75px + env(safe-area-inset-bottom, 0px));
-  left: max(16px, calc((100vw - var(--app-max-w, 500px)) / 2 + 16px));
-  z-index: 1050;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  left: 16px;
+  z-index: 440;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -72,12 +78,12 @@
 .download-bubble-btn {
   width: 46px;
   height: 46px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 1.5px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--surface-high);
+  border: 1px solid rgba(var(--primary-rgb), 0.34);
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.26),
-    0 0 0 1px rgba(var(--primary-rgb), 0.18);
+    0 10px 24px rgba(0, 0, 0, 0.36),
+    0 0 16px rgba(var(--primary-rgb), 0.16);
   position: relative;
   display: flex;
   align-items: center;
@@ -96,8 +102,8 @@
 .download-bubble-btn:hover {
   transform: scale(1.06);
   box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.34),
-    0 0 14px rgba(var(--primary-rgb), 0.24);
+    0 12px 26px rgba(0, 0, 0, 0.4),
+    0 0 18px rgba(var(--primary-rgb), 0.28);
 }
 
 .download-bubble-btn:active {
@@ -110,14 +116,14 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(-90deg);
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   pointer-events: none;
 }
 
 .db-ring-bg {
   fill: none;
-  stroke: rgba(var(--primary-rgb), 0.12);
+  stroke: rgba(var(--primary-rgb), 0.14);
   stroke-width: 2.5;
 }
 
@@ -157,21 +163,21 @@
 
 .db-badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: -5px;
+  right: -5px;
   min-width: 18px;
   height: 18px;
-  padding: 0 4px;
+  padding: 0 5px;
   border-radius: 9px;
   background: var(--primary);
   color: var(--on-primary);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1.5px solid var(--surface);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   transition:
     transform 0.2s ease,
     opacity 0.2s ease;
@@ -189,10 +195,10 @@
   left: 0;
   width: min(320px, calc(100vw - 32px));
   max-height: 380px;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-l);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
   display: flex;
   flex-direction: column;
   overflow: hidden;

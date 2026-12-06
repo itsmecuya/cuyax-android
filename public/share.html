@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' http: https:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CUYAX – Quick Save</title>
-  <link rel="icon" type="image/svg+xml" href="assets/cuyax-icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="assets/cuyax-mark.svg" />
   <link rel="stylesheet" href="css/style.css" />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap"
     rel="stylesheet"
   />
   <style>
@@ -21,194 +21,213 @@
       font-family: inherit;
     }
 
-    /* Never show floating download bubble on share overlay */
     #downloadBubbleContainer,
     .download-bubble-container {
       display: none !important;
     }
 
-    /* Backdrop Blur Overlay */
     #backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(5, 4, 8, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       animation: fadeIn .2s ease;
     }
 
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to   { transform: translateY(0); }
+      from { transform: translateY(100%); opacity: 0.7; }
+      to   { transform: translateY(0); opacity: 1; }
     }
 
-    /* Bottom Sheet Panel using CUYAX design tokens */
+    /* Futuristic Chamfered Sheet Panel */
     #panel {
       position: fixed;
       bottom: 0; left: 0; right: 0;
-      background: var(--bg-color, #0b090d);
-      border-top: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-      border-radius: 20px 20px 0 0;
-      padding: 12px 20px 32px;
-      animation: slideUp .25s cubic-bezier(0.16, 1, 0.3, 1);
-      max-height: 85vh;
+      background: linear-gradient(170deg, var(--surface, #141018) 0%, var(--bg-color, #0B090D) 100%);
+      border-top: 1px solid rgba(var(--primary-rgb, 255, 79, 163), 0.35);
+      border-radius: 22px 22px 0 0;
+      padding: 12px 18px calc(28px + env(safe-area-inset-bottom, 0px));
+      animation: slideUp .26s cubic-bezier(0.16, 1, 0.3, 1);
+      max-height: 86vh;
       overflow-y: auto;
-      color: var(--text-main, #f8f1f6);
-      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+      color: var(--text-main, #F4EDF2);
+      box-shadow:
+        0 -16px 48px rgba(0, 0, 0, 0.65),
+        0 0 28px rgba(var(--primary-rgb, 255, 79, 163), 0.14);
+    }
+
+    #panel::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 14%;
+      right: 14%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--primary, #ff4fa3), transparent);
+      pointer-events: none;
     }
 
     @media (min-width: 600px) {
       #panel {
         left: 50%;
         right: auto;
+        bottom: 24px;
         width: 540px;
         margin-left: -270px;
-        border-left: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-        border-right: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
+        border: 1px solid rgba(var(--primary-rgb, 255, 79, 163), 0.32);
+        border-radius: 20px;
       }
     }
 
-    /* Drag handle */
     .drag-handle {
-      width: 36px; height: 4px;
-      background: var(--outline, rgba(255, 79, 163, 0.38));
+      width: 40px; height: 4px;
+      background: rgba(var(--primary-rgb, 255, 79, 163), 0.45);
       border-radius: 2px;
-      margin: 0 auto 16px;
+      margin: 0 auto 14px;
     }
 
-    /* Header */
     .panel-header {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 18px;
-    }
-    .panel-icon {
-      width: 38px; height: 38px;
-      background: var(--surface, #141018);
-      border: 1px solid var(--border-color, rgba(255, 79, 163, 0.24));
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
-    .panel-icon svg { fill: var(--primary, #ff4fa3); }
-    .panel-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .panel-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text-main, #f8f1f6);
-      letter-spacing: -0.01em;
-    }
-    .panel-sub {
-      font-size: 12px;
-      color: var(--text-secondary, #b9aab5);
-      margin-top: 1px;
+      margin-bottom: 16px;
     }
 
-    /* URL Preview */
-    .url-preview {
-      background: var(--surface, #17121a);
-      border: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-      border-radius: var(--radius-l, 12px);
-      padding: 10px 14px;
+    .panel-icon {
+      width: 42px; height: 42px;
+      background: var(--surface-high, #17141d);
+      border: 1px solid rgba(var(--primary-rgb, 255, 79, 163), 0.34);
+      border-radius: 12px;
+      padding: 6px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(var(--primary-rgb, 255, 79, 163), 0.16);
+    }
+
+    .panel-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .panel-title {
+      font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main, #F4EDF2);
+      letter-spacing: 0.02em;
+    }
+
+    .panel-sub {
       font-size: 12px;
-      color: var(--text-secondary, #b9aab5);
-      margin-bottom: 18px;
+      color: var(--text-secondary, #A899A4);
+      margin-top: 2px;
+    }
+
+    .url-preview {
+      background: var(--surface-high, #17141d);
+      border: 1px solid var(--card-border, rgba(238, 240, 246, 0.12));
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-secondary, #9aa0b4);
+      margin-bottom: 16px;
       display: flex;
       align-items: center;
       gap: 10px;
     }
+
     .platform-badge {
       flex-shrink: 0;
       font-size: 10px;
-      font-weight: 700;
-      color: var(--on-primary, #100a10);
+      font-weight: 800;
+      color: var(--on-primary, #0b060c);
       background: var(--primary, #ff4fa3);
-      border-radius: 4px;
-      padding: 3px 7px;
-      letter-spacing: 0.05em;
-    }
-
-    /* Section Header */
-    .section-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-secondary, #b9aab5);
+      border-radius: 6px;
+      padding: 4px 8px;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-bottom: 10px;
     }
 
-    /* Server Pills */
-    #serverSection { margin-bottom: 18px; }
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-secondary, #9aa0b4);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 9px;
+    }
+
+    #serverSection { margin-bottom: 16px; }
     .server-pills {
       display: flex;
       gap: 8px;
     }
+
     .server-pill {
       flex: 1;
-      height: 48px;
-      border: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-      border-radius: var(--radius-l, 12px);
-      background: var(--surface, #17121a);
-      color: var(--text-secondary, #b9aab5);
+      height: 50px;
+      border: 1px solid var(--card-border, rgba(238, 240, 246, 0.12));
+      border-radius: 12px;
+      background: var(--surface-high, #17141d);
+      color: var(--text-secondary, #9aa0b4);
       font-size: 0.82rem;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      transition: var(--transition, all 0.2s ease);
+      transition: all 0.2s ease;
     }
+
     .server-pill:hover {
-      background: var(--surface-high, #221b26);
-      color: var(--text-main, #f8f1f6);
+      border-color: var(--outline);
+      color: var(--text-main, #eef0f6);
     }
+
     .server-pill.active {
       border-color: transparent;
-      background: var(--primary, #ff4fa3);
-      color: var(--on-primary, #100a10);
+      background: linear-gradient(135deg, var(--primary, #ff4fa3), #d9287d);
+      color: var(--on-primary, #0b060c);
+      box-shadow: 0 6px 18px rgba(var(--primary-rgb, 255, 79, 163), 0.28);
     }
-    .server-pill .pill-name { font-size: 0.8rem; font-weight: 500; }
-    .server-pill .pill-sub  { font-size: 0.68rem; opacity: 0.75; }
 
-    /* Download List */
-    #downloadListSection { margin-bottom: 18px; display: none; }
+    .server-pill .pill-name { font-size: 0.8rem; font-weight: 700; }
+    .server-pill .pill-sub  { font-size: 0.67rem; opacity: 0.8; }
+
+    #downloadListSection { margin-bottom: 16px; display: none; }
     .dl-item-btn {
       width: 100%;
-      background: var(--surface, #17121a);
-      border: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-      border-radius: var(--radius-l, 12px);
+      background: var(--surface-high, #17141d);
+      border: 1px solid var(--card-border, rgba(238, 240, 246, 0.12));
+      border-radius: 12px;
       padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      color: var(--text-main, #f8f1f6);
-      font-size: 0.85rem;
-      font-weight: 500;
+      color: var(--text-main, #eef0f6);
+      font-size: 0.86rem;
+      font-weight: 600;
       cursor: pointer;
       margin-bottom: 8px;
-      transition: var(--transition, all 0.2s ease);
+      transition: all 0.18s ease;
     }
+
     .dl-item-btn:hover,
     .dl-item-btn:active {
-      background: var(--surface-high, #221b26);
+      background: var(--surface-elevated, #211c29);
+      border-color: var(--primary, #ff4fa3);
     }
-    .dl-item-btn .dl-type { font-size: 0.74rem; color: var(--text-secondary, #b9aab5); margin-top: 2px; font-weight: 400; }
-    .dl-badge {
-      font-size: 0.75rem; font-weight: 500;
-      color: var(--on-primary, #100a10);
-      background: var(--primary, #ff4fa3);
-      border-radius: var(--radius-m, 8px);
-      padding: 5px 10px;
-    }
-    .dl-item-btn.downloading .dl-badge { opacity: 0.6; }
 
-    /* Skeleton Download Option Items */
+    .dl-item-btn .dl-type { font-size: 0.74rem; color: var(--text-secondary, #9aa0b4); margin-top: 2px; font-weight: 500; }
+    .dl-badge {
+      font-size: 0.74rem; font-weight: 700;
+      color: var(--on-primary, #0b060c);
+      background: var(--primary, #ff4fa3);
+      border-radius: 8px;
+      padding: 5px 11px;
+    }
+
     .skeleton-options-wrapper {
       margin-bottom: 12px;
       display: flex;
@@ -218,9 +237,9 @@
     .skeleton-option-item {
       width: 100%;
       height: 52px;
-      background: var(--surface, #17121a);
-      border: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-      border-radius: var(--radius-l, 12px);
+      background: var(--surface-high, #17141d);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
       padding: 10px 14px;
       display: flex;
       align-items: center;
@@ -229,56 +248,32 @@
     }
     .skeleton-line {
       height: 10px;
-      background: linear-gradient(
-        90deg,
-        var(--surface, #17121a) 25%,
-        var(--surface-high, #221b26) 50%,
-        var(--surface, #17121a) 75%
-      );
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface-elevated) 50%, var(--surface) 75%);
       background-size: 200% 100%;
       animation: skeleton-loading 1.5s infinite linear;
-      -webkit-animation: skeleton-loading 1.5s infinite linear;
-      border-radius: var(--radius-m, 8px);
+      border-radius: 6px;
       margin-bottom: 6px;
     }
-    .skeleton-line.title {
-      height: 12px;
-      width: 55%;
-    }
-    .skeleton-line.short {
-      width: 35%;
-      margin-bottom: 0;
-    }
+    .skeleton-line.title { height: 12px; width: 55%; }
+    .skeleton-line.short { width: 35%; margin-bottom: 0; }
     .skeleton-badge {
-      width: 68px;
-      height: 22px;
-      background: linear-gradient(
-        90deg,
-        var(--surface, #17121a) 25%,
-        var(--surface-high, #221b26) 50%,
-        var(--surface, #17121a) 75%
-      );
+      width: 68px; height: 22px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface-elevated) 50%, var(--surface) 75%);
       background-size: 200% 100%;
       animation: skeleton-loading 1.5s infinite linear;
-      -webkit-animation: skeleton-loading 1.5s infinite linear;
-      border-radius: var(--radius-m, 8px);
+      border-radius: 6px;
       flex-shrink: 0;
     }
     @keyframes skeleton-loading {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
-    @-webkit-keyframes skeleton-loading {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
 
-    /* Status Spinner */
-    #statusSection { margin-bottom: 18px; display: none; }
+    #statusSection { margin-bottom: 16px; display: none; }
     .status-box {
-      background: var(--surface, #17121a);
-      border: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-      border-radius: var(--radius-l, 12px);
+      background: var(--surface-high, #17141d);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
       padding: 12px 14px;
       display: flex;
       align-items: center;
@@ -286,35 +281,28 @@
     }
     .status-spinner {
       width: 18px; height: 18px;
-      border: 2.5px solid var(--border-color, rgba(255, 79, 163, 0.18));
+      border: 2.5px solid var(--border-color);
       border-top-color: var(--primary, #ff4fa3);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
-      -webkit-animation: spin 0.7s linear infinite;
       flex-shrink: 0;
     }
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
-    @-webkit-keyframes spin {
-      0% { -webkit-transform: rotate(0deg); }
-      100% { -webkit-transform: rotate(360deg); }
-    }
-    .status-text { font-size: 0.82rem; font-weight: 500; color: var(--text-secondary, #b9aab5); }
+    .status-text { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
 
-    /* Error Box */
-    #errorSection { margin-bottom: 18px; display: none; }
+    #errorSection { margin-bottom: 16px; display: none; }
     .error-box {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.28);
-      border-radius: var(--radius-l, 12px);
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.34);
+      border-radius: 12px;
       padding: 12px 14px;
-      font-size: 0.8rem;
-      color: #ef4444;
+      font-size: 0.82rem;
+      color: #fca5a5;
     }
 
-    /* Action Buttons */
     .action-row {
       display: flex;
       gap: 10px;
@@ -322,53 +310,53 @@
     }
     .btn {
       flex: 1;
-      height: 44px;
-      border-radius: var(--radius-l, 12px);
-      font-size: 0.875rem;
-      font-weight: 500;
+      height: 46px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
       border: none;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: var(--transition, all 0.2s ease);
+      transition: all 0.2s ease;
     }
     .btn-cancel {
-      background: var(--surface, #17121a);
-      border: 1px solid var(--border-color, rgba(255, 79, 163, 0.18));
-      color: var(--text-main, #f8f1f6);
+      background: var(--surface-high, #17141d);
+      border: 1px solid var(--card-border);
+      color: var(--text-main, #eef0f6);
     }
     .btn-cancel:hover,
-    .btn-cancel:active { background: var(--surface-high, #221b26); }
-    .btn-primary {
-      background: var(--primary, #ff4fa3);
-      color: var(--on-primary, #100a10);
+    .btn-cancel:active {
+      background: var(--surface-elevated);
+      border-color: var(--outline);
     }
-    .btn-primary:active { opacity: 0.85; }
-    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary, #ff4fa3), #d9287d);
+      color: var(--on-primary, #0b060c);
+      box-shadow: 0 8px 22px rgba(var(--primary-rgb, 255, 79, 163), 0.28);
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-spinner {
       display: inline-block;
-      width: 13px;
-      height: 13px;
+      width: 13px; height: 13px;
       border: 2px solid currentColor;
       border-top-color: transparent;
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       flex-shrink: 0;
     }
-    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    /* Toast */
     #toast {
       position: fixed;
-      bottom: 80px; left: 50%; transform: translateX(-50%);
+      bottom: 84px; left: 50%; transform: translateX(-50%);
       background: var(--primary, #ff4fa3);
-      color: var(--on-primary, #100a10);
+      color: var(--on-primary, #0b060c);
       padding: 8px 16px;
-      border-radius: var(--radius-l, 12px);
+      border-radius: 12px;
       font-size: 0.8rem;
-      font-weight: 500;
+      font-weight: 700;
       white-space: nowrap;
       opacity: 0;
       pointer-events: none;
@@ -386,7 +374,7 @@
 
     <div class="panel-header">
       <div class="panel-icon">
-        <img src="assets/cuyax-icon.svg" alt="" width="38" height="38" />
+        <img src="assets/cuyax-mark.svg" alt="" width="34" height="34" />
       </div>
       <div>
         <div class="panel-title" data-i18n="share-panel-title">CUYAX Quick Save</div>

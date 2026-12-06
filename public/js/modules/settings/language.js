@@ -495,7 +495,9 @@ export function initLanguageAndNavigation() {
           });
           Object.keys(localStorage)
             .filter(
-              (k) => k.startsWith("mori_") && !k.startsWith("mori_counter_"),
+              (k) =>
+                (k.startsWith("mori_") && !k.startsWith("mori_counter_")) ||
+                k.startsWith("cuyax_pet_"),
             )
             .forEach((k) => localStorage.removeItem(k));
           Object.entries(preserved).forEach(([k, v]) =>

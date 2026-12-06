@@ -85,58 +85,50 @@
   right: 0 !important;
 }
 
-/* Home floating header, input, and FAB overrides */
+/* Home capture deck, input, and dual-shell rail overrides */
 [dir="rtl"] .mori-input-label {
-  left: auto;
-  right: 14px;
+  text-align: right;
 }
 
 [dir="rtl"] #inputWrapper input[type="text"],
 [dir="rtl"] #inputWrapper .batch-url-textarea {
-  padding: 16px 16px 16px 84px !important;
+  padding: 15px 15px 15px 46px !important;
   text-align: right;
 }
 
-[dir="rtl"] #inputWrapper .batch-toggle-btn {
+[dir="rtl"] #inputWrapper #clearBtn,
+[dir="rtl"] .input-action-btn {
   right: auto !important;
-  left: 12px !important;
+  left: 10px !important;
 }
 
-[dir="rtl"] #inputWrapper:has(#clearBtn:not(.hidden)) .batch-toggle-btn {
-  right: auto !important;
-  left: 44px !important;
+[dir="rtl"] .download-bubble-container {
+  left: auto !important;
+  right: 16px !important;
 }
 
-[dir="rtl"] #inputWrapper #clearBtn {
-  right: auto !important;
-  left: 12px !important;
+[dir="rtl"] .download-bubble-dropup {
+  left: auto !important;
+  right: 0 !important;
 }
 
-[dir="rtl"] .mori-left-nav {
-  left: auto;
-  right: max(20px, calc((100% - 500px) / 2 + 20px));
-  align-items: flex-end;
-}
+@media (min-width: 860px) {
+  [dir="rtl"] .bottom-nav {
+    left: auto;
+    right: 0;
+    border-right: none;
+    border-left: 1px solid var(--card-border);
+  }
 
-[dir="rtl"] .mori-fab-actions {
-  right: auto;
-  left: max(20px, calc((100% - 500px) / 2 + 20px));
-  align-items: center;
-}
+  [dir="rtl"] .app-container {
+    margin-left: auto;
+    margin-right: var(--cuyax-rail-w, 224px);
+  }
 
-[dir="rtl"] body.has-unread-history .mori-top-bar button[data-i18n-aria="nav-history"]::after {
-  right: auto;
-  left: 7px;
-}
-
-[dir="rtl"] .mori-page-back {
-  margin-left: 0;
-  margin-right: -8px;
-}
-
-[dir="rtl"] .mori-title-back-right .mori-page-back {
-  margin-right: 0;
-  margin-left: -8px;
+  [dir="rtl"] .download-bubble-container {
+    left: auto !important;
+    right: calc(var(--cuyax-rail-w, 224px) + 24px) !important;
+  }
 }
 
 [dir="rtl"] .mori-page-back svg {
@@ -153,4 +145,5 @@
 [dir="rtl"] .diag-endpoint-row {
   text-align: right;
 }
+
 

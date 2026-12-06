@@ -406,6 +406,7 @@ if (localStorage.getItem("mori_unread_history") === "true") {
 }
 
 window.addEventListener("mori_file_saved", async (e) => {
+  if (!e?.detail || !e.detail.url) return;
   if (localStorage.getItem("mori_incognito") === "true") return;
   if (document.body?.dataset?.page !== "history") {
     document.body?.classList.add("has-unread-history");

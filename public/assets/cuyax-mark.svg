@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="cuyax-mark-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A1520" />
+      <stop offset="55%" stop-color="#110D16" />
+      <stop offset="100%" stop-color="#0B090D" />
+    </linearGradient>
+    <radialGradient id="cuyax-mark-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(80 64) rotate(90) scale(46)">
+      <stop offset="0%" stop-color="#FF4FA3" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#FF4FA3" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="cuyax-mark-silver" x1="24" y1="18" x2="88" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="52%" stop-color="#F4EDF2" />
+      <stop offset="100%" stop-color="#C8BBC5" />
+    </linearGradient>
+    <linearGradient id="cuyax-mark-magenta" x1="57" y1="42" x2="103" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF78BA" />
+      <stop offset="55%" stop-color="#FF4FA3" />
+      <stop offset="100%" stop-color="#D9277E" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#cuyax-mark-bg)" />
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#cuyax-mark-glow)" />
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" stroke="#F4EDF2" stroke-opacity="0.14" stroke-width="1.5" />
+  <path d="M86 18H46L24 40V88L46 110H86L77 95H51L39 83V45L51 33H77L86 18Z" fill="url(#cuyax-mark-silver)" />
+  <path d="M57 42H72L80 53.35L88 42H103L87.5 64L103 86H88L80 74.65L72 86H57L72.5 64L57 42Z" fill="url(#cuyax-mark-magenta)" />
+</svg>

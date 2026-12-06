@@ -3,6 +3,7 @@ import { translations } from "../../i18n/index.js";
 import { showToast } from "../../utils/index.js";
 import { currentLang, darkModeToggle } from "../core.js";
 import { syncSettingToNative } from "./nativeSync.js";
+import { cuyaxCompanion } from "../companion.js";
 
 // CUYAX brand accent: keep the signature pink in both appearance modes.
 const accentColors = {
@@ -138,6 +139,65 @@ export function initAppearance() {
           ? lang["toast-compact-on"] || "Compact mode enabled"
           : lang["toast-compact-off"] || "Compact mode disabled",
       );
+    });
+  }
+
+  // 2b. CUYAX Companion & Reduced Motion settings
+  const petVisibleToggle = document.getElementById("petVisibleToggle");
+  if (petVisibleToggle) {
+    petVisibleToggle.checked =
+      localStorage.getItem("cuyax_pet_visible") !== "false";
+    petVisibleToggle.addEventListener("change", (e) => {
+      cuyaxCompanion.setVisible(e.target.checked);
+      const lang = translations[currentLang] || translations.en;
+      showToast(
+        e.target.checked
+          ? lang["toast-pet-shown"] || "CUYA companion enabled"
+          : lang["toast-pet-hidden"] || "CUYA companion hidden",
+      );
+    });
+  }
+
+  const petAnimToggle = document.getElementById("petAnimToggle");
+  if (petAnimToggle) {
+    petAnimToggle.checked = localStorage.getItem("cuyax_pet_anim") !== "false";
+    petAnimToggle.addEventListener("change", (e) => {
+      cuyaxCompanion.setAnimated(e.target.checked);
+      const lang = translations[currentLang] || translations.en;
+      showToast(
+        e.target.checked
+          ? lang["toast-pet-anim-on"] || "Companion animations enabled"
+          : lang["toast-pet-anim-off"] || "Companion animations paused",
+      );
+    });
+  }
+
+  const reducedMotionToggle = document.getElementById("reducedMotionToggle");
+  if (reducedMotionToggle) {
+    reducedMotionToggle.checked =
+      localStorage.getItem("mori_reduced_motion") === "true";
+    if (reducedMotionToggle.checked) {
+      document.body.classList.add("reduced-motion");
+    }
+    reducedMotionToggle.addEventListener("change", (e) => {
+      localStorage.setItem("mori_reduced_motion", String(e.target.checked));
+      document.body.classList.toggle("reduced-motion", e.target.checked);
+      cuyaxCompanion.refreshVisibilityAndMotion();
+      const lang = translations[currentLang] || translations.en;
+      showToast(
+        e.target.checked
+          ? lang["toast-reduced-motion-on"] || "Reduced motion enabled"
+          : lang["toast-reduced-motion-off"] || "Reduced motion disabled",
+      );
+    });
+  }
+
+  const resetPetPosBtn = document.getElementById("resetPetPosBtn");
+  if (resetPetPosBtn) {
+    resetPetPosBtn.addEventListener("click", () => {
+      cuyaxCompanion.resetPosition();
+      const lang = translations[currentLang] || translations.en;
+      showToast(lang["toast-pet-reset"] || "Companion position reset");
     });
   }
 

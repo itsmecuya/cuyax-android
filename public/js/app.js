@@ -65,6 +65,9 @@ import "./modules/download.js";
 import "./ui/downloadBubble.js";
 import { initBgAnimation } from "./modules/bgAnimation.js";
 import { refreshGalleryPage } from "./modules/gallery.js";
+import { initSplashScreen } from "./modules/splash.js";
+import "./modules/companion.js";
+import { initHomeDashboard } from "./modules/homeDashboard.js";
 import {
   initTools,
   isInsideToolSubView,
@@ -72,6 +75,7 @@ import {
   clearToolsTempCache,
 } from "./modules/tools/index.js";
 
+initSplashScreen();
 initBgAnimation();
 initTools();
 
@@ -196,6 +200,7 @@ cleanupOrphanedTempFiles();
 initAuthListeners(currentLang);
 setUIState({ currentLang, isEditingHistory });
 renderHistory(onHistoryItemClick, onHistoryDeleteClick);
+initHomeDashboard();
 
 function refreshHistoryIfVisible() {
   const historyPage = document.getElementById("historyPage");

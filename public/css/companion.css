@@ -1,0 +1,364 @@
+/* companion.css — CUYAX Interactive Chibi Companion ("CUYA") */
+
+.cuyax-companion-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 84px;
+  height: 92px;
+  z-index: 820;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.28s ease, filter 0.25s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.cuyax-companion-layer.is-hidden {
+  opacity: 0;
+  pointer-events: none !important;
+  visibility: hidden;
+}
+
+.cuyax-companion-layer.is-dragging {
+  transition: none !important;
+  z-index: 840;
+}
+
+.cuyax-companion-layer.is-snapping {
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.cuyax-pet-actor {
+  position: relative;
+  width: 84px;
+  height: 92px;
+  pointer-events: auto;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cuyax-companion-layer.is-dragging .cuyax-pet-actor {
+  cursor: grabbing;
+  transform: scale(1.07) rotate(2deg);
+}
+
+.cuyax-pet-svg {
+  width: 82px;
+  height: 88px;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42)) drop-shadow(0 0 12px rgba(255, 79, 163, 0.16));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] .cuyax-pet-svg {
+  filter: drop-shadow(0 8px 14px rgba(24, 18, 34, 0.2)) drop-shadow(0 0 10px rgba(255, 79, 163, 0.14));
+}
+
+/* Speech bubble above chibi */
+.cuyax-pet-speech {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(6px) scale(0.92);
+  background: rgba(20, 16, 24, 0.96);
+  border: 1px solid rgba(255, 79, 163, 0.45);
+  color: #F4EDF2;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 5px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  max-width: min(176px, calc(100vw - 32px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.46);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+[data-theme="light"] .cuyax-pet-speech {
+  background: rgba(255, 255, 255, 0.96);
+  color: #16121A;
+  border-color: rgba(224, 44, 132, 0.48);
+  box-shadow: 0 8px 20px rgba(22, 18, 26, 0.14);
+}
+
+.cuyax-pet-speech.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.cuyax-companion-layer.flip-speech-down .cuyax-pet-speech {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+.cuyax-companion-layer.align-speech-left .cuyax-pet-speech {
+  left: 0;
+  transform: translateX(0) translateY(6px) scale(0.92);
+}
+.cuyax-companion-layer.align-speech-left .cuyax-pet-speech.visible {
+  transform: translateX(0) translateY(0) scale(1);
+}
+
+.cuyax-companion-layer.align-speech-right .cuyax-pet-speech {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(6px) scale(0.92);
+}
+.cuyax-companion-layer.align-speech-right .cuyax-pet-speech.visible {
+  transform: translateX(0) translateY(0) scale(1);
+}
+
+/* Eye / Mouth / Effect visibility by state */
+.cuyax-pet-svg .eyes-happy,
+.cuyax-pet-svg .eyes-closed,
+.cuyax-pet-svg .eyes-dizzy,
+.cuyax-pet-svg .mouth-happy,
+.cuyax-pet-svg .mouth-curious,
+.cuyax-pet-svg .mouth-sad,
+.cuyax-pet-svg .fx-thinking,
+.cuyax-pet-svg .fx-curious,
+.cuyax-pet-svg .fx-excited,
+.cuyax-pet-svg .fx-sleeping,
+.cuyax-pet-svg .fx-sad {
+  display: none;
+}
+
+.cuyax-companion-layer[data-state="happy"] .eyes-normal,
+.cuyax-companion-layer[data-state="happy"] .mouth-idle,
+.cuyax-companion-layer[data-state="excited"] .eyes-normal,
+.cuyax-companion-layer[data-state="excited"] .mouth-idle {
+  display: none;
+}
+
+.cuyax-companion-layer[data-state="happy"] .eyes-happy,
+.cuyax-companion-layer[data-state="happy"] .mouth-happy,
+.cuyax-companion-layer[data-state="excited"] .eyes-happy,
+.cuyax-companion-layer[data-state="excited"] .mouth-happy,
+.cuyax-companion-layer[data-state="excited"] .fx-excited {
+  display: block;
+}
+
+.cuyax-companion-layer[data-state="curious"] .mouth-idle {
+  display: none;
+}
+.cuyax-companion-layer[data-state="curious"] .mouth-curious,
+.cuyax-companion-layer[data-state="curious"] .fx-curious {
+  display: block;
+}
+
+.cuyax-companion-layer[data-state="thinking"] .mouth-idle {
+  display: none;
+}
+.cuyax-companion-layer[data-state="thinking"] .mouth-curious,
+.cuyax-companion-layer[data-state="thinking"] .fx-thinking {
+  display: block;
+}
+
+.cuyax-companion-layer[data-state="sleeping"] .eyes-normal,
+.cuyax-companion-layer[data-state="sleeping"] .mouth-idle {
+  display: none;
+}
+.cuyax-companion-layer[data-state="sleeping"] .eyes-closed,
+.cuyax-companion-layer[data-state="sleeping"] .mouth-curious,
+.cuyax-companion-layer[data-state="sleeping"] .fx-sleeping {
+  display: block;
+}
+
+.cuyax-companion-layer[data-state="sad"] .eyes-normal,
+.cuyax-companion-layer[data-state="sad"] .mouth-idle {
+  display: none;
+}
+.cuyax-companion-layer[data-state="sad"] .eyes-dizzy,
+.cuyax-companion-layer[data-state="sad"] .mouth-sad,
+.cuyax-companion-layer[data-state="sad"] .fx-sad {
+  display: block;
+}
+
+/* Chibi Animations (GPU-only transform + opacity) */
+.cuyax-pet-body-group {
+  transform-origin: 60px 96px;
+}
+.cuyax-pet-head-group {
+  transform-origin: 60px 64px;
+}
+.cuyax-pet-eyes-blink {
+  transform-origin: 60px 49px;
+}
+.cuyax-pet-ahoge {
+  transform-origin: 60px 18px;
+}
+.cuyax-pet-arm-l {
+  transform-origin: 42px 76px;
+}
+.cuyax-pet-arm-r {
+  transform-origin: 78px 76px;
+}
+
+.cuyax-companion-layer.is-animated[data-state="idle"] .cuyax-pet-body-group {
+  animation: cuyaxPetBreathe 3.2s ease-in-out infinite;
+}
+.cuyax-companion-layer.is-animated[data-state="idle"] .cuyax-pet-head-group {
+  animation: cuyaxPetHeadSway 4.4s ease-in-out infinite;
+}
+.cuyax-companion-layer.is-animated[data-state="idle"] .cuyax-pet-eyes-blink,
+.cuyax-companion-layer.is-animated[data-state="curious"] .cuyax-pet-eyes-blink,
+.cuyax-companion-layer.is-animated[data-state="thinking"] .cuyax-pet-eyes-blink {
+  animation: cuyaxPetBlink 4.6s ease-in-out infinite;
+}
+.cuyax-companion-layer.is-animated .cuyax-pet-ahoge {
+  animation: cuyaxPetAhoge 2.8s ease-in-out infinite;
+}
+
+.cuyax-companion-layer.is-animated[data-state="happy"] .cuyax-pet-body-group {
+  animation: cuyaxPetHop 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.cuyax-companion-layer.is-animated[data-state="happy"] .cuyax-pet-arm-l {
+  animation: cuyaxPetWaveL 0.45s ease-in-out infinite alternate;
+}
+.cuyax-companion-layer.is-animated[data-state="happy"] .cuyax-pet-arm-r {
+  animation: cuyaxPetWaveR 0.45s ease-in-out infinite alternate;
+}
+
+.cuyax-companion-layer.is-animated[data-state="excited"] .cuyax-pet-body-group {
+  animation: cuyaxPetExcitedJump 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.cuyax-companion-layer.is-animated[data-state="excited"] .cuyax-pet-arm-l {
+  animation: cuyaxPetWaveL 0.3s ease-in-out infinite alternate;
+}
+.cuyax-companion-layer.is-animated[data-state="excited"] .cuyax-pet-arm-r {
+  animation: cuyaxPetWaveR 0.3s ease-in-out infinite alternate;
+}
+.cuyax-companion-layer.is-animated[data-state="excited"] .fx-excited {
+  animation: cuyaxPetSparkle 0.9s ease-in-out infinite;
+}
+
+.cuyax-companion-layer[data-state="curious"] .cuyax-pet-head-group {
+  transform: rotate(-10deg);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cuyax-companion-layer.is-animated[data-state="curious"] .fx-curious {
+  animation: cuyaxFloatPop 1.4s ease-in-out infinite;
+}
+
+.cuyax-companion-layer[data-state="thinking"] .cuyax-pet-head-group {
+  transform: rotate(7deg) translateY(-1px);
+  transition: transform 0.28s ease;
+}
+.cuyax-companion-layer[data-state="thinking"] .cuyax-pet-arm-r {
+  transform: rotate(-38deg) translate(-4px, -6px);
+}
+.cuyax-companion-layer.is-animated[data-state="thinking"] .think-dot-1 {
+  animation: cuyaxThinkDot 1.2s ease-in-out infinite;
+}
+.cuyax-companion-layer.is-animated[data-state="thinking"] .think-dot-2 {
+  animation: cuyaxThinkDot 1.2s ease-in-out 0.2s infinite;
+}
+.cuyax-companion-layer.is-animated[data-state="thinking"] .think-dot-3 {
+  animation: cuyaxThinkDot 1.2s ease-in-out 0.4s infinite;
+}
+
+.cuyax-companion-layer.is-animated[data-state="sleeping"] .cuyax-pet-body-group {
+  animation: cuyaxPetSleepBreathe 3.8s ease-in-out infinite;
+}
+.cuyax-companion-layer[data-state="sleeping"] .cuyax-pet-head-group {
+  transform: translateY(3px) rotate(5deg);
+}
+.cuyax-companion-layer.is-animated[data-state="sleeping"] .sleep-z-1 {
+  animation: cuyaxSleepZ 2.4s ease-out infinite;
+}
+.cuyax-companion-layer.is-animated[data-state="sleeping"] .sleep-z-2 {
+  animation: cuyaxSleepZ 2.4s ease-out 0.9s infinite;
+}
+
+.cuyax-companion-layer[data-state="sad"] .cuyax-pet-head-group {
+  transform: translateY(2px) rotate(-6deg);
+}
+.cuyax-companion-layer.is-animated[data-state="sad"] .cuyax-pet-body-group {
+  animation: cuyaxPetSadWobble 0.8s ease-in-out 2;
+}
+
+@keyframes cuyaxPetBreathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-2px) scaleY(1.02); }
+}
+@keyframes cuyaxPetHeadSway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes cuyaxPetBlink {
+  0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
+  46%, 94% { transform: scaleY(0.08); }
+}
+@keyframes cuyaxPetAhoge {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(7deg); }
+}
+@keyframes cuyaxPetHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-9px) scale(1.03); }
+}
+@keyframes cuyaxPetExcitedJump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-12px) scale(1.05); }
+}
+@keyframes cuyaxPetWaveL {
+  from { transform: rotate(6deg); }
+  to { transform: rotate(-32deg); }
+}
+@keyframes cuyaxPetWaveR {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(32deg); }
+}
+@keyframes cuyaxPetSparkle {
+  0%, 100% { opacity: 0.7; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes cuyaxFloatPop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes cuyaxThinkDot {
+  0%, 100% { opacity: 0.35; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+@keyframes cuyaxPetSleepBreathe {
+  0%, 100% { transform: translateY(2px) scaleY(0.98); }
+  50% { transform: translateY(0px) scaleY(1.02); }
+}
+@keyframes cuyaxSleepZ {
+  0% { opacity: 0; transform: translate(0, 4px) scale(0.8); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(8px, -14px) scale(1.15); }
+}
+@keyframes cuyaxPetSadWobble {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+/* Reduced motion & animation-off enforcement */
+.cuyax-companion-layer:not(.is-animated) *,
+body.reduced-motion .cuyax-companion-layer *,
+body.anim-off .cuyax-companion-layer * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cuyax-companion-layer * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

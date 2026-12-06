@@ -282,6 +282,7 @@ downloadBtn.addEventListener("click", async () => {
       });
 
       let batchCancelled = false;
+      window.dispatchEvent(new CustomEvent("cuyax_analyze_start"));
       for (let i = 0; i < batchUrls.length; i++) {
         if (batchModalOverlay.classList.contains("hidden")) {
           batchCancelled = true;
@@ -292,6 +293,13 @@ downloadBtn.addEventListener("click", async () => {
 
       if (!batchCancelled) {
         updateBatchActionButtons();
+        if (batchResults.length > 0) {
+          window.dispatchEvent(new CustomEvent("cuyax_analyze_success"));
+        } else if (failedIndices.length > 0) {
+          window.dispatchEvent(new CustomEvent("cuyax_analyze_error"));
+        }
+      } else {
+        window.dispatchEvent(new CustomEvent("mori_download_cancelled"));
       }
 
       if (retryFailedBtn) {
@@ -772,6 +780,7 @@ downloadBtn.addEventListener("click", async () => {
   stopAllMedia(document);
 
   showLoader();
+  window.dispatchEvent(new CustomEvent("cuyax_analyze_start"));
   downloadBtn.disabled = false; // Keep enabled so it acts as Cancel
   downloadBtn.classList.add("is-cancelling");
   downloadBtn.textContent = translations[currentLang]["btn-cancel"] || "Cancel";
@@ -782,6 +791,7 @@ downloadBtn.addEventListener("click", async () => {
   const cancelAnalyzeHandler = () => {
     analyzeCancelled = true;
     cancelCurrentDownload();
+    window.dispatchEvent(new CustomEvent("mori_download_cancelled"));
     downloadBtn.classList.remove("is-cancelling");
     downloadBtn.disabled = false;
     downloadBtn.textContent =
@@ -1106,6 +1116,7 @@ downloadBtn.addEventListener("click", async () => {
         setCurrentSlideIndex(state.currentSlideIndex || 0);
       }
       hideLoader();
+      window.dispatchEvent(new CustomEvent("cuyax_analyze_success"));
 
       // Auto-Clear Input Box
       autoClearInputBox();
@@ -1121,6 +1132,7 @@ downloadBtn.addEventListener("click", async () => {
       }
     } else {
       downloadBtn.removeEventListener("click", cancelAnalyzeHandler);
+      window.dispatchEvent(new CustomEvent("cuyax_analyze_error"));
       const errMsg = data?.message || "Unknown error occurred.";
       handleScrapeError(data, data?.statusCode);
       if (loaderText)
@@ -1135,6 +1147,7 @@ downloadBtn.addEventListener("click", async () => {
     if (err._isCancelled) {
       // Silent cancel — already handled by cancelAnalyzeHandler
     } else {
+      window.dispatchEvent(new CustomEvent("cuyax_analyze_error"));
       console.error("[CRITICAL] Download Flow Error:", err);
       if (loaderText)
         loaderText.textContent =

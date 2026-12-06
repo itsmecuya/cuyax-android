@@ -25,11 +25,12 @@
   justify-content: space-between;
   align-items: center;
   padding: 14px 18px;
-  background-color: var(--surface);
+  background: linear-gradient(145deg, var(--surface), var(--surface-high));
   border: 1px solid var(--card-border);
   border-radius: var(--radius-xl);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   box-sizing: border-box;
+  box-shadow: var(--shadow-deck);
 }
 
 .history-stats-card .stats-label {
@@ -37,7 +38,7 @@
   align-items: center;
   gap: 10px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-main);
 }
 
@@ -72,7 +73,7 @@
 
 .history-stats-card .stats-val {
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--primary);
 }
@@ -102,12 +103,12 @@
 }
 
 .edit-btn {
-  background: var(--surface);
-  border: 1px solid var(--border-color);
+  background: var(--surface-high);
+  border: 1px solid var(--card-border);
   color: var(--text-main);
   padding: 7px 14px;
   font-size: 0.8rem;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: var(--radius-l);
   cursor: pointer;
   transition: var(--transition);
@@ -115,7 +116,8 @@
 
 .edit-btn:hover,
 .edit-btn:active {
-  background: var(--surface-high);
+  background: var(--surface-elevated);
+  border-color: var(--primary);
 }
 
 .history-actions {
@@ -127,14 +129,14 @@
 
 .delete-selected-btn {
   position: fixed;
-  bottom: calc(20px + env(safe-area-inset-bottom));
+  bottom: calc(88px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(calc(100% - 40px), calc(var(--app-max-w, 500px) - 40px));
-  z-index: 110;
+  width: min(calc(100% - 40px), 420px);
+  z-index: 460;
   padding: 13px 18px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: var(--radius-l);
   cursor: pointer;
   transition: var(--transition);
@@ -144,7 +146,14 @@
   background: #ef4444;
   color: #fff;
   border: none;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+}
+
+@media (min-width: 860px) {
+  .delete-selected-btn {
+    bottom: 24px;
+    left: calc(50% + var(--cuyax-rail-w, 224px) / 2);
+  }
 }
 
 .delete-selected-btn:hover,
@@ -154,27 +163,27 @@
 }
 
 #historyPage:has(#deleteSelectedHistoryBtn:not(.hidden)) .history-list {
-  padding-bottom: 76px;
+  padding-bottom: 84px;
 }
 
 .clear-all-btn {
   padding: 7px 12px;
   font-size: 0.8rem;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: var(--radius-l);
   cursor: pointer;
   transition: var(--transition);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface);
+  background: var(--surface-high);
   color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--card-border);
 }
 
 .clear-all-btn:hover,
 .clear-all-btn:active {
-  background: var(--surface-high);
+  background: var(--surface-elevated);
   color: var(--text-main);
 }
 
@@ -184,7 +193,7 @@
   border: 1px solid transparent;
   padding: 7px 14px;
   font-size: 0.8rem;
-  font-weight: 500;
+  font-weight: 700;
   border-radius: var(--radius-l);
   cursor: pointer;
   transition: var(--transition);
@@ -201,26 +210,27 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
+  padding: 13px 15px;
   background-color: var(--surface);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-xl);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   position: relative;
 }
 
 .history-item:hover {
   background-color: var(--surface-high);
   border-color: rgba(255, 79, 163, 0.36);
+  transform: translateY(-1px);
 }
 
 .history-item.is-favorite {
-  border-color: rgba(255, 79, 163, 0.4);
+  border-color: rgba(255, 79, 163, 0.42);
   background: linear-gradient(
     90deg,
     var(--surface) 0%,
-    rgba(255, 79, 163, 0.04) 100%
+    rgba(255, 79, 163, 0.06) 100%
   );
 }
 

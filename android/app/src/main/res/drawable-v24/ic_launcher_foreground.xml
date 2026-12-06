@@ -2,18 +2,12 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="512"
-    android:viewportHeight="512">
-    <!-- White C: compact download container -->
+    android:viewportWidth="108"
+    android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M310,96 C250,65 170,70 115,125 C60,180 60,332 115,387 C170,442 250,447 310,416 L270,350 C225,370 180,355 155,325 C130,295 130,217 155,187 C180,157 225,142 270,162 Z" />
-    <!-- Magenta X: clean, bold brand mark -->
+        android:fillColor="#FFF4EDF2"
+        android:pathData="M69.2,23.0 H42.2 L27.4,37.8 V70.2 L42.2,85.0 H69.2 L63.1,74.9 H45.6 L37.5,66.8 V41.2 L45.6,33.1 H63.1 Z" />
     <path
-        android:fillColor="#FFFF2D96"
-        android:pathData="M285,105 L350,105 L405,190 L460,105 L510,105 L435,256 L510,407 L460,407 L405,322 L350,407 L285,407 L360,256 Z" />
-    <!-- Download arrow, kept inside the C negative space -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M198,190 H232 V267 H270 L215,324 L160,267 H198 Z" />
+        android:fillColor="#FFFF4FA3"
+        android:pathData="M49.6,39.2 H59.7 L65.1,46.8 L70.5,39.2 H80.6 L70.2,54.0 L80.6,68.8 H70.5 L65.1,61.2 L59.7,68.8 H49.6 L60.1,54.0 Z" />
 </vector>

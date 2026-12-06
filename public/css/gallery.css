@@ -78,6 +78,13 @@
   background: var(--surface-high);
 }
 
+@media (max-width: 360px) {
+  .gallery-custom-select {
+    min-width: 78px;
+    padding: 0 8px;
+  }
+}
+
 .gallery-sort-text {
   white-space: nowrap;
   overflow: hidden;
