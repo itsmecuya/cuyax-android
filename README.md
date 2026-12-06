@@ -65,4 +65,4 @@ npm start
 
 CUYAX is distributed under the GNU General Public License v3.0. Preserve the applicable upstream copyright and license notices (`coflyn/Mori`). For every public binary release, the corresponding complete source code and required notices must be made available to recipients.
 
-See [LICENSE](LICENSE), [LICENSE_AUDIT.md](LICENSE_AUDIT.md), [SECURITY.md](SECURITY.md), and [sbom.cdx.json](sbom.cdx.json).
+See [LICENSE](LICENSE), [LICENSE_AUDIT.md](LICENSE_AUDIT.md), [SECURITY.md](SECURITY.md), and [sbom.cdx.json](sbom.cdx.json). The exact-commit corresponding-source package can be generated with the manual [CUYAX Corresponding Source Archive workflow](.github/workflows/cuyax-source-archive.yml); its artifact must be attached to the matching public release before distributing the binary.
