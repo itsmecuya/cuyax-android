@@ -13,8 +13,6 @@
     "build": "node -e \"console.log('Static web assets ready in public/')\"",
     "lint": "node --check server.js && node --check public/js/app.js && node --check public/js/ui.js && node --check public/js/share.js && node --check public/js/modules/authManager.js && node --check public/js/utils/plugins.js && node --check public/js/scrapers/httpHelper.js && node --check public/js/ui/nativeDownload.js && node --check public/js/modules/splash.js && node --check public/js/modules/companion.js && node --check public/js/modules/homeDashboard.js && node --check public/js/modules/settings/appearance.js",
     "test": "node test/runner.js",
-    "compile:scrapers": "node scripts/compile-scrapers.mjs",
-    "check:scrapers": "node scripts/compile-scrapers.mjs --check",
     "cli": "node cli/index.js",
     "build:android": "npx cap sync android && cd android && ./gradlew assembleDebug",
     "build:android:release": "npx cap sync android && cd android && ./gradlew assembleRelease",

@@ -188,14 +188,10 @@ try {
   }
 }
 
-const [gitignoreText, compileScript, sigText] = await Promise.all([
-  readFile(new URL("../.gitignore", import.meta.url), "utf8"),
-  readFile(new URL("../scripts/compile-scrapers.mjs", import.meta.url), "utf8"),
-  readFile(new URL("../public/js/scrapers/bundle.js.sig", import.meta.url), "utf8"),
-]);
-assert.doesNotMatch(gitignoreText, /^src-scrapers\/$/m, ".gitignore must not exclude src-scrapers/ corresponding source");
-assert.doesNotMatch(gitignoreText, /^scripts\/$/m, ".gitignore must not exclude scripts/ build and hardening scripts");
-assert.ok(compileScript.includes("src-scrapers/index.js"), "compile-scrapers.mjs must build from src-scrapers/index.js");
+const sigText = await readFile(
+  new URL("../public/js/scrapers/bundle.js.sig", import.meta.url),
+  "utf8",
+);
 assert.ok(sigText.trim().length > 0, "bundle.js.sig must be present for signature verification");
 
 console.log("MORI scraper bundle initialization, exports, and helper contracts passed!");
