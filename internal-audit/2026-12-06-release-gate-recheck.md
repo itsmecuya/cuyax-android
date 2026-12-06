@@ -90,3 +90,13 @@ The scraper-source reproducibility gap is closed. CI and signed Release workflow
 - The workflow does not rebuild the APK/AAB and does not consume the Android build pipeline.
 - The public `itsme-cuya/CUYAX` repository still has no GitHub Releases at the time of this check.
 - License review remains open: the archive contains the tracked source tree, GPL-3.0 project license, MPL-2.0 backport notice/license, and CycloneDX SBOM; the SBOM and source snapshot still need a final third-party notice/license completeness review before binary publication.
+
+
+## SBOM workspace-license metadata reconciliation — 2026-12-06
+
+- The CycloneDX SBOM originally had one component without a declared license: `@coflyn/mori`.
+- Cross-checking the exact workspace package metadata at release source commit `47d5f847886dfae9b280f0a4721a34fdcf472197` confirmed `cli/package.json` declares version `1.2.2`, license `GPL-3.0-or-later`, and repository `https://github.com/coflyn/Mori.git`; `package-lock.json` resolves the workspace as `cli`.
+- Corrected the SBOM component on current `main` to version `1.2.2`, purl `pkg:npm/%40coflyn/mori@1.2.2`, and license `GPL-3.0-or-later` in commit `1d05be58e5ce3adbccec3095ae616e1fd5b2e925`.
+- This is a documentation/inventory correction after the tested Release source commit. It does not alter the already-built APK/AAB or the exact source snapshot used to build them.
+- The release-source snapshot itself already contains the authoritative `cli/package.json` license declaration. The SBOM in that historical snapshot retains the original incomplete component metadata; the corrected current-main SBOM is supplementary and must not be substituted while claiming it is byte-for-byte part of the tested build commit.
+- Remaining third-party license-text/notice completeness review is still required. A CycloneDX inventory alone is not proof that all binary-distribution notice obligations are satisfied.
