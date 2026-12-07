@@ -197,8 +197,6 @@ export async function saveToStorage({
           if (attempts > 1) {
             await new Promise((r) => setTimeout(r, 1000));
           }
-          const isBypassSsl =
-            localStorage.getItem("mori_bypass_ssl") === "true";
           const isForceIpv4 =
             localStorage.getItem("mori_force_ipv4") === "true";
 
@@ -211,7 +209,6 @@ export async function saveToStorage({
             connectTimeout: 20000,
             readTimeout: 30000,
           };
-          if (isBypassSsl) dlOpts.disableSSLValidation = true;
           if (isForceIpv4) dlOpts.ipv4Only = true;
 
           const tempSaved = await Filesystem.downloadFile(dlOpts);

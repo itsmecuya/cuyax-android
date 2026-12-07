@@ -377,21 +377,8 @@ export function initBehaviorSettings() {
     });
   }
 
-  // Bypass SSL
-  const bypassSslToggle = document.getElementById("bypassSslToggle");
-  if (bypassSslToggle) {
-    bypassSslToggle.checked =
-      localStorage.getItem("mori_bypass_ssl") === "true";
-    bypassSslToggle.addEventListener("change", (e) => {
-      localStorage.setItem("mori_bypass_ssl", e.target.checked);
-      const lang = translations[currentLang] || translations.en;
-      showToast(
-        e.target.checked
-          ? lang["toast-bypassssl-on"] || "Bypass SSL errors enabled"
-          : lang["toast-bypassssl-off"] || "Bypass SSL errors disabled",
-      );
-    });
-  }
+  // Remove the retired insecure SSL-bypass preference from older installs.
+  localStorage.removeItem("mori_bypass_ssl");
 
   // Hide Progress
   const hideProgressToggle = document.getElementById("hideProgressToggle");
