@@ -268,6 +268,23 @@ assert.ok(
   "CUYAX must not request permission to install APK packages"
 );
 
+assert.ok(
+  !androidManifest.includes("android.permission.READ_MEDIA_IMAGES") &&
+    !androidManifest.includes("android.permission.READ_MEDIA_VIDEO") &&
+    !androidManifest.includes("android.permission.READ_MEDIA_AUDIO"),
+  "CUYAX must not declare unused broad Android 13 media read permissions"
+);
+assert.ok(
+  !androidManifest.includes('android:requestLegacyExternalStorage="true"'),
+  "CUYAX must not request obsolete legacy external storage behavior"
+);
+assert.ok(
+  androidManifest.includes('android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"') &&
+    androidManifest.includes('android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"'),
+  "Legacy storage permissions must be limited to Android 10 and below"
+);
+
+
 
 console.log("All CUYAX settings, release endpoint, GPL notice, and contact integration tests passed successfully!");
 
