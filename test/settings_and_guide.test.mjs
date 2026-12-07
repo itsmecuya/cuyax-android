@@ -283,6 +283,16 @@ assert.ok(
     androidManifest.includes('android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"'),
   "Legacy storage permissions must be limited to Android 10 and below"
 );
+const mainHtml = fs.readFileSync(path.join(rootDir, "public/index.html"), "utf8");
+const behaviorSettings = fs.readFileSync(path.join(rootDir, "public/js/modules/settings/behavior.js"), "utf8");
+const scraperHttp = fs.readFileSync(path.join(rootDir, "public/js/scrapers/httpHelper.js"), "utf8");
+const downloaderStorage = fs.readFileSync(path.join(rootDir, "public/js/downloader/storage.js"), "utf8");
+const pluginRegistry = fs.readFileSync(path.join(rootDir, "public/js/utils/plugins.js"), "utf8");
+const serverSource = fs.readFileSync(path.join(rootDir, "server.js"), "utf8");
+assert.ok(!mainHtml.includes("bypassSslToggle") && !mainHtml.includes("label-bypass-ssl"), "Android settings must not expose SSL bypass");
+assert.ok(behaviorSettings.includes('localStorage.removeItem("mori_bypass_ssl")') && !behaviorSettings.includes("bypassSslToggle"), "Old installs must clear the retired SSL bypass preference");
+assert.ok(!scraperHttp.includes("disableSSLValidation") && !scraperHttp.includes("mori_bypass_ssl") && !downloaderStorage.includes("disableSSLValidation") && !downloaderStorage.includes("mori_bypass_ssl"), "Scraper and download requests must enforce TLS validation");
+assert.ok(!pluginRegistry.includes("disableSSLValidation") && !serverSource.includes("options.disableSSLValidation") && serverSource.includes("rejectUnauthorized: true"), "Web preview HTTP proxy must enforce TLS validation");
 
 
 
