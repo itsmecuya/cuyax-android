@@ -293,7 +293,6 @@ function requestWithPinnedDns({
   headers = {},
   bodyBuffer = null,
   timeout = 30000,
-  rejectUnauthorized = true,
   ipv4Only = false,
   stream = false,
   maxBytes = MAX_PROXY_RESPONSE_BYTES,
@@ -318,7 +317,7 @@ function requestWithPinnedDns({
       headers: requestHeaders,
       lookup: safeLookup,
       agent: false,
-      ...(isHttps ? { rejectUnauthorized } : {}),
+      ...(isHttps ? { rejectUnauthorized: true } : {}),
     };
 
     const req = transport.request(reqOptions, (res) => {
@@ -434,7 +433,6 @@ export async function performProxiedRequest(options) {
       headers: reqHeaders,
       bodyBuffer,
       timeout,
-      rejectUnauthorized: !options.disableSSLValidation,
       ipv4Only: Boolean(options.ipv4Only),
       stream: false,
     });
