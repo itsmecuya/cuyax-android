@@ -178,16 +178,10 @@ function showUpdateModal(data, latest, isManual = false) {
     window.Capacitor?.isNativePlatform?.() &&
     window.Capacitor?.getPlatform?.() === "ios";
 
-  const apkAsset = data?.assets?.find(
-    (a) => a.name && a.name.toLowerCase().endsWith(".apk"),
-  );
   const ipaAsset = data?.assets?.find(
     (a) => a.name && a.name.toLowerCase().endsWith(".ipa"),
   );
 
-  const apkSize = apkAsset?.size
-    ? `(${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB)`
-    : "";
   const ipaSize = ipaAsset?.size
     ? `(${(ipaAsset.size / (1024 * 1024)).toFixed(1)} MB)`
     : "";
