@@ -15,7 +15,6 @@ function createWebCapacitorHttp() {
         params: config.params,
         connectTimeout: config.connectTimeout,
         readTimeout: config.readTimeout,
-        disableSSLValidation: config.disableSSLValidation,
         ipv4Only: config.ipv4Only,
         responseType: config.responseType,
         redirect: config.redirect,
