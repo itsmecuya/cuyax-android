@@ -291,6 +291,9 @@ const pluginRegistry = fs.readFileSync(path.join(rootDir, "public/js/utils/plugi
 const serverSource = fs.readFileSync(path.join(rootDir, "server.js"), "utf8");
 assert.ok(!mainHtml.includes("bypassSslToggle") && !mainHtml.includes("label-bypass-ssl"), "Android settings must not expose SSL bypass");
 assert.ok(behaviorSettings.includes('localStorage.removeItem("mori_bypass_ssl")') && !behaviorSettings.includes("bypassSslToggle"), "Old installs must clear the retired SSL bypass preference");
+const earlySecurityInit = fs.readFileSync(path.join(rootDir, "public/js/security-init.js"), "utf8");
+assert.ok(mainHtml.indexOf('<script src="js/security-init.js"></script>') < mainHtml.indexOf('<script type="module" src="js/app.js"></script>'), "Security initialization must run before app modules");
+assert.ok(earlySecurityInit.includes('localStorage.removeItem("mori_bypass_ssl")'), "Legacy SSL bypass must be cleared before scraper bundles load");
 assert.ok(!scraperHttp.includes("disableSSLValidation") && !scraperHttp.includes("mori_bypass_ssl") && !downloaderStorage.includes("disableSSLValidation") && !downloaderStorage.includes("mori_bypass_ssl"), "Scraper and download requests must enforce TLS validation");
 assert.ok(!pluginRegistry.includes("disableSSLValidation") && !serverSource.includes("options.disableSSLValidation") && serverSource.includes("rejectUnauthorized: true"), "Web preview HTTP proxy must enforce TLS validation");
 
