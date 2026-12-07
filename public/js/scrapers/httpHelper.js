@@ -56,7 +56,6 @@ export async function scraperFetch(options, serverName = "Server") {
 
   const isHeaderSpoofing =
     localStorage.getItem("mori_header_spoofing") !== "false";
-  const isBypassSsl = localStorage.getItem("mori_bypass_ssl") === "true";
   const isForceIpv4 = localStorage.getItem("mori_force_ipv4") === "true";
 
   if (isHeaderSpoofing) {
@@ -110,9 +109,6 @@ export async function scraperFetch(options, serverName = "Server") {
     readTimeout: getRequestTimeout(),
   };
 
-  if (isBypassSsl) {
-    httpConfig.disableSSLValidation = true;
-  }
   if (isForceIpv4) {
     httpConfig.ipv4Only = true;
   }
