@@ -1,6 +1,6 @@
 // update.js — GitHub release check, in-app updater & about/share modals
 import { translations, t } from "../i18n/index.js";
-import { CapacitorHttp, Share, showToast, Filesystem } from "../utils/index.js";
+import { CapacitorHttp, Share, showToast } from "../utils/index.js";
 import { showInfoModal } from "./modals.js";
 import {
   APP_VERSION,
@@ -167,106 +167,6 @@ function formatChangelog(raw, latest, publishedAt, lang = {}) {
   `;
 }
 
-async function downloadAndInstallApk(apkAsset, latest, btn) {
-  const isAndroid =
-    window.Capacitor?.isNativePlatform?.() &&
-    window.Capacitor?.getPlatform?.() === "android";
-
-  const safeAssetUrl = isTrustedReleaseUrl(apkAsset?.browser_download_url)
-    ? apkAsset.browser_download_url
-    : "";
-
-  if (!isAndroid || !window.MoriMainBridge?.installApk || !Filesystem || !safeAssetUrl) {
-    openExternalUrl(safeAssetUrl || RELEASES_LATEST_URL);
-    return;
-  }
-
-  const lang = translations[currentLang] || {};
-  const apkFileName = (apkAsset.name || `CUYAX-v${latest}.apk`).replace(/[^a-zA-Z0-9._-]/g, "_");
-  const targetPath = `Download/CUYAX/${apkFileName}`;
-  let progressListener = null;
-
-  const dlPrefix = (
-    lang["downloading-progress"] || "Downloading..."
-  ).replace(/\.+$/, "");
-
-  try {
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = `${dlPrefix}... 0%`;
-    }
-
-    if (Filesystem.addListener) {
-      progressListener = await Filesystem.addListener("progress", (p) => {
-        if (p && p.contentLength > 0 && btn) {
-          const pct = Math.min(
-            99,
-            Math.floor((p.bytes / p.contentLength) * 100),
-          );
-          btn.textContent = `${dlPrefix}... ${pct}%`;
-        }
-      });
-    }
-
-    let savedDir = "EXTERNAL_STORAGE";
-    await Filesystem.downloadFile({
-      url: safeAssetUrl,
-      path: targetPath,
-      directory: "EXTERNAL_STORAGE",
-      progress: true,
-    }).catch(async () => {
-      savedDir = "DOCUMENTS";
-      await Filesystem.downloadFile({
-        url: safeAssetUrl,
-        path: targetPath,
-        directory: "DOCUMENTS",
-        progress: true,
-      });
-    });
-
-    if (progressListener) {
-      try {
-        await progressListener.remove();
-      } catch (_) {}
-      progressListener = null;
-    }
-
-    if (btn) {
-      btn.textContent =
-        lang["label-opening-installer"] || "Opening installer...";
-    }
-
-    let apkUri = targetPath;
-    try {
-      const uriObj = await Filesystem.getUri({
-        path: targetPath,
-        directory: savedDir,
-      });
-      if (uriObj?.uri) apkUri = uriObj.uri;
-    } catch (_) {}
-
-    window.MoriMainBridge.installApk(apkUri);
-  } catch (err) {
-    console.error("In-app update download failed:", err);
-    const failMsg = lang["toast-download-failed"] || "Download failed";
-    showToast?.(`${failMsg}, ${lang["label-open-github"] || "opening GitHub..."}`);
-    openExternalUrl(safeAssetUrl || RELEASES_LATEST_URL);
-  } finally {
-    if (progressListener) {
-      try {
-        await progressListener.remove();
-      } catch (_) {}
-    }
-    if (btn) {
-      btn.disabled = false;
-      const apkSize = apkAsset?.size
-        ? ` (${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB)`
-        : "";
-      btn.textContent = `${lang["btn-download-install"] || "Download & install"}${apkSize}`;
-    }
-  }
-}
-
 function showUpdateModal(data, latest, isManual = false) {
   const lang = translations[currentLang] || {};
   const title = lang["label-update-available"] || "Update Available";
@@ -301,7 +201,7 @@ function showUpdateModal(data, latest, isManual = false) {
 
   let btnLabel = lang["btn-update"] || "Update";
   if (isAndroid) {
-    btnLabel = `${lang["btn-download-install"] || "Download & install"}${apkSize ? ` ${apkSize}` : ""}`;
+    btnLabel = lang["label-open-github"] || "Open CUYAX Releases";
   } else if (isIos) {
     btnLabel = `${lang["btn-update"] || "Update"} .IPA${ipaSize ? ` ${ipaSize}` : ""}`;
   }
@@ -336,8 +236,8 @@ function showUpdateModal(data, latest, isManual = false) {
 
     if (updateBtn) {
       updateBtn.onclick = () => {
-        if (isAndroid && apkAsset) {
-          downloadAndInstallApk(apkAsset, latest, updateBtn);
+        if (isAndroid) {
+          openExternalUrl(releasePageUrl);
         } else if (isIos) {
           openExternalUrl(getSafeReleaseUrl(ipaAsset?.browser_download_url, releasePageUrl));
         } else {
