@@ -253,6 +253,22 @@ assert.ok(
   "Share and bug-report actions must use the configured public CUYAX and WhatsApp links"
 );
 
+assert.ok(
+  !updateModule.includes("downloadAndInstallApk") &&
+    !updateModule.includes("MoriMainBridge.installApk") &&
+    updateModule.includes('openExternalUrl(releasePageUrl)'),
+  "Update prompts must open the official CUYAX release page without in-app APK installation"
+);
+const androidManifest = fs.readFileSync(
+  path.join(rootDir, "android/app/src/main/AndroidManifest.xml"),
+  "utf8"
+);
+assert.ok(
+  !androidManifest.includes("android.permission.REQUEST_INSTALL_PACKAGES"),
+  "CUYAX must not request permission to install APK packages"
+);
+
+
 console.log("All CUYAX settings, release endpoint, GPL notice, and contact integration tests passed successfully!");
 
 
