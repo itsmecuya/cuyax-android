@@ -4,8 +4,9 @@
 - **Version**: `1.0.0` (`versionCode: 35`, `minSdk: 24`, `targetSdk: 35`)
 - **Pinned Release Signing Cert SHA-256**: `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`
 - **Upstream Baseline**: `coflyn/Mori` (`1b98fa4364ae8f169c07e6f4f95f1398e45259e1`, `GPL-3.0-or-later`)
-- **Last Verified Source Repository Commit**: `itsmecuya/cuyax-android` (`branch: main`, commit `369551fb8dcc069b5f7104f2e5081488f14abafe`)
-- **Single-Repository & Workflow Hardening Status**: Workspace updated for unified `itsmecuya/CUYAX` distribution & update feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`) and hardened draft-first release pipeline; ready for maintainer Pull Changes & Sync to GitHub
+- **Last Verified Source Repository Commit**: `itsmecuya/cuyax-android` (`branch: main`, commit `eda8a4498fab8c4fb226999b148965dfaa5d2b7e`)
+- **Last Verified Public Distribution Commit**: `itsmecuya/CUYAX` (`branch: main`, commit `e5778a4ad967f310b062fbda6dbe5d48fdd81126`)
+- **Single-Repository & Workflow Hardening Status**: **Workflow hardening DONE** · **Source sync VERIFIED** (`eda8a4498fab8c4fb226999b148965dfaa5d2b7e`) · **Public distribution VERIFIED** (`e5778a4ad967f310b062fbda6dbe5d48fdd81126`)
 - **Checkpoint Date**: `2026-12-11`
 
 ---
@@ -16,11 +17,13 @@
 
 | Target / Artifact | Status | Details |
 |---|---|---|
-| Source Repository (`itsmecuya/cuyax-android`, `main`) | **BASE COMMIT VERIFIED + WORKSPACE HARDENED** | Verified upstream baseline commit `369551fb8dcc069b5f7104f2e5081488f14abafe`; single-repository alignment (`itsmecuya/CUYAX`) and Release Workflow Hardening applied locally, awaiting Pull Changes & Sync by maintainer. |
-| Official UI Screenshots (`distribution/screenshots/`) | **AVAILABLE IN SOURCE REPOSITORY (`DONE`)** | All 5 verified PNGs (`01-splash-and-theme.png`, `02-home-capture-deck.png`, `03-download-bubble-queue.png`, `04-settings-and-diagnostics.png`, `05-about-developer-and-qris.png`) exist in source and distribution. |
-| Public Distribution (`itsmecuya/CUYAX`) | **MANUAL UPLOAD PENDING** | Maintainer will upload the **contents** of `distribution/` into the root of `itsmecuya/CUYAX` after syncing source changes. |
-| Update Feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`) | **NOT YET PUBLISHED** | Hosted at root of `itsmecuya/CUYAX` (`latest.json`), remains unpublished until a real signed APK release is completed. |
-| GitHub Release `v1.0.0` | **NOT RELEASED** | No tag `v1.0.0` created, no APK/AAB signed or published, and Developer Hub (`itsmecuya/itsme-cuya-developer-hub`) has not been updated yet. |
+| Source Repository (`itsmecuya/cuyax-android`, `main`) | **VERIFIED** | Latest commit `eda8a4498fab8c4fb226999b148965dfaa5d2b7e` tersinkron penuh ke GitHub; Single-Repository Alignment dan Release Workflow Hardening (`DONE`) aktif pada repository sumber. |
+| Official UI Screenshots (`distribution/screenshots/`) | **DONE / VERIFIED** | All 5 verified PNGs (`01-splash-and-theme.png`, `02-home-capture-deck.png`, `03-download-bubble-queue.png`, `04-settings-and-diagnostics.png`, `05-about-developer-and-qris.png`) tersedia dan terverifikasi pada repository sumber serta distribusi publik. |
+| Public Distribution (`itsmecuya/CUYAX`) | **VERIFIED** | Latest commit `e5778a4ad967f310b062fbda6dbe5d48fdd81126`; seluruh isi folder `distribution/` sudah diunggah ke root `itsmecuya/CUYAX` dan diverifikasi. |
+| Update Feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`) | **BELUM DIPUBLIKASIKAN** | Ditempatkan di root `itsmecuya/CUYAX` (`latest.json`), tetap belum dipublikasikan sampai rilis APK bertanda tangan resmi selesai. |
+| GitHub Release `v1.0.0` | **BELUM DITERBITKAN** | Belum ada tag `v1.0.0` yang dibuat maupun draft/rilis resmi yang diterbitkan. |
+| APK Publik (`CUYAX-v1.0.0.apk`) | **BELUM TERSEDIA** | Belum ada APK/AAB rilis publik bertanda tangan yang dipublikasikan untuk diunduh pengguna. |
+| Developer Hub Dispatch (`itsmecuya/itsme-cuya-developer-hub`) | **MENUNGGU RILIS** | Notifikasi dan pembaruan katalog Developer Hub menunggu publikasi resmi GitHub Release `v1.0.0` serta verifikasi `latest.json`. |
 
 ---
 
@@ -63,16 +66,13 @@ Hardening in `.github/workflows/cuyax-official-release.yml` and `scripts/prepare
 
 | Repository | Canonical Purpose | Current State |
 |---|---|---|
-| `itsmecuya/cuyax-android` | Source code (Android + Capacitor Web + Scraper + Tests + Workflows) | Baseline `369551fb` verified; single-repo alignment & workflow hardening pending Pull Changes & Sync |
-| `itsmecuya/CUYAX` | Single public distribution root (`README.md`, `docs/`, `assets/`, `screenshots/`, GitHub Releases) **AND** official update feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`; note: `itsmecuya/cuyax` is the same repository) | Distribution: **MANUAL UPLOAD PENDING** · Feed: **NOT YET PUBLISHED** · Release `v1.0.0`: **NOT RELEASED** |
-| `itsmecuya/itsme-cuya-developer-hub` | Developer Hub catalog (`https://itsme-cuya-hub.vercel.app`) | **NOT YET UPDATED** |
+| `itsmecuya/cuyax-android` | Source code (Android + Capacitor Web + Scraper + Tests + Workflows) | **Source sync VERIFIED** (`main` @ `eda8a4498fab8c4fb226999b148965dfaa5d2b7e`); **Workflow hardening DONE** |
+| `itsmecuya/CUYAX` | Single public distribution root (`README.md`, `docs/`, `assets/`, `screenshots/`, GitHub Releases) **AND** official update feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`; note: `itsmecuya/cuyax` is the same repository) | **Public distribution VERIFIED** (`main` @ `e5778a4ad967f310b062fbda6dbe5d48fdd81126`) · `latest.json`: **BELUM DIPUBLIKASIKAN** · GitHub Release `v1.0.0`: **BELUM DITERBITKAN** · APK publik: **BELUM TERSEDIA** |
+| `itsmecuya/itsme-cuya-developer-hub` | Developer Hub catalog (`https://itsme-cuya-hub.vercel.app`) | **Developer Hub dispatch: MENUNGGU RILIS** |
 
 ---
 
 ## 5. Next Execution Sequence (Strict Order)
 
-A. **Maintainer performs `Pull Changes` & `Sync to GitHub`** on `itsmecuya/cuyax-android` (`main`) to push these single-repository alignment and release workflow hardening updates.  
-B. **Maintainer uploads the CONTENTS of `distribution/` into the root of `itsmecuya/CUYAX`** (`README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`, `TERMS.md`, `CHANGELOG.md`, `RELEASE_TEMPLATE.md`, `latest.json.template`, `assets/`, `docs/`, `screenshots/`, `developer-hub/`).  
-C. **Verify the live `itsmecuya/CUYAX` public distribution repository** (links, assets, screenshots, docs, and single-repo alignment).  
-D. **Readiness check of signing configuration and GitHub Actions secrets** (`CUYAX_RELEASE_*`, `CUYAX_PUBLICATION_TOKEN` on `itsmecuya/CUYAX`, `DEVELOPER_HUB_DISPATCH_TOKEN` on `itsmecuya/itsme-cuya-developer-hub`).  
-E. **Release workflow (`v1.0.0`) runs ONLY after explicit maintainer instruction.**
+A. **Readiness check of signing configuration and GitHub Actions secrets** (`CUYAX_RELEASE_*`, `CUYAX_PUBLICATION_TOKEN` on `itsmecuya/CUYAX`, `DEVELOPER_HUB_DISPATCH_TOKEN` on `itsmecuya/itsme-cuya-developer-hub`) on `itsmecuya/cuyax-android`.  
+B. **Release workflow (`v1.0.0` via `.github/workflows/cuyax-official-release.yml`) runs ONLY after explicit maintainer instruction** (akan menerbitkan GitHub Release `v1.0.0`, APK publik, `latest.json`, dan Developer Hub dispatch).

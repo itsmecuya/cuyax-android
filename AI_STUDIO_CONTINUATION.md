@@ -7,17 +7,23 @@ This document records the verified continuation state for **CUYAX Android Scrape
 ## 1. Verified Source & Ecosystem Status
 
 - **Canonical Public Distribution & Update Feed Rule**: `itsmecuya/CUYAX` and `itsmecuya/cuyax` are the **same** GitHub repository (not two separate targets). All runtime URLs, workflows, docs, and Developer Hub metadata are aligned to **`itsmecuya/CUYAX`** and **`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`**.
-- **Source Repository**: `https://github.com/itsmecuya/cuyax-android` (`branch: main`)
-- **Last Verified GitHub Commit**: `369551fb8dcc069b5f7104f2e5081488f14abafe` (single-repository alignment & release workflow hardening ready in workspace for **Pull Changes & Sync to GitHub**)
-- **5 UI Screenshots (`distribution/screenshots/`)**: **AVAILABLE IN SOURCE REPOSITORY (`DONE`)**
+- **Source Repository (`itsmecuya/cuyax-android`, branch `main`)**:
+  - Latest Commit: `eda8a4498fab8c4fb226999b148965dfaa5d2b7e`
+  - **Source Sync**: **VERIFIED** (Single-Repository Alignment dan **Release Workflow Hardening** sudah tersinkron ke GitHub)
+  - **Workflow Hardening**: **DONE**
+- **5 UI Screenshots (`distribution/screenshots/`)**: **AVAILABLE IN SOURCE & PUBLIC DISTRIBUTION (`DONE`)**
   - `01-splash-and-theme.png`
   - `02-home-capture-deck.png`
   - `03-download-bubble-queue.png`
   - `04-settings-and-diagnostics.png`
   - `05-about-developer-and-qris.png`
-- **Public Distribution (`itsmecuya/CUYAX`)**: **MANUAL UPLOAD PENDING**
-- **Update Feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`)**: **NOT YET PUBLISHED** (`latest.json` will be published to `itsmecuya/CUYAX` root only after the official signed APK release succeeds)
-- **GitHub Release `v1.0.0`**: **NOT RELEASED** (no APK released, no `v1.0.0` tag created, Developer Hub catalog not yet updated)
+- **Public Distribution (`itsmecuya/CUYAX`)**:
+  - Latest Commit: `e5778a4ad967f310b062fbda6dbe5d48fdd81126`
+  - **Public Distribution**: **VERIFIED** (seluruh isi folder `distribution/` sudah diunggah dan diverifikasi pada repository `itsmecuya/CUYAX`)
+- **Update Feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`)**: **BELUM DIPUBLIKASIKAN** (`latest.json` hanya akan diterbitkan ke root `itsmecuya/CUYAX` setelah rilis APK bertanda tangan resmi berhasil)
+- **GitHub Release `v1.0.0`**: **BELUM DITERBITKAN** (belum ada tag `v1.0.0`)
+- **APK Publik**: **BELUM TERSEDIA** (belum ada rilis APK/AAB publik yang dibangun atau diunggah)
+- **Developer Hub Dispatch (`itsmecuya/itsme-cuya-developer-hub`)**: **MENUNGGU RILIS** (katalog Developer Hub baru akan diperbarui otomatis setelah rilis publik `v1.0.0` dan verifikasi `latest.json` berhasil)
 
 ---
 
@@ -50,8 +56,5 @@ This document records the verified continuation state for **CUYAX Android Scrape
 
 ## 4. Next Steps (Strict Sequential Order)
 
-A. **Maintainer runs `Pull Changes` & `Sync to GitHub`** on `itsmecuya/cuyax-android` (`main`) for these single-repository alignment and release workflow hardening updates.  
-B. **Maintainer uploads the CONTENTS of folder `distribution/` to the root of `itsmecuya/CUYAX`.**  
-C. **Verify the live `itsmecuya/CUYAX` public distribution repository directly.**  
-D. **Check readiness of signing configuration and GitHub Actions secrets (`CUYAX_RELEASE_*`, `CUYAX_PUBLICATION_TOKEN`, `DEVELOPER_HUB_DISPATCH_TOKEN`) on `itsmecuya/cuyax-android`.**  
-E. **Execute the `v1.0.0` release ONLY after explicit maintainer instruction.**
+A. **Check readiness of signing configuration and GitHub Actions secrets** (`CUYAX_RELEASE_KEYSTORE_BASE64`, `CUYAX_RELEASE_STORE_PASSWORD`, `CUYAX_RELEASE_KEY_ALIAS`, `CUYAX_RELEASE_KEY_PASSWORD`, `CUYAX_PUBLICATION_TOKEN` on `itsmecuya/CUYAX`, and `DEVELOPER_HUB_DISPATCH_TOKEN` on `itsmecuya/itsme-cuya-developer-hub`) on `itsmecuya/cuyax-android`.  
+B. **Execute the official `v1.0.0` release workflow (`.github/workflows/cuyax-official-release.yml`) ONLY after explicit maintainer instruction** (yang akan mempublikasikan GitHub Release `v1.0.0`, APK bertanda tangan, `latest.json`, dan Developer Hub dispatch secara berurutan).
