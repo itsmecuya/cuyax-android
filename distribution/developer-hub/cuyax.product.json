@@ -1,49 +1,136 @@
 {
   "id": "cuyax",
+  "slug": "cuyax",
   "name": "CUYAX Android Scraper Downloader",
   "shortName": "CUYAX",
+  "tagline": "Local-first Android media downloader across 18 platforms with queue scheduling, biometric vault, and verified updates.",
+  "description": "CUYAX (com.cuyax.app) is a GPL-3.0-or-later Android media downloader developed by Surya Alfarizky (@itsme.cuya) with an Obsidian-Black & Electric Pink identity. It saves videos, audio, photos, carousels, and PDFs across 18 supported platforms directly on-device without accounts, ads, or analytics tracking, backed by a persistent concurrent download queue, Android Share Sheet Quick Save, Privacy Lock (PIN + CryptoObject BiometricPrompt), and SHA-256 + certificate-pinned update verification.",
+  "status": "in_development",
+  "lifecycleStage": "development",
+  "releaseStatus": "pre_release",
+  "platform": "Android",
+  "category": "Media Utility / Android Downloader",
+  "featured": false,
+  "recentlyUpdated": false,
   "appId": "com.cuyax.app",
+  "packageName": "com.cuyax.app",
   "version": "1.0.0",
   "versionCode": 35,
-  "category": "Android Utility / Media Downloader",
+  "architecture": "arm64-v8a, armeabi-v7a, x86_64",
+  "minAndroidVersion": "Android 7.0+ (minSdk 24, targetSdk 35)",
+  "signingCertSha256": "3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856",
   "license": "GPL-3.0-or-later",
+  "upstreamAttribution": {
+    "repository": "https://github.com/coflyn/Mori",
+    "commit": "1b98fa4364ae8f169c07e6f4f95f1398e45259e1",
+    "license": "GPL-3.0-or-later"
+  },
   "author": {
     "name": "SURYA ALFARIZKY",
     "handle": "@ITSME.CUYA",
+    "location": "Bandar Lampung, Indonesia",
     "github": "https://github.com/itsmecuya"
   },
   "brand": {
-    "palette": ["#0B090D", "#FF4FA3", "#E02C84", "#F4EDF2"],
-    "logoPath": "public/assets/cuyax-mark.svg"
+    "identity": "Obsidian-Black & Electric Pink",
+    "palette": ["#0B090D", "#17121A", "#FF4FA3", "#E02C84", "#F4EDF2"],
+    "logo": {
+      "assetUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/assets/cuyax-mark.svg",
+      "pngAssetUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/assets/icon.png",
+      "monogram": "CX",
+      "recommendedPath": "public/assets/logos/cuyax.png",
+      "variant": "square"
+    },
+    "localAssets": {
+      "markSvg": "distribution/assets/cuyax-mark.svg",
+      "iconSvg": "distribution/assets/cuyax-icon.svg",
+      "monoSvg": "distribution/assets/cuyax-mono.svg",
+      "logoSvg": "distribution/assets/cuyax-logo.svg",
+      "iconPng": "distribution/assets/icon.png"
+    }
   },
   "platformsCount": 18,
   "platforms": [
     "TikTok",
     "Instagram",
-    "YouTube",
     "Twitter / X",
+    "Facebook",
+    "Threads",
     "Spotify",
+    "Apple Music",
+    "Bandcamp",
     "Bilibili",
     "Douyin",
     "RedNote",
-    "Threads",
     "Pinterest",
-    "Apple Music",
-    "Facebook",
-    "Bandcamp",
     "Pixiv",
     "Reddit",
     "TeraBox",
-    "SoundCloud",
-    "Weibo"
+    "Weibo",
+    "YouTube",
+    "SoundCloud"
   ],
+  "platformNotes": {
+    "activeCount": 16,
+    "maintenance": [
+      {
+        "platform": "YouTube",
+        "status": "maintenance",
+        "note": "Affected by third-party HTTP 403 / key rotation; scheduled for next signed scraper update."
+      },
+      {
+        "platform": "SoundCloud",
+        "status": "partial",
+        "note": "Public track metadata resolves; many tracks stream HLS (.m3u8) without progressive MP3."
+      }
+    ]
+  },
+  "features": [
+    "Live URL detection across 18 platforms with single capture, Batch multi-URL mode, and Android Share Sheet Quick Save",
+    "Persistent concurrent download queue (1-5 slots) with priority promotion, pause/resume/retry, duplicate URL prevention, and foreground Cancel notification",
+    "Local History vault, Download/CUYAX Gallery scanner, built-in gesture media player, and offline PDF viewer/exporter",
+    "Privacy Lock with local PIN and Android BiometricPrompt CryptoObject hardening, Incognito mode, and allowBackup=\"false\"",
+    "System Diagnostics probing 20 endpoints with automatic credential/token redaction and adaptive Obsidian Dark / Daylight Light themes across 11 languages",
+    "Verified Android auto-updater reading itsmecuya/cuyax/main/latest.json with HTTPS host allowlist, SHA-256 verification, and signing certificate pinning"
+  ],
+  "screenshots": [],
+  "screenshotManifest": {
+    "captured": false,
+    "reason": "Container lacks headless Chromium and Android emulator; awaiting physical device/emulator or desktop Chromium capture.",
+    "targets": [
+      "distribution/screenshots/01-splash-and-theme.png",
+      "distribution/screenshots/02-home-capture-deck.png",
+      "distribution/screenshots/03-download-bubble-queue.png",
+      "distribution/screenshots/04-settings-and-diagnostics.png",
+      "distribution/screenshots/05-about-developer-and-qris.png"
+    ]
+  },
+  "releaseCandidate": {
+    "githubRepo": "itsmecuya/CUYAX",
+    "downloadUrl": null,
+    "githubReleaseUrl": null,
+    "checksumUrl": null,
+    "sha256Checksum": null,
+    "apkSize": null,
+    "releaseDate": null,
+    "note": "Keep status='in_development' and downloadUrl/sha256Checksum null until signed APK is uploaded to itsmecuya/CUYAX/releases."
+  },
+  "ecosystemRole": "Local-First Multi-Platform Media Downloader",
+  "supportStatus": "internal-only",
+  "compatibilityNotes": "Android 7.0+ (minSdk 24, targetSdk 35) supporting arm64-v8a, armeabi-v7a, and x86_64. iOS release is not yet published.",
+  "roadmapNote": "Pre-release public distribution package ready; awaiting physical Android QA, real screenshot capture, signed release APK, and GPL-3.0 corresponding-source archive.",
   "links": {
-    "releases": "https://github.com/itsmecuya/CUYAX/releases/latest",
+    "releases": "https://github.com/itsmecuya/CUYAX/releases",
     "repository": "https://github.com/itsmecuya/CUYAX",
+    "sourceRepository": "https://github.com/itsmecuya/cuyax-android",
     "updateFeed": "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json",
     "developerHub": "https://itsme-cuya-hub.vercel.app",
     "whatsappChannel": "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d",
     "whatsappGroup": "https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2",
+    "whatsappSupport": "https://wa.me/628172300004",
+    "instagram": "https://www.instagram.com/itsme.cuya/",
+    "tiktok": "https://www.tiktok.com/@itsme.cuya",
+    "youtube": "https://www.youtube.com/@ITSME-CUYA",
     "trakteer": "https://trakteer.id/itsme.cuya",
     "saweria": "https://saweria.co/halocuya"
   }

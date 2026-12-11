@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="cuyax-icon-silver" x1="24" y1="18" x2="88" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#F4EDF2" />
+      <stop offset="100%" stop-color="#C8BBC5" />
+    </linearGradient>
+    <linearGradient id="cuyax-icon-magenta" x1="57" y1="42" x2="103" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF78BA" />
+      <stop offset="55%" stop-color="#FF4FA3" />
+      <stop offset="100%" stop-color="#D9277E" />
+    </linearGradient>
+  </defs>
+  <path d="M86 18H46L24 40V88L46 110H86L77 95H51L39 83V45L51 33H77L86 18Z" fill="url(#cuyax-icon-silver)" />
+  <path d="M57 42H72L80 53.35L88 42H103L87.5 64L103 86H88L80 74.65L72 86H57L72.5 64L57 42Z" fill="url(#cuyax-icon-magenta)" />
+</svg>

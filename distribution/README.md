@@ -211,6 +211,8 @@ Daftar 5 skenario tangkapan layar yang ditargetkan tersedia pada [`screenshots/R
 | [TERMS.md](TERMS.md) | Ketentuan penggunaan wajar & hak cipta konten |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan resmi `v1.0.0` (Build 35) |
 | [RELEASE_TEMPLATE.md](RELEASE_TEMPLATE.md) | Template catatan rilis & verifikasi untuk setiap tag GitHub Releases |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Pemberitahuan lisensi pihak ketiga (`GPL-3.0`, `MPL-2.0`, `MIT`, `Apache-2.0`) |
+| [developer-hub/README.md](developer-hub/README.md) | Paket integrasi metadata & dokumentasi untuk ITSME CUYA Developer Hub |
 
 ---
 

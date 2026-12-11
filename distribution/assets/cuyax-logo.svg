@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 84" fill="none">
+  <defs>
+    <linearGradient id="cuyax-lockup-bg" x1="8" y1="6" x2="72" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D1723" />
+      <stop offset="100%" stop-color="#0B090D" />
+    </linearGradient>
+    <linearGradient id="cuyax-lockup-silver" x1="16" y1="12" x2="58" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F4EDF2" />
+    </linearGradient>
+    <linearGradient id="cuyax-lockup-pink" x1="36" y1="28" x2="64" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF78BA" />
+      <stop offset="100%" stop-color="#FF4FA3" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="72" height="72" rx="18" fill="url(#cuyax-lockup-bg)" stroke="#FF4FA3" stroke-opacity="0.34" stroke-width="1.5" />
+  <g transform="translate(8,8) scale(0.53125)">
+    <path d="M86 18H46L24 40V88L46 110H86L77 95H51L39 83V45L51 33H77L86 18Z" fill="url(#cuyax-lockup-silver)" />
+    <path d="M57 42H72L80 53.35L88 42H103L87.5 64L103 86H88L80 74.65L72 86H57L72.5 64L57 42Z" fill="url(#cuyax-lockup-pink)" />
+  </g>
+  <!-- Architectural geometric wordmark CUYAX -->
+  <g fill="#F4EDF2">
+    <!-- C -->
+    <path d="M126 26H104L96 34V50L104 58H126L121 50H107L104 47V37L107 34H121L126 26Z" />
+    <!-- U -->
+    <path d="M134 26H142V48L145 50H155L158 48V26H166V51L159 58H141L134 51V26Z" />
+    <!-- Y -->
+    <path d="M172 26H181L189 39L197 26H206L193 46V58H185V46L172 26Z" />
+    <!-- A -->
+    <path d="M220 26H230L244 58H235L232.2 51H217.8L215 58H206L220 26ZM220.6 44H229.4L225 33.4L220.6 44Z" />
+  </g>
+  <!-- X in signature Neon Magenta -->
+  <path d="M249 26H259L266 36.2L273 26H283L271.2 42L283 58H273L266 47.8L259 58H249L260.8 42L249 26Z" fill="#FF4FA3" />
+  <rect x="296" y="38" width="44" height="3" rx="1.5" fill="#FF4FA3" fill-opacity="0.55" />
+  <circle cx="348" cy="39.5" r="3.5" fill="#FF4FA3" />
+</svg>

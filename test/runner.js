@@ -20,3 +20,4 @@ import "./release_workflows.test.mjs";
 import "./source_archive_security.test.mjs";
 import "./update_system.test.mjs";
 import "./queue_and_diagnostics.test.mjs";
+import "./distribution_and_hub.test.mjs";
