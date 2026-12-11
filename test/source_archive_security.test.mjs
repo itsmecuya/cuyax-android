@@ -74,6 +74,7 @@ function collectCleanRepoSnapshot() {
     "scripts/compile-scrapers.mjs",
     "scripts/apply-native-biometric-hardening.mjs",
     ".github/workflows/cuyax-source-archive.yml",
+    "test/queue_and_diagnostics.test.mjs",
     "test/release_workflows.test.mjs",
     "test/source_archive_security.test.mjs",
   ];

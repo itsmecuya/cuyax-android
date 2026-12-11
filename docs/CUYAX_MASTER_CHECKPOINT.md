@@ -4,9 +4,10 @@
 - **Version**: `1.0.0` (`versionCode: 35`, `minSdk: 24`, `targetSdk: 35`)
 - **Pinned Release Signing Cert SHA-256**: `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`
 - **Upstream Baseline**: `coflyn/Mori` (`1b98fa4364ae8f169c07e6f4f95f1398e45259e1`, `GPL-3.0-or-later`)
-- **Last Verified Source Repository Commit**: `itsmecuya/cuyax-android` (`branch: main`, commit `eda8a4498fab8c4fb226999b148965dfaa5d2b7e`)
+- **Last Verified Source Repository GitHub Commit (Before Local Fix)**: `itsmecuya/cuyax-android` (`branch: main`, commit `28d613d114aa47600554ba55a2b47b2f38d0872a`)
 - **Last Verified Public Distribution Commit**: `itsmecuya/CUYAX` (`branch: main`, commit `e5778a4ad967f310b062fbda6dbe5d48fdd81126`)
-- **Single-Repository & Workflow Hardening Status**: **Workflow hardening DONE** · **Source sync VERIFIED** (`eda8a4498fab8c4fb226999b148965dfaa5d2b7e`) · **Public distribution VERIFIED** (`e5778a4ad967f310b062fbda6dbe5d48fdd81126`)
+- **Single-Repository & Workflow Hardening Status**: **Workflow hardening DONE** · **Local fix applied & verified** (menunggu **Pull Changes & Sync to GitHub** ke `itsmecuya/cuyax-android` `main`) · **Public distribution VERIFIED** (`e5778a4ad967f310b062fbda6dbe5d48fdd81126`)
+- **Latest Release Attempt (`48749497022`)**: **FAILED AT STEP D (Corresponding Source)** — false positive secret scanner pada literal test fixture sintetis di `test/queue_and_diagnostics.test.mjs` (Step A, B, C & signed APK/AAB build lulus; zero tag/release/feed dibuat)
 - **Checkpoint Date**: `2026-12-11`
 
 ---
@@ -17,7 +18,7 @@
 
 | Target / Artifact | Status | Details |
 |---|---|---|
-| Source Repository (`itsmecuya/cuyax-android`, `main`) | **VERIFIED** | Latest commit `eda8a4498fab8c4fb226999b148965dfaa5d2b7e` tersinkron penuh ke GitHub; Single-Repository Alignment dan Release Workflow Hardening (`DONE`) aktif pada repository sumber. |
+| Source Repository (`itsmecuya/cuyax-android`, `main`) | **LOCAL FIX READY — PULL CHANGES & SYNC PENDING** | Release baseline commit GitHub: `28d613d114aa47600554ba55a2b47b2f38d0872a`. Run `48749497022` gagal di Step D akibat false positive token fixture sintetis (`prefix ghp_`) di `test/queue_and_diagnostics.test.mjs`. Perbaikan runtime fixture sudah selesai & lolos uji lokal; belum ter-push karena kontainer tidak memiliki `.git`. |
 | Official UI Screenshots (`distribution/screenshots/`) | **DONE / VERIFIED** | All 5 verified PNGs (`01-splash-and-theme.png`, `02-home-capture-deck.png`, `03-download-bubble-queue.png`, `04-settings-and-diagnostics.png`, `05-about-developer-and-qris.png`) tersedia dan terverifikasi pada repository sumber serta distribusi publik. |
 | Public Distribution (`itsmecuya/CUYAX`) | **VERIFIED** | Latest commit `e5778a4ad967f310b062fbda6dbe5d48fdd81126`; seluruh isi folder `distribution/` sudah diunggah ke root `itsmecuya/CUYAX` dan diverifikasi. |
 | Update Feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`) | **BELUM DIPUBLIKASIKAN** | Ditempatkan di root `itsmecuya/CUYAX` (`latest.json`), tetap belum dipublikasikan sampai rilis APK bertanda tangan resmi selesai. |
@@ -66,7 +67,7 @@ Hardening in `.github/workflows/cuyax-official-release.yml` and `scripts/prepare
 
 | Repository | Canonical Purpose | Current State |
 |---|---|---|
-| `itsmecuya/cuyax-android` | Source code (Android + Capacitor Web + Scraper + Tests + Workflows) | **Source sync VERIFIED** (`main` @ `eda8a4498fab8c4fb226999b148965dfaa5d2b7e`); **Workflow hardening DONE** |
+| `itsmecuya/cuyax-android` | Source code (Android + Capacitor Web + Scraper + Tests + Workflows) | **Local fix verified (`Pull Changes & Sync` pending)** dari commit GitHub `28d613d114aa47600554ba55a2b47b2f38d0872a` · **Workflow hardening DONE** · **Run `48749497022` gagal di Step D (false positive redaction fixture, sekarang diperbaiki)** |
 | `itsmecuya/CUYAX` | Single public distribution root (`README.md`, `docs/`, `assets/`, `screenshots/`, GitHub Releases) **AND** official update feed (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`; note: `itsmecuya/cuyax` is the same repository) | **Public distribution VERIFIED** (`main` @ `e5778a4ad967f310b062fbda6dbe5d48fdd81126`) · `latest.json`: **BELUM DIPUBLIKASIKAN** · GitHub Release `v1.0.0`: **BELUM DITERBITKAN** · APK publik: **BELUM TERSEDIA** |
 | `itsmecuya/itsme-cuya-developer-hub` | Developer Hub catalog (`https://itsme-cuya-hub.vercel.app`) | **Developer Hub dispatch: MENUNGGU RILIS** |
 
@@ -74,5 +75,5 @@ Hardening in `.github/workflows/cuyax-official-release.yml` and `scripts/prepare
 
 ## 5. Next Execution Sequence (Strict Order)
 
-A. **Readiness check of signing configuration and GitHub Actions secrets** (`CUYAX_RELEASE_*`, `CUYAX_PUBLICATION_TOKEN` on `itsmecuya/CUYAX`, `DEVELOPER_HUB_DISPATCH_TOKEN` on `itsmecuya/itsme-cuya-developer-hub`) on `itsmecuya/cuyax-android`.  
-B. **Release workflow (`v1.0.0` via `.github/workflows/cuyax-official-release.yml`) runs ONLY after explicit maintainer instruction** (akan menerbitkan GitHub Release `v1.0.0`, APK publik, `latest.json`, dan Developer Hub dispatch).
+A. **Maintainer melakukan `Pull Changes` & `Sync to GitHub`** di AI Studio untuk menyinkronkan perbaikan false positive source archive validator ke `itsmecuya/cuyax-android` (`main`) (pesan commit yang disarankan: `fix(release): avoid secret scanner false positive in redaction fixture`).  
+B. **Jalankan ulang release workflow (`v1.0.0` via `.github/workflows/cuyax-official-release.yml`) setelah sync selesai** (akan memverifikasi ulang Step A–D, menerbitkan GitHub Release `v1.0.0`, APK publik, `latest.json`, dan Developer Hub dispatch).

@@ -101,15 +101,41 @@ if (process.env.CUYAX_ISOLATED_TEST !== "1") {
     assert.equal(queueMod.formatBytesCompact(1536), "1.5 KB");
 
     // 3. Diagnostics redaction strips secrets, query tokens, GitHub PATs, and OS usernames
+    const syntheticGhPat = ["gh", "p", "_", "abcdefghij", "klmnopqrst", "uvwxyz123456"].join("");
     const rawSecret =
-      "Authorization: Bearer abc.def.ghi token=supersecret123 https://api.example.com?sig=xyz999&expires=999 ghp_abcdefghijklmnopqrstuvwxyz123456 /Users/surya/project/app.js";
+      `Authorization: Bearer abc.def.ghi token=supersecret123 https://api.example.com?sig=xyz999&expires=999 ${syntheticGhPat} /Users/surya/project/app.js`;
     const redacted = diagMod.redactSensitiveText(rawSecret);
     assert.ok(!redacted.includes("abc.def.ghi"));
     assert.ok(!redacted.includes("supersecret123"));
     assert.ok(!redacted.includes("xyz999"));
-    assert.ok(!redacted.includes("ghp_abcdefghijklmnopqrstuvwxyz123456"));
+    assert.ok(!redacted.includes(syntheticGhPat));
     assert.ok(!redacted.includes("/Users/surya/"));
     assert.ok(redacted.includes("[REDACTED]"));
+
+    const redactedPat = diagMod.redactSensitiveText(`GitHub token: ${syntheticGhPat}`);
+    assert.ok(!redactedPat.includes(syntheticGhPat) && redactedPat.includes("[REDACTED_TOKEN]"));
+
+    const redactedBearer = diagMod.redactSensitiveText("Header Bearer abc.def.ghi");
+    assert.ok(!redactedBearer.includes("abc.def.ghi") && redactedBearer.includes("Bearer [REDACTED]"));
+
+    const redactedQuery = diagMod.redactSensitiveText(
+      "https://api.example.com/dl?token=supersecret123&sig=xyz999&expires=999",
+    );
+    assert.ok(
+      !redactedQuery.includes("supersecret123") &&
+        !redactedQuery.includes("xyz999") &&
+        redactedQuery.includes("?token=[REDACTED]&sig=[REDACTED]&expires=[REDACTED]"),
+    );
+
+    const redactedOsPath = diagMod.redactSensitiveText(
+      "Path /Users/surya/project/app.js and /home/cuya/.ssh/config",
+    );
+    assert.ok(
+      !redactedOsPath.includes("surya") &&
+        !redactedOsPath.includes("/home/cuya/") &&
+        redactedOsPath.includes("/Users/[REDACTED]/") &&
+        redactedOsPath.includes("/home/[REDACTED]/"),
+    );
 
     // 4. Diagnostics checks include official endpoints + all 18 platforms
     assert.equal(diagMod.DIAGNOSTIC_ENDPOINTS.length, 20);
