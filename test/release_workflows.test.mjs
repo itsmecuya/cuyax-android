@@ -98,7 +98,7 @@ assert.ok(
   "RELEASE_NOTES_v1.0.0.md must contain release title, required notice files, and honest platform notes",
 );
 
-// 6. Official release orchestrator must handle cross-repo publication, tokens, checksums, feed, and Developer Hub
+// 6. Official release orchestrator must handle cross-repo publication, strict token separation, versionCode 35, duplicate release prevention, and screenshot preservation
 const officialReleaseYml = read(".github/workflows/cuyax-official-release.yml");
 for (const token of [
   "CUYAX_PUBLICATION_TOKEN",
@@ -112,10 +112,31 @@ for (const token of [
   "itsmecuya/cuyax",
   "itsmecuya/itsme-cuya-developer-hub",
   "sha256sum -c SHA256SUMS.txt",
+  'if [ "$VERSION_CODE" != "35" ]',
+  "if version_code != 35",
+  'check_repo_permission "itsmecuya/CUYAX" "$PUB_TOKEN"',
+  'check_repo_permission "itsmecuya/cuyax" "$PUB_TOKEN"',
+  'check_repo_permission "itsmecuya/itsme-cuya-developer-hub" "$HUB_TOKEN"',
+  "git/ref/tags/${TAG}",
+  "releases?per_page=100",
+  'validate_screenshots_dir "$STAGE_DIST/screenshots"',
+  "set +x",
 ]) {
   assert.ok(
     officialReleaseYml.includes(token),
     `cuyax-official-release.yml must include ${token}`,
+  );
+}
+
+for (const forbiddenFallback of [
+  "PUB_TOKEN:-$HUB_TOKEN",
+  "HUB_TOKEN:-$PUB_TOKEN",
+  "secrets.CUYAX_PUBLICATION_TOKEN || secrets.DEVELOPER_HUB_DISPATCH_TOKEN",
+  "secrets.DEVELOPER_HUB_DISPATCH_TOKEN || secrets.CUYAX_PUBLICATION_TOKEN",
+]) {
+  assert.ok(
+    !officialReleaseYml.includes(forbiddenFallback),
+    `cuyax-official-release.yml must NOT reuse or fallback tokens across scopes: ${forbiddenFallback}`,
   );
 }
 

@@ -22,36 +22,37 @@ This file summarizes the verified state of the `/app/applet` workspace after com
 
 - **App Identity**: `CUYAX Android Scraper Downloader` (`com.cuyax.app`, Java namespace `com.mori.downloader`, `versionName: "1.0.0"`, `versionCode: 35`)
 - **Automated Verification (`PASS`)**:
-  - `npm test` — **23/23** test modules pass (`exit 0`), including `test/distribution_and_hub.test.mjs`.
+  - `npm test` — **23/23** test modules pass (`exit 0`), including `test/distribution_and_hub.test.mjs` and `test/release_workflows.test.mjs`.
   - `npm run lint` — **PASS** (`exit 0`).
   - `npm run check:scrapers` — **PASS** (`bundle.js` matches `src-scrapers/` & `bundle.js.sig` is valid).
-  - Non-vendor `public/js/**/*.js` `node --check` — **PASS** (`ALL_NON_VENDOR_JS_OK`).
+  - Non-vendor `public/js/**/*.js` & `scripts/*.mjs` `node --check` — **PASS**.
   - `npm run build` & local Express preview (`http://0.0.0.0:3000/`) — **PASS**.
-  - `node scripts/capture-screenshots.mjs --strict` — **PASS** (captured & visually verified 5 clean `390×844 @2x` PNGs in `distribution/screenshots/`).
-- **Blocked in Container (`BLOCKED`)**:
-  - Direct Android Gradle release APK/AAB compilation and APK signing inside `/app/applet` (no JDK/Android SDK or keystore secrets in container).
-  - Direct pushes/commits to GitHub from `/app/applet` (no `.git` directory or GitHub tokens in container).
+  - **5 Verified Screenshots in Repo (`distribution/screenshots/`)** — **PASS**: `01-splash-and-theme.png`, `02-home-capture-deck.png`, `03-download-bubble-queue.png`, `04-settings-and-diagnostics.png`, and `05-about-developer-and-qris.png` are present on disk, PNG-validated, and embedded cleanly across `distribution/README.md` and `distribution/developer-hub/`.
+- **Manual / Pending Steps**:
+  - Sync updated files in this workspace to `itsmecuya/cuyax-android` (`main`) via Google AI Studio **Pull Changes**.
+  - **Manual Upload (`itsmecuya/CUYAX`)**: Uploading `distribution/` contents to the root of `https://github.com/itsmecuya/CUYAX` is handled manually by the maintainer (do not run from AI Studio).
+  - **Release Orchestration**: Do not create `v1.0.0` tag until manual public distribution upload is complete and maintainer explicitly dispatches `.github/workflows/cuyax-official-release.yml`.
 
 ---
 
 ## 3. Official Repository Mapping & Sync Actions
 
-1. **`itsmecuya/cuyax-android`** (Source Code)
-   - Sync updated workspace files (`distribution/`, `scripts/capture-screenshots.mjs`, `scripts/prepare-public-release.mjs`, `.github/workflows/cuyax-official-release.yml`, tests, and docs) to `main`.
-   - Ensure GitHub Actions secrets are configured:
+1. **`itsmecuya/cuyax-android`** (Source Code — synced from AI Studio Pull Changes)
+   - Required GitHub Actions secrets before later release dispatch:
      - `CUYAX_RELEASE_KEYSTORE_BASE64`, `CUYAX_RELEASE_STORE_PASSWORD`, `CUYAX_RELEASE_KEY_ALIAS`, `CUYAX_RELEASE_KEY_PASSWORD`
      - `CUYAX_PUBLICATION_TOKEN` (`contents:write` on `itsmecuya/CUYAX` and `itsmecuya/cuyax`)
-     - `DEVELOPER_HUB_DISPATCH_TOKEN` (`contents:write` / `repository_dispatch` on `itsmecuya/itsme-cuya-developer-hub`)
-   - Run **CUYAX Official Public Release Orchestrator** (`.github/workflows/cuyax-official-release.yml`) to execute CI, signed build, cert verification, GPL corresponding-source packaging, screenshot capture, `itsmecuya/CUYAX` root sync + public GitHub Release, `itsmecuya/cuyax/latest.json` update, Developer Hub dispatch, and live URL verification.
-2. **`itsmecuya/CUYAX`**, **`itsmecuya/cuyax`**, and **`itsmecuya/itsme-cuya-developer-hub`**
-   - Automatically updated and verified by `.github/workflows/cuyax-official-release.yml` (and `distribution/developer-hub/` holds the ready-to-sync product catalog + documentation snippets).
+     - `DEVELOPER_HUB_DISPATCH_TOKEN` (`contents:write` / `repository_dispatch` on `itsmecuya/itsme-cuya-developer-hub`, validated separately without cross-token fallback)
+2. **`itsmecuya/CUYAX`** (Public Distribution — **manual upload by maintainer**)
+   - Upload `/distribution/` contents cleanly to root of `itsmecuya/CUYAX`.
+3. **`itsmecuya/cuyax`** & **`itsmecuya/itsme-cuya-developer-hub`**
+   - Updated during official release execution once maintainer triggers `.github/workflows/cuyax-official-release.yml`.
 
 ---
 
-## 4. Pre-Release Device QA Checklist
+## 4. Pre-Release Verification Checklist
 
-- Open preview in real desktop/mobile Chromium and Android WebView:
-  - Verify Splash -> Community Welcome modal (`cuyax_hide_community_welcome`) -> User Guide -> Startup Update Check -> Clipboard prompt order.
-  - Open all **11 Settings sub-pages** and test Back buttons + custom selects with 0 console errors.
-  - Capture screenshots `01-splash-and-theme.png` through `05-about-developer-and-qris.png` into `distribution/screenshots/`.
-  - On a physical Android device/emulator, verify `com.cuyax.app` installs cleanly, unknown-sources prompt flow works for official updates, and SHA-256 + signing certificate pinning checks pass.
+- [x] Verified 5 live UI screenshots captured (`01-splash-and-theme.png` through `05-about-developer-and-qris.png`) inside `distribution/screenshots/` and embedded in `distribution/README.md`.
+- [x] Validated `.github/workflows/cuyax-official-release.yml` enforces `versionCode == 35`, strictly separates `CUYAX_PUBLICATION_TOKEN` and `DEVELOPER_HUB_DISPATCH_TOKEN`, prevents duplicate/overwrite releases, preserves verified screenshots, and masks secrets.
+- [ ] Sync updated workspace changes to `itsmecuya/cuyax-android` (`main`) via Pull Changes.
+- [ ] Manually upload `distribution/` contents to root of `itsmecuya/CUYAX`.
+- [ ] On a physical Android device/emulator, verify `com.cuyax.app` installs cleanly, unknown-sources update flow works, and SHA-256 + signing certificate pinning checks pass before public `v1.0.0` release dispatch.

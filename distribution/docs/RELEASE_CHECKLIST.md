@@ -4,7 +4,7 @@
 2. Verify APK signature with `apksigner verify --print-certs`.
 3. Compute lowercase SHA-256 checksum of `CUYAX v<versionName>.apk` and write `SHA256SUMS.txt`.
 4. Generate the exact-commit corresponding source archive (`CUYAX-corresponding-source-<COMMIT_SHA>.zip` + `CUYAX-source-manifest-<COMMIT_SHA>.txt`) via `.github/workflows/cuyax-source-archive.yml` for GPL-3.0-or-later compliance.
-5. Capture real screenshots on Android device/emulator or desktop Chromium per `distribution/screenshots/README.md` (`01` through `05`) and update `distribution/README.md`.
+5. Verify the 5 official UI screenshots in `distribution/screenshots/` (`01-splash-and-theme.png`, `02-home-capture-deck.png`, `03-download-bubble-queue.png`, `04-settings-and-diagnostics.png`, `05-about-developer-and-qris.png`) and confirm `distribution/README.md` renders all five cleanly.
 6. Upload the signed APK, `SHA256SUMS.txt`, corresponding source archive + manifest, `LICENSE`, and `THIRD_PARTY_NOTICES.md` to GitHub Releases on `itsmecuya/CUYAX` (non-draft, non-prerelease tag).
 7. Update `latest.json` in `itsmecuya/cuyax` using `distribution/latest.json.template` with the exact `apkUrl`, lowercase 64-hex `sha256`, `versionCode`, `versionName`, and `publishedAt`.
 8. Update `itsmecuya/itsme-cuya-developer-hub` catalog metadata using the integration package in `distribution/developer-hub/` (`cuyax.product.json`, `cuyax.product.snippet.ts`, `notify-developer-hub.yml`).

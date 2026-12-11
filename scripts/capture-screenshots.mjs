@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -84,6 +85,7 @@ async function main() {
 
   let server;
   let browser;
+  let stageDir = null;
   try {
     server = await new Promise((resolve) => {
       const s = app.listen(0, "127.0.0.1", () => resolve(s));
@@ -108,7 +110,7 @@ async function main() {
       process.exit(0);
     }
 
-    fs.mkdirSync(outDir, { recursive: true });
+    stageDir = fs.mkdtempSync(path.join(os.tmpdir(), "cuyax-shots-"));
     const consoleErrors = [];
 
     // 1. Splash screen capture (clean first load)
@@ -124,7 +126,7 @@ async function main() {
     await splashPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await splashPage.waitForSelector("#cuyaxSplash", { state: "visible", timeout: 5000 });
     await splashPage.waitForTimeout(350);
-    const shot1 = path.join(outDir, "01-splash-and-theme.png");
+    const shot1 = path.join(stageDir, "01-splash-and-theme.png");
     await splashPage.screenshot({ path: shot1 });
     assertValidPng(shot1);
     await splashCtx.close();
@@ -190,7 +192,7 @@ async function main() {
     await page.fill("#urlInput", "https://www.tiktok.com/@itsme.cuya/video/7400000000000000001");
     await page.dispatchEvent("#urlInput", "input");
     await page.waitForTimeout(300);
-    const shot2 = path.join(outDir, "02-home-capture-deck.png");
+    const shot2 = path.join(stageDir, "02-home-capture-deck.png");
     await page.screenshot({ path: shot2 });
     assertValidPng(shot2);
 
@@ -200,7 +202,7 @@ async function main() {
     });
     await page.waitForSelector("#downloadBubbleDropup.open", { state: "visible", timeout: 4000 });
     await page.waitForTimeout(350);
-    const shot3 = path.join(outDir, "03-download-bubble-queue.png");
+    const shot3 = path.join(stageDir, "03-download-bubble-queue.png");
     await page.screenshot({ path: shot3 });
     assertValidPng(shot3);
 
@@ -216,7 +218,7 @@ async function main() {
     await page.waitForTimeout(250);
     await page.click('[data-target="settingsDiagnostics"]');
     await page.waitForTimeout(300);
-    const shot4 = path.join(outDir, "04-settings-and-diagnostics.png");
+    const shot4 = path.join(stageDir, "04-settings-and-diagnostics.png");
     await page.screenshot({ path: shot4 });
     assertValidPng(shot4);
 
@@ -225,7 +227,7 @@ async function main() {
     await page.waitForTimeout(200);
     await page.click('[data-target="settingsDeveloper"]');
     await page.waitForTimeout(300);
-    const shot5 = path.join(outDir, "05-about-developer-and-qris.png");
+    const shot5 = path.join(stageDir, "05-about-developer-and-qris.png");
     await page.screenshot({ path: shot5 });
     assertValidPng(shot5);
 
@@ -235,8 +237,27 @@ async function main() {
       throw new Error(`Console/page errors detected during capture: ${consoleErrors.join(" | ")}`);
     }
 
+    const expectedFiles = [
+      "01-splash-and-theme.png",
+      "02-home-capture-deck.png",
+      "03-download-bubble-queue.png",
+      "04-settings-and-diagnostics.png",
+      "05-about-developer-and-qris.png",
+    ];
+    for (const fileName of expectedFiles) {
+      assertValidPng(path.join(stageDir, fileName));
+    }
+
+    fs.mkdirSync(outDir, { recursive: true });
+    for (const fileName of expectedFiles) {
+      fs.copyFileSync(path.join(stageDir, fileName), path.join(outDir, fileName));
+    }
+
     console.log(`[CUYAX Screenshots] Captured 5 verified screenshots in ${outDir}`);
   } finally {
+    if (stageDir) {
+      fs.rmSync(stageDir, { recursive: true, force: true });
+    }
     await browser?.close().catch(() => {});
     await new Promise((resolve) => (server ? server.close(resolve) : resolve()));
   }
