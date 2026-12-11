@@ -121,7 +121,8 @@ function initPlatformCategoryFilters() {
 function initHomeQueueChip() {
   const chip = document.getElementById("homeQueueChip");
   if (!chip) return;
-  chip.addEventListener("click", () => {
+  chip.addEventListener("click", (e) => {
+    e.stopPropagation();
     document.getElementById("downloadBubbleBtn")?.click();
   });
 

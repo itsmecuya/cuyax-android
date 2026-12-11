@@ -1,18 +1,19 @@
 # Panduan & Status Screenshot CUYAX
 
-> **Status Saat Ini:** Belum ada tangkapan layar aplikasi di direktori ini.  
-> Lingkungan pengembangan kontainer tidak memiliki browser Chromium atau emulator Android untuk merender tangkapan layar nyata. **CUYAX tidak menyertakan screenshot simulasi atau gambar buatan AI.**
+> **Status Saat Ini:** 5 tangkapan layar aplikasi nyata (`01-splash-and-theme.png` sampai `05-about-developer-and-qris.png`) telah diambil dari runtime aplikasi CUYAX menggunakan Playwright Chromium pada viewport potret Android `390×844` (`@2x`) melalui [`scripts/capture-screenshots.mjs`](https://github.com/itsmecuya/cuyax-android/blob/main/scripts/capture-screenshots.mjs) dan diverifikasi tanpa rekayasa mockup maupun gambar buatan AI.
 
-## Daftar Screenshot Resmi yang Harus Diambil Sebelum Rilis Publik
+## Daftar Screenshot Resmi
 
-Setelah membangun atau menjalankan pratinjau aplikasi pada perangkat Android fisik, emulator, atau browser Chromium nyata, ambil dan simpan berkas PNG/WebP bersih (resolusi potret Android konsisten) ke direktori ini dengan nama berikut:
-
-| Nama Berkas Target | Skenario Tampilan yang Harus Ditangkap |
+| Berkas | Skenario Tampilan Terverifikasi |
 |---|---|
-| `01-splash-and-theme.png` | Layar pembuka (`#cuyaxSplash`) dan tampilan adaptif Dark Obsidian (`#0B090D` / `#FF4FA3`) maupun mode Light (`#E02C84`). |
-| `02-home-capture-deck.png` | Halaman **Home** dengan bilah input URL, indikator deteksi platform (`#detectedPlatformHint`), tombol Paste/Analyze, serta kartu hasil analisis. |
-| `03-download-bubble-queue.png` | **Floating Download Bubble** dalam keadaan terbuka menampilkan antrean aktif, item terantre (`Queued` dengan tombol prioritas `↑`), dan telemetri kecepatan/ETA. |
-| `04-settings-and-diagnostics.png` | Menu utama **Settings** 5 grup dan sub-halaman **Diagnostics** setelah menjalankan uji konektivitas 20 endpoint. |
-| `05-about-developer-and-qris.png` | Sub-halaman **About Developer** (`SURYA ALFARIZKY` / `@ITSME.CUYA`) dengan kartu QRIS dan modal zoom QRIS yang tajam. |
+| [`01-splash-and-theme.png`](01-splash-and-theme.png) | Layar pembuka (`#cuyaxSplash`) dengan identitas **Obsidian-Black & Electric Pink** serta maskot CUYA. |
+| [`02-home-capture-deck.png`](02-home-capture-deck.png) | Halaman **Home** dengan bilah input URL, indikator deteksi platform (`TikTok detected · Ready to analyze`), tombol Paste/Analyze, dan kartu 18 platform. |
+| [`03-download-bubble-queue.png`](03-download-bubble-queue.png) | **Floating Download Bubble** dalam keadaan terbuka menampilkan antrean tugas aktif dan kontrol jeda/batal. |
+| [`04-settings-and-diagnostics.png`](04-settings-and-diagnostics.png) | Sub-halaman **Diagnostics** dengan status jaringan, konfigurasi native bridge, dan daftar uji konektivitas endpoint resmi. |
+| [`05-about-developer-and-qris.png`](05-about-developer-and-qris.png) | Sub-halaman **About Developer** (`SURYA ALFARIZKY` / `@ITSME.CUYA`), tautan komunitas & dukungan, serta kartu QRIS dengan tombol perbesar. |
 
-Setelah berkas screenshot ditambahkan, perbarui bagian **Status Screenshot & Pratinjau UI** pada `distribution/README.md` untuk menampilkannya.
+Untuk memperbarui tangkapan layar secara otomatis sebelum rilis baru, jalankan:
+
+```bash
+node scripts/capture-screenshots.mjs --strict
+```

@@ -180,6 +180,7 @@ export default {
   "label-max-retry": "최대 재시도 횟수",
   "label-modal-error": "모달을 열 수 없습니다",
   "label-offline": "오프라인",
+  "diag-online": "온라인",
   "label-opening-wa": "WhatsApp 열기 중...",
   "label-option": "옵션",
   "label-overwrite-files": "중복 파일",

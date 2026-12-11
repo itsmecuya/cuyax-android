@@ -180,6 +180,7 @@ export default {
   "label-max-retry": "Максимум попыток",
   "label-modal-error": "Ошибка открытия окна",
   "label-offline": "ОФФЛАЙН",
+  "diag-online": "В сети",
   "label-opening-wa": "Открытие WhatsApp...",
   "label-option": "Вариант",
   "label-overwrite-files": "Дубликаты файлов",

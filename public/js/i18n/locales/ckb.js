@@ -184,6 +184,7 @@ export default {
   "label-max-retry": "زۆرترین ژمارەی هەوڵدانەوە",
   "label-modal-error": "هەڵە لە کردنەوەی پەنجەرە",
   "label-offline": "ئۆفلاین",
+  "diag-online": "سەرهێڵ",
   "label-opening-wa": "لە کاتی کردنەوەی واتسئاپدایە...",
   "label-option": "هەڵبژاردە",
   "label-overwrite-files": "فایلە دووبارەبووەکان",

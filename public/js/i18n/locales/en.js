@@ -184,6 +184,7 @@ export default {
   "label-max-retry": "Max Retry Count",
   "label-modal-error": "Error opening modal",
   "label-offline": "OFFLINE",
+  "diag-online": "Online",
   "label-opening-wa": "Opening WhatsApp...",
   "label-option": "Option",
   "label-overwrite-files": "Duplicate Files",

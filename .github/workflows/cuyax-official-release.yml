@@ -1,0 +1,477 @@
+name: CUYAX Official Public Release Orchestrator
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_reason:
+        description: 'Release reason or notes for this official public release'
+        required: false
+        default: 'Official CUYAX public Android release'
+        type: string
+      require_screenshots:
+        description: 'Fail release if automated Chromium screenshot capture is unavailable'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  official-release:
+    name: Preflight, CI, Signed Build, Source Archive & Cross-Repo Public Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: A. Preflight — Validate commit, versions, signing secrets & cross-repo tokens
+        id: preflight
+        env:
+          HAS_KEYSTORE: ${{ secrets.CUYAX_RELEASE_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_PASS: ${{ secrets.CUYAX_RELEASE_STORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.CUYAX_RELEASE_KEY_ALIAS != '' }}
+          HAS_KEY_PASS: ${{ secrets.CUYAX_RELEASE_KEY_PASSWORD != '' }}
+          PUB_TOKEN: ${{ secrets.CUYAX_PUBLICATION_TOKEN }}
+          HUB_TOKEN: ${{ secrets.DEVELOPER_HUB_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          SOURCE_COMMIT="$(git rev-parse HEAD)"
+          if ! printf '%s' "$SOURCE_COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Could not resolve 40-char source commit SHA."
+            exit 1
+          fi
+
+          APP_ID="$(sed -nE 's/^[[:space:]]*applicationId[[:space:]]+"([^"]+)".*/\1/p' android/app/build.gradle | head -n 1)"
+          NAMESPACE="$(sed -nE 's/^[[:space:]]*namespace[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' android/app/build.gradle | head -n 1)"
+          VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' android/app/build.gradle | head -n 1)"
+          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]+"([^"]+)".*/\1/p' android/app/build.gradle | head -n 1)"
+          PKG_VERSION="$(node -e "console.log(JSON.parse(require('fs').readFileSync('package.json','utf8')).version)")"
+
+          if [ "$APP_ID" != "com.cuyax.app" ] || [ "$NAMESPACE" != "com.mori.downloader" ]; then
+            echo "::error::Invalid Android identity ($APP_ID / $NAMESPACE)."
+            exit 1
+          fi
+          if [ "$VERSION_NAME" != "$PKG_VERSION" ]; then
+            echo "::error::Version mismatch: build.gradle ($VERSION_NAME) != package.json ($PKG_VERSION)."
+            exit 1
+          fi
+
+          if [ "$HAS_KEYSTORE" != "true" ] || [ "$HAS_STORE_PASS" != "true" ] || [ "$HAS_KEY_ALIAS" != "true" ] || [ "$HAS_KEY_PASS" != "true" ]; then
+            echo "::error::Missing signing secrets: CUYAX_RELEASE_KEYSTORE_BASE64, CUYAX_RELEASE_STORE_PASSWORD, CUYAX_RELEASE_KEY_ALIAS, CUYAX_RELEASE_KEY_PASSWORD."
+            exit 1
+          fi
+
+          EFFECTIVE_PUB_TOKEN="${PUB_TOKEN:-$HUB_TOKEN}"
+          EFFECTIVE_HUB_TOKEN="${HUB_TOKEN:-$PUB_TOKEN}"
+          if [ -z "$EFFECTIVE_PUB_TOKEN" ]; then
+            echo "::error::Missing cross-repository publication token. Configure CUYAX_PUBLICATION_TOKEN (contents:write on itsmecuya/CUYAX and itsmecuya/cuyax) and DEVELOPER_HUB_DISPATCH_TOKEN (contents:write/dispatch on itsmecuya/itsme-cuya-developer-hub)."
+            exit 1
+          fi
+
+          check_repo_push() {
+            local repo="$1"
+            local token="$2"
+            local tmp_json
+            tmp_json="$(mktemp)"
+            local code
+            code="$(curl -sS -o "$tmp_json" -w "%{http_code}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${token}" \
+              "https://api.github.com/repos/${repo}")"
+            if [ "$code" != "200" ]; then
+              rm -f "$tmp_json"
+              echo "::error::Token cannot access ${repo} (HTTP ${code})."
+              return 1
+            fi
+            local can_push
+            can_push="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(str(bool(d.get("permissions",{}).get("push"))).lower())' "$tmp_json")"
+            rm -f "$tmp_json"
+            if [ "$can_push" != "true" ]; then
+              echo "::error::Token lacks contents:write (push) permission on ${repo}. Add CUYAX_PUBLICATION_TOKEN with write access to itsmecuya/CUYAX and itsmecuya/cuyax."
+              return 1
+            fi
+          }
+
+          check_repo_push "itsmecuya/CUYAX" "$EFFECTIVE_PUB_TOKEN"
+          check_repo_push "itsmecuya/cuyax" "$EFFECTIVE_PUB_TOKEN"
+          check_repo_push "itsmecuya/itsme-cuya-developer-hub" "$EFFECTIVE_HUB_TOKEN"
+
+          TAG="v${VERSION_NAME}"
+          TAG_CODE="$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${EFFECTIVE_PUB_TOKEN}" \
+            "https://api.github.com/repos/itsmecuya/CUYAX/releases/tags/${TAG}")"
+          if [ "$TAG_CODE" = "200" ]; then
+            echo "::error::Release tag ${TAG} already exists on itsmecuya/CUYAX. Refusing to silently overwrite an existing release."
+            exit 1
+          fi
+
+          {
+            echo "source_commit=${SOURCE_COMMIT}"
+            echo "short_commit=${SOURCE_COMMIT:0:8}"
+            echo "version_name=${VERSION_NAME}"
+            echo "version_code=${VERSION_CODE}"
+            echo "tag=${TAG}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: B. CI — Install dependencies, lint, scraper check, audit & JS tests
+        env:
+          CI: "true"
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run lint
+          npm run check:scrapers
+          npm audit --audit-level=high
+          npm test
+          npx cap sync android
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: B. CI — Android unit tests and lint
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon
+          ./gradlew :app:lintDebug --no-daemon
+
+      - name: C. Signed Build — Decode keystore, assembleRelease & bundleRelease
+        working-directory: android
+        env:
+          CUYAX_RELEASE_KEYSTORE_BASE64: ${{ secrets.CUYAX_RELEASE_KEYSTORE_BASE64 }}
+          CUYAX_RELEASE_STORE_PASSWORD: ${{ secrets.CUYAX_RELEASE_STORE_PASSWORD }}
+          CUYAX_RELEASE_KEY_ALIAS: ${{ secrets.CUYAX_RELEASE_KEY_ALIAS }}
+          CUYAX_RELEASE_KEY_PASSWORD: ${{ secrets.CUYAX_RELEASE_KEY_PASSWORD }}
+        run: |
+          set +x
+          KEYSTORE_PATH="$RUNNER_TEMP/cuyax-release.jks"
+          printf '%s' "$CUYAX_RELEASE_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          CUYAX_RELEASE_KEYSTORE_PATH="$KEYSTORE_PATH" ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+
+      - name: C. Signed Build — Clean up temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cuyax-release.jks"
+
+      - name: C. Signed Build — Verify APK identity & signing certificate SHA-256
+        working-directory: android
+        env:
+          INPUT_RUN_REASON: ${{ inputs.run_reason }}
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
+          test -n "$APK_PATH" && test -s "$APK_PATH"
+          test -s "$AAB_PATH"
+
+          APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$APKSIGNER" ]; then
+            CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK_PATH")"
+            CERT_SHA256="$(printf '%s\n' "$CERT_OUTPUT" | grep -i "SHA-256 digest:" | grep -Eo '([[:xdigit:]]{2}:){31}[[:xdigit:]]{2}|[[:xdigit:]]{64}' | head -n 1 | tr -d ':')"
+          else
+            CERT_SHA256="$(keytool -printcert -jarfile "$APK_PATH" | grep -i "SHA256:" | grep -Eo '([[:xdigit:]]{2}:){31}[[:xdigit:]]{2}|[[:xdigit:]]{64}' | head -n 1 | tr -d ':')"
+          fi
+
+          EXPECTED_CERT_SHA256="3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856"
+          NORMALIZED_CERT_SHA256="$(printf '%s' "$CERT_SHA256" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          if [ "$NORMALIZED_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Signing certificate mismatch. Expected $EXPECTED_CERT_SHA256, got $NORMALIZED_CERT_SHA256"
+            exit 1
+          fi
+
+          export CUYAX_CERT_SHA256="$NORMALIZED_CERT_SHA256"
+          export CUYAX_APK_PATH="$APK_PATH"
+          python3 - <<'PYEOF' > app/build/outputs/apk/release/release-build-metadata.json
+          import hashlib, json, os, re
+
+          apk_path = os.environ["CUYAX_APK_PATH"]
+          aab_path = "app/build/outputs/bundle/release/app-release.aab"
+          meta_path = "app/build/outputs/apk/release/output-metadata.json"
+          gradle_path = "app/build.gradle"
+          app_id = "unknown"
+          version_code = "unknown"
+          version_name = "unknown"
+          namespace = "com.mori.downloader"
+
+          def sha256_file(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(65536), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          with open(meta_path, "r", encoding="utf-8") as f:
+              data = json.load(f)
+          app_id = data.get("applicationId", app_id)
+          elements = data.get("elements") or []
+          if elements:
+              version_code = elements[0].get("versionCode", version_code)
+              version_name = elements[0].get("versionName", version_name)
+
+          with open(gradle_path, "r", encoding="utf-8") as f:
+              m = re.search(r'namespace\s*=\s*"([^"]+)"', f.read())
+              if m:
+                  namespace = m.group(1)
+
+          if app_id != "com.cuyax.app":
+              raise SystemExit(f"Release applicationId mismatch: {app_id}")
+
+          payload = {
+              "project": "CUYAX",
+              "buildVariant": "release",
+              "apkPath": os.path.abspath(apk_path),
+              "apkSizeBytes": os.path.getsize(apk_path),
+              "apkSha256": sha256_file(apk_path),
+              "aabPath": os.path.abspath(aab_path),
+              "aabSizeBytes": os.path.getsize(aab_path),
+              "aabSha256": sha256_file(aab_path),
+              "signingCertSha256": os.environ["CUYAX_CERT_SHA256"],
+              "namespace": namespace,
+              "packageId": app_id,
+              "versionCode": version_code,
+              "versionName": str(version_name),
+              "gitSha": os.environ.get("GITHUB_SHA", ""),
+              "workflowRunId": os.environ.get("GITHUB_RUN_ID", ""),
+              "runReason": os.environ.get("INPUT_RUN_REASON", ""),
+          }
+          print(json.dumps(payload, indent=2))
+          PYEOF
+
+      - name: D. Corresponding Source — Package and verify exact source commit archive
+        env:
+          SOURCE_COMMIT: ${{ steps.preflight.outputs.source_commit }}
+          VERSION_NAME: ${{ steps.preflight.outputs.version_name }}
+          VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist-source
+          ARCHIVE="CUYAX-corresponding-source-${SOURCE_COMMIT}.zip"
+          MANIFEST="CUYAX-source-manifest-${SOURCE_COMMIT}.txt"
+          git archive --format=zip --prefix="CUYAX-source-${SOURCE_COMMIT}/" "$SOURCE_COMMIT" -o "dist-source/$ARCHIVE"
+
+          ARCHIVE_PREFIX="CUYAX-source-${SOURCE_COMMIT}/"
+          mapfile -t HANDOFF_ENTRIES < <(unzip -Z1 "dist-source/$ARCHIVE" | grep -F "${ARCHIVE_PREFIX}public/handoff/" || true)
+          for HANDOFF_ENTRY in "${HANDOFF_ENTRIES[@]}"; do
+            zip -q -d "dist-source/$ARCHIVE" "$HANDOFF_ENTRY"
+          done
+
+          ARCHIVE_SHA256="$(sha256sum "dist-source/$ARCHIVE" | cut -d ' ' -f 1)"
+          CREATED_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          sed 's/^          //' > "dist-source/$MANIFEST" <<EOF
+          Product: CUYAX
+          Source repository: https://github.com/${GITHUB_REPOSITORY}
+          Public distribution repository: https://github.com/itsmecuya/CUYAX
+          Exact source commit: $SOURCE_COMMIT
+          Created at (UTC): $CREATED_UTC
+          Application ID: com.cuyax.app
+          Native namespace: com.mori.downloader
+          Version: $VERSION_NAME (versionCode $VERSION_CODE)
+          Archive: $ARCHIVE
+          Archive SHA-256: $ARCHIVE_SHA256
+          Artifact scope: Corresponding source archive only (this is not an APK or AAB).
+          Exclusions: Private signing keys, credentials, tokens, keystores, GitHub Secrets, .env files, public/handoff transfer packages, build outputs, and node_modules are excluded.
+          Primary license: GNU GPL version 3.0 or later (see LICENSE in archive).
+          Third-party & upstream notices: See THIRD_PARTY_NOTICES.md, LICENSE_AUDIT.md, and sbom.cdx.json in archive.
+          EOF
+
+          node scripts/verify-source-archive.mjs "dist-source/$ARCHIVE" "dist-source/$MANIFEST" "$SOURCE_COMMIT"
+          unzip -t "dist-source/$ARCHIVE" >/dev/null
+
+      - name: E. Capture real UI screenshots (when Chromium/Playwright is available)
+        env:
+          STRICT_SCREENSHOTS: ${{ inputs.require_screenshots }}
+        run: |
+          set -euo pipefail
+          if [ "$STRICT_SCREENSHOTS" = "true" ]; then
+            npx --yes playwright@1.52.0 install chromium || true
+            node scripts/capture-screenshots.mjs --strict
+          else
+            node scripts/capture-screenshots.mjs || echo "::warning::Screenshot capture skipped on runner without Chromium."
+          fi
+
+      - name: E. Stage public distribution, release assets, SHA256SUMS.txt & latest.json
+        id: stage
+        env:
+          SOURCE_COMMIT: ${{ steps.preflight.outputs.source_commit }}
+        run: |
+          set -euo pipefail
+          node scripts/prepare-public-release.mjs \
+            --metadata android/app/build/outputs/apk/release/release-build-metadata.json \
+            --source-commit "$SOURCE_COMMIT" \
+            --source-zip "dist-source/CUYAX-corresponding-source-${SOURCE_COMMIT}.zip" \
+            --source-manifest "dist-source/CUYAX-source-manifest-${SOURCE_COMMIT}.txt" \
+            --dist-src distribution \
+            --dist-dir "$RUNNER_TEMP/cuyax-public-dist" \
+            --release-stage "$RUNNER_TEMP/cuyax-release-assets" \
+            --latest-json "$RUNNER_TEMP/cuyax-latest.json" \
+            --release-notes "$RUNNER_TEMP/cuyax-release-notes.md" > "$RUNNER_TEMP/cuyax-release-summary.json"
+
+          (
+            cd "$RUNNER_TEMP/cuyax-release-assets"
+            sha256sum -c SHA256SUMS.txt
+          )
+
+          APK_SHA256="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/cuyax-release-summary.json','utf8')).apkSha256)")"
+          APK_URL="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/cuyax-release-summary.json','utf8')).apkUrl)")"
+          echo "apk_sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "apk_url=${APK_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: E-G. Sync public distribution repo, create GitHub Release & update latest.json
+        env:
+          PUB_TOKEN: ${{ secrets.CUYAX_PUBLICATION_TOKEN || secrets.DEVELOPER_HUB_DISPATCH_TOKEN }}
+          TAG: ${{ steps.preflight.outputs.tag }}
+          VERSION_NAME: ${{ steps.preflight.outputs.version_name }}
+          VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
+          SOURCE_COMMIT: ${{ steps.preflight.outputs.source_commit }}
+        run: |
+          set -euo pipefail
+          ASKPASS_SCRIPT="$(mktemp)"
+          cat > "$ASKPASS_SCRIPT" <<'EOF'
+          #!/usr/bin/env sh
+          case "$1" in
+            *Username*) printf '%s\n' "x-access-token" ;;
+            *) printf '%s\n' "$PUB_TOKEN" ;;
+          esac
+          EOF
+          chmod 700 "$ASKPASS_SCRIPT"
+          trap 'rm -f "$ASKPASS_SCRIPT"' EXIT
+
+          export GIT_ASKPASS="$ASKPASS_SCRIPT"
+          export GIT_TERMINAL_PROMPT=0
+
+          # 1. Sync root of itsmecuya/CUYAX
+          PUBLIC_CLONE="$RUNNER_TEMP/repo-public"
+          git clone --branch main "https://github.com/itsmecuya/CUYAX.git" "$PUBLIC_CLONE"
+          cd "$PUBLIC_CLONE"
+          git config user.name "itsmecuya-release-bot"
+          git config user.email "release-bot@users.noreply.github.com"
+          cp -R "$RUNNER_TEMP/cuyax-public-dist/." "$PUBLIC_CLONE/"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "release: publish CUYAX ${TAG} (Build ${VERSION_CODE}) from ${SOURCE_COMMIT:0:8}"
+            git push origin main
+          fi
+
+          # 2. Create official GitHub Release on itsmecuya/CUYAX and upload assets
+          RELEASE_PAYLOAD="$(jq -n \
+            --arg tag "$TAG" \
+            --arg name "CUYAX ${TAG} (Build ${VERSION_CODE})" \
+            --rawfile body "$RUNNER_TEMP/cuyax-release-notes.md" \
+            '{tag_name: $tag, target_commitish: "main", name: $name, body: $body, draft: false, prerelease: false}')"
+
+          RELEASE_RESP="$(mktemp)"
+          trap 'rm -f "$ASKPASS_SCRIPT" "$RELEASE_RESP"' EXIT
+          HTTP_CODE="$(curl -sS -o "$RELEASE_RESP" -w "%{http_code}" \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${PUB_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.github.com/repos/itsmecuya/CUYAX/releases" \
+            -d "$RELEASE_PAYLOAD")"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::Failed to create GitHub Release on itsmecuya/CUYAX (HTTP $HTTP_CODE)."
+            cat "$RELEASE_RESP" || true
+            exit 1
+          fi
+
+          UPLOAD_URL="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upload_url"].split("{")[0])' "$RELEASE_RESP")"
+          for ASSET_FILE in "$RUNNER_TEMP/cuyax-release-assets/"*; do
+            ASSET_NAME="$(basename "$ASSET_FILE")"
+            UP_CODE="$(curl -sS -o /dev/null -w "%{http_code}" \
+              -X POST \
+              -H "Authorization: Bearer ${PUB_TOKEN}" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @"$ASSET_FILE" \
+              "${UPLOAD_URL}?name=${ASSET_NAME}")"
+            if [ "$UP_CODE" -lt 200 ] || [ "$UP_CODE" -ge 300 ]; then
+              echo "::error::Failed uploading asset ${ASSET_NAME} (HTTP ${UP_CODE})."
+              exit 1
+            fi
+          done
+
+          # 3. Publish real latest.json to itsmecuya/cuyax
+          FEED_CLONE="$RUNNER_TEMP/repo-feed"
+          git clone --branch main "https://github.com/itsmecuya/cuyax.git" "$FEED_CLONE"
+          cd "$FEED_CLONE"
+          git config user.name "itsmecuya-release-bot"
+          git config user.email "release-bot@users.noreply.github.com"
+          cp "$RUNNER_TEMP/cuyax-latest.json" "$FEED_CLONE/latest.json"
+          git add latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "feed: update latest.json to ${TAG} (Build ${VERSION_CODE})"
+            git push origin main
+          fi
+
+      - name: H. Developer Hub — Dispatch release notification
+        env:
+          HUB_TOKEN: ${{ secrets.DEVELOPER_HUB_DISPATCH_TOKEN || secrets.CUYAX_PUBLICATION_TOKEN }}
+          TAG: ${{ steps.preflight.outputs.tag }}
+          VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
+          APK_SHA256: ${{ steps.stage.outputs.apk_sha256 }}
+          APK_URL: ${{ steps.stage.outputs.apk_url }}
+        run: |
+          set -euo pipefail
+          PAYLOAD="$(jq -n \
+            --arg tag "$TAG" \
+            --arg version_code "$VERSION_CODE" \
+            --arg apk_sha256 "$APK_SHA256" \
+            --arg apk_url "$APK_URL" \
+            --arg release_url "https://github.com/itsmecuya/CUYAX/releases/tag/${TAG}" \
+            '{
+              event_type: "product-release-published",
+              client_payload: {
+                product: "CUYAX",
+                repository: "itsmecuya/CUYAX",
+                tag: $tag,
+                version_code: ($version_code | tonumber),
+                apk_url: $apk_url,
+                apk_sha256: $apk_sha256,
+                release_url: $release_url
+              }
+            }')"
+          CODE="$(curl -sS -o /dev/null -w "%{http_code}" \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${HUB_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.github.com/repos/itsmecuya/itsme-cuya-developer-hub/dispatches" \
+            -d "$PAYLOAD")"
+          if [ "$CODE" -lt 200 ] || [ "$CODE" -ge 300 ]; then
+            echo "::error::Developer Hub dispatch failed (HTTP ${CODE})."
+            exit 1
+          fi
+          echo "Dispatched Developer Hub update for CUYAX ${TAG} (HTTP ${CODE})."
+
+      - name: I. Final Verification — Verify public README, APK download & live latest.json
+        env:
+          TAG: ${{ steps.preflight.outputs.tag }}
+          APK_SHA256: ${{ steps.stage.outputs.apk_sha256 }}
+          APK_URL: ${{ steps.stage.outputs.apk_url }}
+        run: |
+          set -euo pipefail
+          sleep 5
+          curl -fsSLI "$APK_URL" | head -n 5
+          curl -fsSL "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/README.md" | grep -Fq "CUYAX ${TAG}"
+          LIVE_FEED="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json")"
+          echo "$LIVE_FEED" | python3 -c 'import json,os,sys; d=json.load(sys.stdin); assert d["sha256"]==os.environ["APK_SHA256"] and d["apkUrl"]==os.environ["APK_URL"], f"Feed mismatch: {d}"; print("Verified live latest.json & APK SHA-256 match.")'

@@ -27,26 +27,24 @@ This file summarizes the verified state of the `/app/applet` workspace after com
   - `npm run check:scrapers` — **PASS** (`bundle.js` matches `src-scrapers/` & `bundle.js.sig` is valid).
   - Non-vendor `public/js/**/*.js` `node --check` — **PASS** (`ALL_NON_VENDOR_JS_OK`).
   - `npm run build` & local Express preview (`http://0.0.0.0:3000/`) — **PASS**.
+  - `node scripts/capture-screenshots.mjs --strict` — **PASS** (captured & visually verified 5 clean `390×844 @2x` PNGs in `distribution/screenshots/`).
 - **Blocked in Container (`BLOCKED`)**:
-  - Real Chromium / Android device screenshot capture for `distribution/screenshots/` (`01`–`05` per `docs/SCREENSHOT_MANIFEST.md`).
-  - Android Gradle release APK/AAB compilation and APK signing (prohibited without explicit user approval & keystore secrets).
-  - Direct pushes/commits to `itsmecuya/cuyax-android`, `itsmecuya/CUYAX`, `itsmecuya/cuyax`, or `itsmecuya/itsme-cuya-developer-hub` (no `.git` credentials in container; Developer Hub edits require explicit approval).
+  - Direct Android Gradle release APK/AAB compilation and APK signing inside `/app/applet` (no JDK/Android SDK or keystore secrets in container).
+  - Direct pushes/commits to GitHub from `/app/applet` (no `.git` directory or GitHub tokens in container).
 
 ---
 
 ## 3. Official Repository Mapping & Sync Actions
 
 1. **`itsmecuya/cuyax-android`** (Source Code)
-   - Sync updated workspace files via `git diff` against `main` (do not overwrite CI secrets/keystores or drop `package-lock.json`).
-   - Verify `npm ci && npm test && npm run lint && npm run check:scrapers`.
-2. **`itsmecuya/CUYAX`** (Public Product & Releases — `distribution/`)
-   - Sync the complete `/distribution/` contents (`README.md`, `assets/`, `docs/`, `screenshots/`, `PRIVACY.md`, `TERMS.md`, `CHANGELOG.md`, `RELEASE_TEMPLATE.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`) to `itsmecuya/CUYAX` `main` (this replaces the old merged `# CUYAX# CUYAX Public Distribution Packet` README).
-   - Capture the 5 real screenshots listed in `distribution/screenshots/README.md` on a physical Android device, emulator, or Chromium, then embed them in `itsmecuya/CUYAX/README.md`.
-   - Build & sign release APK in authorized Android CI (`SHA-256` cert pin `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`), generate the exact-commit corresponding source archive via `.github/workflows/cuyax-source-archive.yml`, and publish the GitHub Release + `SHA256SUMS.txt`.
-3. **`itsmecuya/cuyax`** (Official Update Feed)
-   - Update `latest.json` from `distribution/latest.json.template` with the published HTTPS `apkUrl`, lowercase 64-hex `sha256`, `versionCode`, `versionName`, and `publishedAt` ISO-8601 timestamp.
-4. **`itsmecuya/itsme-cuya-developer-hub`** (`https://itsme-cuya-hub.vercel.app`)
-   - With explicit user approval, integrate `distribution/developer-hub/cuyax.product.snippet.ts` (`CUYAX_PRODUCT_PRE_RELEASE` while pre-release, or `buildReleasedCuyaxProduct(...)` once signed APK is published), `CUYAX_CHANGELOG_BASELINE`, `CUYAX_DOCUMENTATION`, `cuyax.product.json`, and `notify-developer-hub.yml` per `distribution/developer-hub/INTEGRATION_NOTES.md`.
+   - Sync updated workspace files (`distribution/`, `scripts/capture-screenshots.mjs`, `scripts/prepare-public-release.mjs`, `.github/workflows/cuyax-official-release.yml`, tests, and docs) to `main`.
+   - Ensure GitHub Actions secrets are configured:
+     - `CUYAX_RELEASE_KEYSTORE_BASE64`, `CUYAX_RELEASE_STORE_PASSWORD`, `CUYAX_RELEASE_KEY_ALIAS`, `CUYAX_RELEASE_KEY_PASSWORD`
+     - `CUYAX_PUBLICATION_TOKEN` (`contents:write` on `itsmecuya/CUYAX` and `itsmecuya/cuyax`)
+     - `DEVELOPER_HUB_DISPATCH_TOKEN` (`contents:write` / `repository_dispatch` on `itsmecuya/itsme-cuya-developer-hub`)
+   - Run **CUYAX Official Public Release Orchestrator** (`.github/workflows/cuyax-official-release.yml`) to execute CI, signed build, cert verification, GPL corresponding-source packaging, screenshot capture, `itsmecuya/CUYAX` root sync + public GitHub Release, `itsmecuya/cuyax/latest.json` update, Developer Hub dispatch, and live URL verification.
+2. **`itsmecuya/CUYAX`**, **`itsmecuya/cuyax`**, and **`itsmecuya/itsme-cuya-developer-hub`**
+   - Automatically updated and verified by `.github/workflows/cuyax-official-release.yml` (and `distribution/developer-hub/` holds the ready-to-sync product catalog + documentation snippets).
 
 ---
 

@@ -200,7 +200,11 @@ class DownloadBubbleManager {
     });
 
     document.addEventListener("click", (e) => {
-      if (this.isOpen && !this.container.contains(e.target)) {
+      if (
+        this.isOpen &&
+        !this.container.contains(e.target) &&
+        !e.target.closest?.("#homeQueueChip")
+      ) {
         this.closeDropup();
       }
     });

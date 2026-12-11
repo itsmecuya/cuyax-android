@@ -93,10 +93,47 @@
     "System Diagnostics probing 20 endpoints with automatic credential/token redaction and adaptive Obsidian Dark / Daylight Light themes across 11 languages",
     "Verified Android auto-updater reading itsmecuya/cuyax/main/latest.json with HTTPS host allowlist, SHA-256 verification, and signing certificate pinning"
   ],
-  "screenshots": [],
+  "screenshots": [
+    {
+      "id": "cuyax-splash-theme",
+      "src": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/01-splash-and-theme.png",
+      "alt": "CUYAX splash screen and adaptive Obsidian-Black & Electric Pink theme",
+      "caption": "Splash & Adaptive Theme — Obsidian-Black & Electric Pink identity with system theme support.",
+      "aspectRatio": "9:16"
+    },
+    {
+      "id": "cuyax-home-capture",
+      "src": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/02-home-capture-deck.png",
+      "alt": "CUYAX home direct capture deck with live 18-platform URL detection",
+      "caption": "Direct Capture — Live 18-platform URL detection, Paste/Analyze controls, and Batch mode.",
+      "aspectRatio": "9:16"
+    },
+    {
+      "id": "cuyax-download-queue",
+      "src": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/03-download-bubble-queue.png",
+      "alt": "CUYAX floating download bubble showing concurrent queue",
+      "caption": "Download Queue — Persistent concurrent slots, priority promotion, and pause/cancel controls.",
+      "aspectRatio": "9:16"
+    },
+    {
+      "id": "cuyax-settings-diagnostics",
+      "src": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/04-settings-and-diagnostics.png",
+      "alt": "CUYAX System Diagnostics view inside Settings",
+      "caption": "System Diagnostics — Endpoint connectivity checks with automatic token and credential redaction.",
+      "aspectRatio": "9:16"
+    },
+    {
+      "id": "cuyax-about-developer",
+      "src": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/05-about-developer-and-qris.png",
+      "alt": "CUYAX About Developer profile for Surya Alfarizky and QRIS donation card",
+      "caption": "About Developer — Surya Alfarizky (@ITSME.CUYA) official channels and QRIS support card.",
+      "aspectRatio": "9:16"
+    }
+  ],
   "screenshotManifest": {
-    "captured": false,
-    "reason": "Container lacks headless Chromium and Android emulator; awaiting physical device/emulator or desktop Chromium capture.",
+    "captured": true,
+    "count": 5,
+    "method": "scripts/capture-screenshots.mjs (live Chromium 390x844 @2x)",
     "targets": [
       "distribution/screenshots/01-splash-and-theme.png",
       "distribution/screenshots/02-home-capture-deck.png",

@@ -197,6 +197,7 @@
   "label-max-retry": "最大リトライ数",
   "label-modal-error": "モーダルの表示に失敗しました",
   "label-offline": "オフライン",
+  "diag-online": "オンライン",
   "label-opening-wa": "WhatsAppを開いています...",
   "label-option": "オプション",
   "label-overwrite-files": "重複ファイル",

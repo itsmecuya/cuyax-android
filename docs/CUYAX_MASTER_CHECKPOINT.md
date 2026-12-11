@@ -43,9 +43,13 @@
   - Updated `distribution/developer-hub/cuyax.product.snippet.ts`
   - Added `distribution/developer-hub/notify-developer-hub.yml`
   - Updated `distribution/developer-hub/INTEGRATION_NOTES.md` & `distribution/developer-hub/README.md`
+- **Release Orchestration & Automation (Added)**:
+  - `.github/workflows/cuyax-official-release.yml` (A–I pipeline: Preflight + cross-repo token permission gate `CUYAX_PUBLICATION_TOKEN`/`DEVELOPER_HUB_DISPATCH_TOKEN`, CI, signed APK/AAB + cert verification, exact-commit corresponding source archive, Chromium screenshot capture, root sync to `itsmecuya/CUYAX`, public GitHub Release upload + `SHA256SUMS.txt`, live `itsmecuya/cuyax/latest.json` publication, `product-release-published` dispatch to `itsmecuya/itsme-cuya-developer-hub`, and post-publish verification).
+  - `scripts/capture-screenshots.mjs` and `scripts/prepare-public-release.mjs`.
+  - Updated `distribution/README.md` with dynamic GitHub release badges, `releases/latest` CTA, and release/screenshot automation markers.
 - **Tests & Checkpoints**:
-  - Added `test/distribution_and_hub.test.mjs` and registered in `test/runner.js`
-  - Updated `docs/CUYAX_MASTER_CHECKPOINT.md` and `AI_STUDIO_CONTINUATION.md`
+  - Added `test/distribution_and_hub.test.mjs` (including `preparePublicRelease` end-to-end temp simulation) and registered in `test/runner.js`
+  - Updated `test/release_workflows.test.mjs`, `RELEASE_RUNBOOK.md`, `docs/CUYAX_MASTER_CHECKPOINT.md`, and `AI_STUDIO_CONTINUATION.md`
   - Normalized runtime environment (`PORT=3000` in `.env.example`, removed `bun.lock` in favor of npm)
 
 ---
@@ -54,15 +58,15 @@
 
 | Check | Status | Details |
 |---|---|---|
-| `npm test` (`node test/runner.js`) | **PASS (`exit 0`)** | **23/23** test modules passed, including `distribution_and_hub.test.mjs` (relative link resolution, metadata consistency, pre-release honesty, TypeScript snippet compilation via `esbuild`, workflow validation). |
+| `npm test` (`node test/runner.js`) | **PASS (`exit 0`)** | **23/23** test modules passed, including `distribution_and_hub.test.mjs` and `release_workflows.test.mjs`. |
 | `npm run lint` | **PASS (`exit 0`)** | Core `server.js` and primary web modules pass `node --check`. |
-| Non-vendor `public/js/**/*.js` syntax check | **PASS (`exit 0`)** | `ALL_NON_VENDOR_JS_OK`. |
+| Non-vendor `public/js/**/*.js` & `scripts/*.mjs` syntax check | **PASS (`exit 0`)** | `ALL_NON_VENDOR_JS_OK`. |
 | `npm run check:scrapers` | **PASS (`exit 0`)** | `bundle.js matches src-scrapers/` and `bundle.js.sig is valid`. |
 | `npm run build` | **PASS (`exit 0`)** | Static web assets ready in `public/`. |
-| Web preview server (`server.js` on port `3000`) | **PASS** | HTTP `200 OK` on `/` and `/js/app.js`. |
-| Live headless browser DOM / real screenshots | **BLOCKED** | Container lacks Chromium/Playwright binaries; real screenshots must be captured on physical Android device, emulator, or desktop Chromium per `distribution/screenshots/README.md`. |
-| Android APK/AAB Gradle build & signing | **BLOCKED** | Prohibited without explicit user approval and release keystore secrets; run in authorized Android build/CI environment. |
-| GitHub push / Release publishing / Developer Hub deploy | **BLOCKED** | Workspace has no `.git` credentials or explicit push/release approval; sync manually using `public/handoff/HANDOFF_INSTRUCTIONS.md`. |
+| Web preview server (`server.js` on port `3000`) | **PASS** | HTTP `200 OK` on `/` and `/js/app.js` (also preview-validated by user). |
+| Live headless Chromium screenshots (`scripts/capture-screenshots.mjs --strict`) | **PASS (`exit 0`)** | Captured & visually verified 5 clean 390x844 (`@2x`) PNGs (`01-splash-and-theme.png` to `05-about-developer-and-qris.png`); fixed `#homeQueueChip` outside-click close race and missing `diag-online` i18n key across all 11 locales. |
+| Android APK/AAB Gradle build & signing | **BLOCKED (Container)** | Container lacks JDK/Android SDK/signing secrets; automated in `.github/workflows/cuyax-official-release.yml`. |
+| GitHub push / Release / `latest.json` / Developer Hub live dispatch | **BLOCKED (Container)** | Container lacks `.git`, `gh` CLI, and GitHub tokens; trigger `cuyax-official-release.yml` on `itsmecuya/cuyax-android` with `CUYAX_PUBLICATION_TOKEN` + `DEVELOPER_HUB_DISPATCH_TOKEN`. |
 
 ---
 
@@ -79,11 +83,9 @@ Legacy/forbidden slug `itsme-cuya/cuyax` remains absent from all active code, ma
 
 ---
 
-## 5. Instructions for Resuming Work (New AI Studio Session or Maintainer)
+## 5. Instructions for Resuming Work (Maintainer / GitHub Actions Execution)
 
-Do **not** restart Phases 1–7. Resume directly from post-checkpoint release execution:
-1. Sync `/distribution/` contents into `itsmecuya/CUYAX` (replacing the old merged `# CUYAX# CUYAX Public Distribution Packet` README).
-2. Capture the 5 real screenshots listed in `distribution/screenshots/README.md` (`01`–`05`) on device/emulator/Chromium and embed them in `itsmecuya/CUYAX/README.md`.
-3. Run Android CI, build & sign `CUYAX v1.0.0.apk` with the pinned signing certificate, generate the exact-commit GPL-3.0 corresponding-source archive via `.github/workflows/cuyax-source-archive.yml`, and publish the GitHub Release on `itsmecuya/CUYAX`.
-4. Populate `itsmecuya/cuyax/main/latest.json` from `distribution/latest.json.template` with the real `apkUrl` and 64-hex `sha256`.
-5. Apply `distribution/developer-hub/` (`cuyax.product.snippet.ts` + `notify-developer-hub.yml` + assets) into `itsmecuya/itsme-cuya-developer-hub` and `itsmecuya/CUYAX` once approved.
+Do **not** restart Phases 1–7. All code, tests, docs, verified screenshots, and orchestration workflows are complete in this workspace:
+1. Sync `/app/applet` changes into `itsmecuya/cuyax-android` (`main`), including `.github/workflows/cuyax-official-release.yml`, `scripts/`, `distribution/`, `public/`, and tests.
+2. Verify signing secrets + `CUYAX_PUBLICATION_TOKEN` (`contents:write` on `itsmecuya/CUYAX` and `itsmecuya/cuyax`) + `DEVELOPER_HUB_DISPATCH_TOKEN` (`repository_dispatch` on `itsmecuya/itsme-cuya-developer-hub`) are configured in `itsmecuya/cuyax-android` repository secrets.
+3. Dispatch **CUYAX Official Public Release Orchestrator** (`.github/workflows/cuyax-official-release.yml`) on `itsmecuya/cuyax-android` to build/sign `CUYAX-v1.0.0.apk`, verify signing cert SHA-256, create the exact-commit GPL-3.0 source archive, sync `distribution/` into `itsmecuya/CUYAX`, publish GitHub Release + `SHA256SUMS.txt`, update `itsmecuya/cuyax/latest.json`, dispatch Developer Hub, and validate live HTTP endpoints.

@@ -184,6 +184,7 @@ export default {
   "label-max-retry": "Número máximo de reintentos",
   "label-modal-error": "Error al abrir la ventana",
   "label-offline": "SIN CONEXIÓN",
+  "diag-online": "En línea",
   "label-opening-wa": "Abriendo WhatsApp...",
   "label-option": "Opción",
   "label-overwrite-files": "Archivos duplicados",

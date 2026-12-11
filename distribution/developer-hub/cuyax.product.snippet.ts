@@ -91,6 +91,44 @@ export interface CuyaxDeveloperHubProduct {
 
 const CUYAX_RAW_BASE = 'https://raw.githubusercontent.com/itsmecuya/CUYAX/main';
 
+export const CUYAX_VERIFIED_SCREENSHOTS: CuyaxDeveloperHubProduct['screenshots'] = [
+  {
+    id: 'cuyax-splash-theme',
+    src: `${CUYAX_RAW_BASE}/screenshots/01-splash-and-theme.png`,
+    alt: 'CUYAX splash screen and adaptive Obsidian-Black & Electric Pink theme',
+    caption: 'Splash & Adaptive Theme — Obsidian-Black & Electric Pink identity with system theme support.',
+    aspectRatio: '9:16',
+  },
+  {
+    id: 'cuyax-home-capture',
+    src: `${CUYAX_RAW_BASE}/screenshots/02-home-capture-deck.png`,
+    alt: 'CUYAX home direct capture deck with live 18-platform URL detection',
+    caption: 'Direct Capture — Live 18-platform URL detection, Paste/Analyze controls, and Batch mode.',
+    aspectRatio: '9:16',
+  },
+  {
+    id: 'cuyax-download-queue',
+    src: `${CUYAX_RAW_BASE}/screenshots/03-download-bubble-queue.png`,
+    alt: 'CUYAX floating download bubble showing concurrent queue',
+    caption: 'Download Queue — Persistent concurrent slots, priority promotion, and pause/cancel controls.',
+    aspectRatio: '9:16',
+  },
+  {
+    id: 'cuyax-settings-diagnostics',
+    src: `${CUYAX_RAW_BASE}/screenshots/04-settings-and-diagnostics.png`,
+    alt: 'CUYAX System Diagnostics view inside Settings',
+    caption: 'System Diagnostics — Endpoint connectivity checks with automatic token and credential redaction.',
+    aspectRatio: '9:16',
+  },
+  {
+    id: 'cuyax-about-developer',
+    src: `${CUYAX_RAW_BASE}/screenshots/05-about-developer-and-qris.png`,
+    alt: 'CUYAX About Developer profile for Surya Alfarizky and QRIS donation card',
+    caption: 'About Developer — Surya Alfarizky (@ITSME.CUYA) official channels and QRIS support card.',
+    aspectRatio: '9:16',
+  },
+];
+
 /**
  * Active pre-release catalog entry compliant with `validateProductCatalog`.
  */
@@ -123,7 +161,7 @@ export const CUYAX_PRODUCT_PRE_RELEASE: CuyaxDeveloperHubProduct = {
     'System Diagnostics probing 20 endpoints with automatic credential/token redaction and adaptive Obsidian Dark / Daylight Light themes across 11 languages',
     'Verified Android auto-updater consuming itsmecuya/cuyax/main/latest.json with HTTPS host allowlist, SHA-256 check, and signing certificate pinning',
   ],
-  screenshots: [],
+  screenshots: CUYAX_VERIFIED_SCREENSHOTS,
   version: null,
   versionCode: null,
   apkSize: null,
@@ -145,7 +183,7 @@ export const CUYAX_PRODUCT_PRE_RELEASE: CuyaxDeveloperHubProduct = {
   compatibilityNotes:
     'Android 7.0+ (minSdk 24, targetSdk 35) across arm64-v8a, armeabi-v7a, and x86_64. YouTube is under HTTP 403 maintenance and SoundCloud relies partially on HLS (.m3u8).',
   roadmapNote:
-    'Public distribution docs and Developer Hub metadata prepared; awaiting physical Android QA, real screenshot capture, signed v1.0.0 APK, and GPL-3.0 corresponding-source archive.',
+    'Public distribution docs, 5 verified UI screenshots, and Developer Hub metadata prepared; awaiting signed v1.0.0 APK and GPL-3.0 corresponding-source archive publication.',
   versionHistory: [],
 };
 
@@ -175,7 +213,7 @@ export function buildReleasedCuyaxProduct(release: {
     featured: true,
     recentlyUpdated: true,
     githubRepo: 'itsmecuya/CUYAX',
-    screenshots: release.screenshots || [],
+    screenshots: release.screenshots || CUYAX_VERIFIED_SCREENSHOTS,
     version: release.version,
     versionCode: release.versionCode,
     apkSize: release.apkSize,

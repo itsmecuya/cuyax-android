@@ -119,8 +119,10 @@ Combine into a clean staging folder and generate unified `SHA256SUMS.txt`:
 - `THIRD_PARTY_NOTICES.md`
 - `SHA256SUMS.txt` (generated across every uploaded release file and verified via `sha256sum -c SHA256SUMS.txt`)
 
-### 14. Publish to `itsmecuya/CUYAX`
-Only after Steps 1–13 pass without blockers, create the public GitHub Release on `https://github.com/itsmecuya/CUYAX/releases` using `RELEASE_NOTES_v1.0.0.md` (with verified checksums filled in). Never expose `itsmecuya/cuyax-android` CI signing variables, keystores, or workflow secrets.
+### 14. Publish to `itsmecuya/CUYAX`, `itsmecuya/cuyax` & Developer Hub
+Only after Steps 1–13 pass without blockers, publish via either:
+- **Automated End-to-End Orchestrator**: Run `.github/workflows/cuyax-official-release.yml` (`gh workflow run cuyax-official-release.yml --repo itsmecuya/cuyax-android --ref main`) using `CUYAX_PUBLICATION_TOKEN` (`contents:write` on `itsmecuya/CUYAX` and `itsmecuya/cuyax`) and `DEVELOPER_HUB_DISPATCH_TOKEN` (`itsmecuya/itsme-cuya-developer-hub`).
+- **Manual Publication**: Create the public GitHub Release on `https://github.com/itsmecuya/CUYAX/releases` using `RELEASE_NOTES_v1.0.0.md` (with verified checksums filled in), update `latest.json` on `itsmecuya/cuyax`, and apply `distribution/developer-hub/` to `itsmecuya/itsme-cuya-developer-hub`. Never expose `itsmecuya/cuyax-android` CI signing variables, keystores, or workflow secrets.
 
 ---
 

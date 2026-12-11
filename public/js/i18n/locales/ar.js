@@ -180,6 +180,7 @@ export default {
   "label-max-retry": "الحد الأقصى للمحاولات",
   "label-modal-error": "خطأ في فتح النافذة المنبثقة",
   "label-offline": "غير متصل",
+  "diag-online": "متصل",
   "label-opening-wa": "جارٍ فتح واتساب...",
   "label-option": "الخيار",
   "label-overwrite-files": "الملفات المكررة",

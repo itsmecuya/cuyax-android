@@ -180,6 +180,7 @@ export default {
   "label-max-retry": "Max na Bilang ng Pagsubok",
   "label-modal-error": "Error sa pagbubukas ng modal",
   "label-offline": "WALANG INTERNET",
+  "diag-online": "Online",
   "label-opening-wa": "Binubuksan ang WhatsApp...",
   "label-option": "Opsyon",
   "label-overwrite-files": "Mga Duplicate na File",

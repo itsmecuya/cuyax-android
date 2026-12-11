@@ -184,6 +184,7 @@ export default {
   "label-max-retry": "Maks Percobaan Ulang",
   "label-modal-error": "Gagal membuka modal",
   "label-offline": "OFFLINE",
+  "diag-online": "Online",
   "label-opening-wa": "Membuka WhatsApp...",
   "label-option": "Opsi",
   "label-overwrite-files": "File Duplikat",

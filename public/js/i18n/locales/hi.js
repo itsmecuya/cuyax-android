@@ -180,6 +180,7 @@ export default {
   "label-max-retry": "अधिकतम रीट्राई",
   "label-modal-error": "मॉडल खोलने में त्रुटि",
   "label-offline": "ऑफ़लाइन",
+  "diag-online": "ऑनलाइन",
   "label-opening-wa": "व्हाट्सएप खोला जा रहा है...",
   "label-option": "विकल्प",
   "label-overwrite-files": "डुप्लिकेट फ़ाइलें",

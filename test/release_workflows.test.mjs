@@ -98,4 +98,25 @@ assert.ok(
   "RELEASE_NOTES_v1.0.0.md must contain release title, required notice files, and honest platform notes",
 );
 
+// 6. Official release orchestrator must handle cross-repo publication, tokens, checksums, feed, and Developer Hub
+const officialReleaseYml = read(".github/workflows/cuyax-official-release.yml");
+for (const token of [
+  "CUYAX_PUBLICATION_TOKEN",
+  "DEVELOPER_HUB_DISPATCH_TOKEN",
+  "CUYAX_RELEASE_KEYSTORE_BASE64",
+  "3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856",
+  "scripts/prepare-public-release.mjs",
+  "scripts/capture-screenshots.mjs",
+  "scripts/verify-source-archive.mjs",
+  "itsmecuya/CUYAX",
+  "itsmecuya/cuyax",
+  "itsmecuya/itsme-cuya-developer-hub",
+  "sha256sum -c SHA256SUMS.txt",
+]) {
+  assert.ok(
+    officialReleaseYml.includes(token),
+    `cuyax-official-release.yml must include ${token}`,
+  );
+}
+
 console.log("CUYAX release engineering workflow and documentation checks passed!");

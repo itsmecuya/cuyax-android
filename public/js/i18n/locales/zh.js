@@ -184,6 +184,7 @@ export default {
   "label-max-retry": "最大重试次数",
   "label-modal-error": "无法打开弹窗",
   "label-offline": "离线",
+  "diag-online": "在线",
   "label-opening-wa": "正在打开 WhatsApp...",
   "label-option": "选项",
   "label-overwrite-files": "重复文件",
