@@ -4,8 +4,7 @@
 | Role | Canonical URL / Slug | Notes |
 |---|---|---|
 | Source Code & Development (Public) | `https://github.com/itsmecuya/cuyax-android` | Active source repository; not exposed as update feed or end-user APK release hub |
-| Official Update Manifest Feed | `https://github.com/itsmecuya/cuyax` | Hosts `latest.json` read via `raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json` |
-| Public Releases & Documentation | `https://github.com/itsmecuya/CUYAX` | Public README, release tags, APK assets |
+| Public Releases, Documentation & Update Feed | `https://github.com/itsmecuya/CUYAX` | Single public distribution target: README, docs, release tags, APK assets, AND `latest.json` (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`; `itsmecuya/CUYAX` and `itsmecuya/cuyax` are the same repository) |
 | Developer Hub Source | `https://github.com/itsmecuya/itsme-cuya-developer-hub` | Companion product catalog |
 | Developer Hub Website | `https://itsme-cuya-hub.vercel.app` | Live product showcase |
 | Developer GitHub Profile | `https://github.com/itsmecuya` | Author profile (`SURYA ALFARIZKY` / `@ITSME.CUYA`) |

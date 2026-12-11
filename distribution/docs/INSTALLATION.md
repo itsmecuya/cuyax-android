@@ -21,7 +21,7 @@
    ```bash
    sha256sum -c SHA256SUMS.txt
    ```
-   Atau di Android / Windows / macOS, bandingkan hash SHA-256 berkas APK dengan nilai 64 karakter hex pada `SHA256SUMS.txt` dan [`latest.json`](https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json).
+   Atau di Android / Windows / macOS, bandingkan hash SHA-256 berkas APK dengan nilai 64 karakter hex pada `SHA256SUMS.txt` dan [`latest.json`](https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json).
 4. *(Opsional untuk verifikasi lanjutan)* Pastikan sidik jari sertifikat penandatangan APK cocok dengan pin sertifikat resmi CUYAX:
    ```text
    3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856

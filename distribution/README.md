@@ -24,7 +24,7 @@ Pengunduh media Android berarsitektur <em>local-first</em> dengan identitas <str
   <a href="docs/USER_GUIDE.md">Panduan</a> ·
   <a href="docs/COMPATIBILITY.md">Kompatibilitas</a> ·
   <a href="https://github.com/itsmecuya/cuyax-android">Source Code</a> ·
-  <a href="https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json">Update Feed</a>
+  <a href="https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json">Update Feed</a>
 </p>
 
 ---
@@ -45,7 +45,7 @@ Pengunduh media Android berarsitektur <em>local-first</em> dengan identitas <str
 7. [Sistem Auto-Update & Keamanan](#sistem-auto-update--keamanan)
 8. [FAQ & Pemecahan Masalah](#faq--pemecahan-masalah)
 9. [Privasi & Keamanan Data](#privasi--keamanan-data)
-10. [Changelog & Ekosistem 4 Repositori](#changelog--ekosistem-4-repositori)
+10. [Changelog & Ekosistem Repositori Resmi](#changelog--ekosistem-repositori-resmi)
 11. [Dokumentasi Lengkap](#dokumentasi-lengkap)
 12. [Pengembang, Komunitas & Dukungan](#pengembang-komunitas--dukungan)
 13. [Lisensi & Atribusi Upstream](#lisensi--atribusi-upstream)
@@ -159,7 +159,7 @@ Panduan lengkap tersedia di [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 ## Sistem Auto-Update & Keamanan
 
 CUYAX memeriksa pembaruan secara otomatis setiap **12 jam** (atau manual via **Settings → Check for Updates**):
-- **Feed Versi Resmi**: [`https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json`](https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json)
+- **Feed Versi Resmi**: [`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`](https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json) *(berada pada repositori distribusi yang sama: `itsmecuya/CUYAX`)*
 - **Halaman Rilis Resmi**: [`https://github.com/itsmecuya/CUYAX/releases`](https://github.com/itsmecuya/CUYAX/releases)
 
 Sebelum installer sistem dijalankan, kode native Android (`MainActivity.java`) memverifikasi:
@@ -187,15 +187,14 @@ Rincian lengkap tersedia di [docs/UPDATE_GUIDE.md](docs/UPDATE_GUIDE.md).
 
 ---
 
-## Changelog & Ekosistem 4 Repositori
+## Changelog & Ekosistem Repositori Resmi
 
 - **Riwayat Versi**: Lihat [CHANGELOG.md](CHANGELOG.md) serta catatan tiap rilis pada [GitHub Releases](https://github.com/itsmecuya/CUYAX/releases).
 
 | Repositori / URL | Fungsi Resmi |
 |---|---|
 | [`itsmecuya/cuyax-android`](https://github.com/itsmecuya/cuyax-android) | Source code aplikasi (Android + Capacitor Web + Scraper + Test Suite) |
-| [`itsmecuya/CUYAX`](https://github.com/itsmecuya/CUYAX) | Pusat distribusi publik, dokumentasi produk, GitHub Releases, dan aset APK resmi |
-| [`itsmecuya/cuyax`](https://github.com/itsmecuya/cuyax) | Feed metadata pembaruan resmi (`latest.json`) |
+| [`itsmecuya/CUYAX`](https://github.com/itsmecuya/CUYAX) | Pusat distribusi publik, dokumentasi produk, GitHub Releases, aset APK resmi, serta host update feed [`latest.json`](https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json) *(catatan: `itsmecuya/CUYAX` dan `itsmecuya/cuyax` merupakan repositori yang sama)* |
 | [`itsmecuya/itsme-cuya-developer-hub`](https://github.com/itsmecuya/itsme-cuya-developer-hub) | Sumber katalog [**Developer Hub**](https://itsme-cuya-hub.vercel.app) |
 
 ---

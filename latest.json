@@ -12,7 +12,7 @@
   "releaseUrl": "https://github.com/itsmecuya/CUYAX/releases/latest",
   "releaseNotes": [
     "Adaptive Obsidian Dark and Daylight Light theme modes with system tracking",
-    "Official update manifest feed via itsmecuya/cuyax and releases on itsmecuya/CUYAX",
+    "Official update manifest feed (latest.json) and releases hosted on itsmecuya/CUYAX",
     "Persistent download queue with pause, resume, retry, cancel, and speed/ETA telemetry",
     "18 supported media platforms and privacy-redacted network diagnostics"
   ]

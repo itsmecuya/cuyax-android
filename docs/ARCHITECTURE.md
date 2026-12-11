@@ -9,8 +9,7 @@
 - **Upstream Scraper Baseline**: `coflyn/Mori` (`1b98fa4364ae8f169c07e6f4f95f1398e45259e1`), `GPL-3.0-or-later`
 - **Official Repositories**:
   - Public source & development: `itsmecuya/cuyax-android`
-  - Update feed & manifest: `itsmecuya/cuyax`
-  - Public releases & docs: `itsmecuya/CUYAX`
+  - Public distribution, releases, docs & update feed (`latest.json`): `itsmecuya/CUYAX` (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json` — `itsmecuya/CUYAX` and `itsmecuya/cuyax` refer to the same repository)
   - Developer Hub: `itsmecuya/itsme-cuya-developer-hub` (`https://itsme-cuya-hub.vercel.app`)
 
 ## 2. Layered Runtime Architecture

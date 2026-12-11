@@ -72,7 +72,7 @@ jobs:
           fi
 
           if [ -z "$PUB_TOKEN" ]; then
-            echo "::error::Missing CUYAX_PUBLICATION_TOKEN secret (must grant contents:write on itsmecuya/CUYAX and itsmecuya/cuyax)."
+            echo "::error::Missing CUYAX_PUBLICATION_TOKEN secret (must grant contents:write on itsmecuya/CUYAX)."
             exit 1
           fi
           if [ -z "$HUB_TOKEN" ]; then
@@ -116,7 +116,6 @@ jobs:
           }
 
           check_repo_permission "itsmecuya/CUYAX" "$PUB_TOKEN" "CUYAX_PUBLICATION_TOKEN" "push"
-          check_repo_permission "itsmecuya/cuyax" "$PUB_TOKEN" "CUYAX_PUBLICATION_TOKEN" "push"
           check_repo_permission "itsmecuya/itsme-cuya-developer-hub" "$HUB_TOKEN" "DEVELOPER_HUB_DISPATCH_TOKEN" "dispatch"
 
           TAG="v${VERSION_NAME}"
@@ -471,7 +470,7 @@ jobs:
           cd "$PUBLIC_CLONE"
           git config user.name "itsmecuya-release-bot"
           git config user.email "release-bot@users.noreply.github.com"
-          rsync -a --delete --exclude='.git/' "$RUNNER_TEMP/cuyax-public-dist/" "$PUBLIC_CLONE/"
+          rsync -a --delete --exclude='.git/' --exclude='.github/' --exclude='latest.json' "$RUNNER_TEMP/cuyax-public-dist/" "$PUBLIC_CLONE/"
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "release: publish CUYAX ${TAG} (Build ${VERSION_CODE}) from ${SOURCE_COMMIT:0:8}"
@@ -521,14 +520,10 @@ jobs:
           done
           echo "Uploaded ${EXPECTED_ASSET_COUNT} release asset(s) to ${TAG}."
 
-          # 3. Publish real latest.json to itsmecuya/cuyax
-          FEED_CLONE="$RUNNER_TEMP/repo-feed"
-          rm -rf "$FEED_CLONE"
-          git clone --branch main "https://github.com/itsmecuya/cuyax.git" "$FEED_CLONE"
-          cd "$FEED_CLONE"
-          git config user.name "itsmecuya-release-bot"
-          git config user.email "release-bot@users.noreply.github.com"
-          cp "$RUNNER_TEMP/cuyax-latest.json" "$FEED_CLONE/latest.json"
+          # 3. Publish real latest.json to the root of itsmecuya/CUYAX only after APK release & assets succeed
+          cd "$PUBLIC_CLONE"
+          git pull --ff-only origin main
+          cp "$RUNNER_TEMP/cuyax-latest.json" "$PUBLIC_CLONE/latest.json"
           git add latest.json
           if ! git diff --cached --quiet; then
             git commit -m "feed: update latest.json to ${TAG} (Build ${VERSION_CODE})"
@@ -603,7 +598,7 @@ jobs:
                curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/SHA256SUMS.txt" >/dev/null 2>&1 && \
                curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/CUYAX-corresponding-source-${SOURCE_COMMIT}.zip" >/dev/null 2>&1; then
               LIVE_README="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/README.md?cb=${ATTEMPT}_$(date +%s)" || true)"
-              LIVE_FEED="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json?cb=${ATTEMPT}_$(date +%s)" || true)"
+              LIVE_FEED="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json?cb=${ATTEMPT}_$(date +%s)" || true)"
               if printf '%s' "$LIVE_README" | grep -Fq "CUYAX ${TAG}" && \
                  printf '%s' "$LIVE_FEED" | python3 -c 'import json,os,sys; d=json.load(sys.stdin); assert d.get("sha256")==os.environ["APK_SHA256"] and d.get("apkUrl")==os.environ["APK_URL"] and int(d.get("versionCode",0))==int(os.environ["VERSION_CODE"])'; then
                 VERIFIED="true"

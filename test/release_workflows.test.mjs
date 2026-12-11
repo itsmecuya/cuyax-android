@@ -98,7 +98,7 @@ assert.ok(
   "RELEASE_NOTES_v1.0.0.md must contain release title, required notice files, and honest platform notes",
 );
 
-// 6. Official release orchestrator must handle cross-repo publication, strict token separation, versionCode 35, duplicate release prevention, and screenshot preservation
+// 6. Official release orchestrator must handle single-repo itsmecuya/CUYAX publication + feed, strict token separation, versionCode 35, duplicate release prevention, and screenshot preservation
 const officialReleaseYml = read(".github/workflows/cuyax-official-release.yml");
 for (const token of [
   "CUYAX_PUBLICATION_TOKEN",
@@ -109,13 +109,14 @@ for (const token of [
   "scripts/capture-screenshots.mjs",
   "scripts/verify-source-archive.mjs",
   "itsmecuya/CUYAX",
-  "itsmecuya/cuyax",
   "itsmecuya/itsme-cuya-developer-hub",
+  "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json",
+  'cp "$RUNNER_TEMP/cuyax-latest.json" "$PUBLIC_CLONE/latest.json"',
+  "--exclude='.git/' --exclude='.github/' --exclude='latest.json'",
   "sha256sum -c SHA256SUMS.txt",
   'if [ "$VERSION_CODE" != "35" ]',
   "if version_code != 35",
   'check_repo_permission "itsmecuya/CUYAX" "$PUB_TOKEN"',
-  'check_repo_permission "itsmecuya/cuyax" "$PUB_TOKEN"',
   'check_repo_permission "itsmecuya/itsme-cuya-developer-hub" "$HUB_TOKEN"',
   "git/ref/tags/${TAG}",
   "releases?per_page=100",
@@ -125,6 +126,18 @@ for (const token of [
   assert.ok(
     officialReleaseYml.includes(token),
     `cuyax-official-release.yml must include ${token}`,
+  );
+}
+
+for (const splitRepoLeak of [
+  "itsmecuya/cuyax.git",
+  'check_repo_permission "itsmecuya/cuyax"',
+  "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json",
+  "FEED_CLONE",
+]) {
+  assert.ok(
+    !officialReleaseYml.includes(splitRepoLeak),
+    `cuyax-official-release.yml must NOT reference split update feed repository (${splitRepoLeak})`,
   );
 }
 

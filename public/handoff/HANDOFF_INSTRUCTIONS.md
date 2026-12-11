@@ -1,8 +1,7 @@
 # CUYAX — Instruksi Sinkronisasi Handoff ke Repository Resmi
 
 Target repository resmi: `Adminpapsky/cuyax-android` (branch `main`)
-Public distribution & release repository: `itsmecuya/CUYAX`
-Official update feed repository: `itsmecuya/cuyax`
+Public distribution, release & official update feed repository: `itsmecuya/CUYAX` (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`; `itsmecuya/CUYAX` and `itsmecuya/cuyax` refer to the same repository)
 
 ## 1. Catatan Penting Mengenai Status Baseline Git
 - Workspace container ini **tidak memiliki direktori `.git`** maupun history commit lokal dari `Adminpapsky/cuyax-android`.

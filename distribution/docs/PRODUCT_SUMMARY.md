@@ -8,8 +8,7 @@
 - **Signing Certificate SHA-256**: `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`
 - **Official Channels**:
   - Source Code: `https://github.com/itsmecuya/cuyax-android`
-  - Public Distribution & Releases: `https://github.com/itsmecuya/CUYAX`
-  - Update Feed: `https://github.com/itsmecuya/cuyax`
+  - Public Distribution, Releases & Update Feed: `https://github.com/itsmecuya/CUYAX` (`latest.json`: `https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json` — `itsmecuya/CUYAX` and `itsmecuya/cuyax` refer to the same repository)
   - Developer Hub: `https://itsme-cuya-hub.vercel.app` (`https://github.com/itsmecuya/itsme-cuya-developer-hub`)
   - WhatsApp Channel: `https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d`
   - WhatsApp Community: `https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2`

@@ -30,7 +30,7 @@ Pengguna dapat menghapus seluruh riwayat, cache thumbnail, atau mereset data apl
 CUYAX hanya melakukan koneksi jaringan ke tujuan berikut saat diperlukan oleh fitur yang Anda picu:
 1. **Platform / Ekstraktor Media Tujuan**: saat Anda menempel atau menganalisis URL media, aplikasi menghubungi host platform atau resolver terkait untuk mengambil metadata serta aliran unduhan media yang Anda minta.
 2. **Pemeriksaan Pembaruan Resmi**: saat pengecekan update dijalankan (otomatis per 12 jam atau manual), aplikasi hanya menghubungi endpoint resmi ber-HTTPS:
-   - `https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json`
+   - `https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json`
    - `https://api.github.com/repos/itsmecuya/CUYAX/releases/latest`
 3. **Uji Konektivitas Diagnostics**: hanya berjalan saat Anda menekan tombol **Run health check** di **Settings → Diagnostics** untuk memeriksa keterjangkauan endpoint resmi dan 18 penyedia platform.
 

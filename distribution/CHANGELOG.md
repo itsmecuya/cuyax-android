@@ -19,7 +19,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) dan [S
 - **Scheduler Antrean & Download Bubble**: Antrean persisten (`cuyax_dl_queue_v1`), pembatas konkurensi nyata (`1–5` slot), tombol prioritas (`↑`), jeda/lanjut/ulangi/batal, pemulihan tugas terputus saat aplikasi dibuka kembali, dan notifikasi progres *foreground* Android (`DownloadForegroundService`).
 - **History, Gallery & Privacy Lock**: Pencarian, kategori, favorit, pratinjau offline, pemindai folder `Download/CUYAX`, ekspor PDF galeri, serta penguncian PIN + Android `BiometricPrompt` (`CryptoObject`).
 - **Pengaturan & Diagnostics**: Menu 5 grup, 11 sub-halaman terstruktur, 11 bahasa (termasuk `ar` dan `ckb` RTL), profil pengembang (`@ITSME.CUYA`) dengan modal QRIS zoom, pemeriksaan konektivitas 20 endpoint non-opaque dengan klasifikasi status & waktu cek terakhir, serta redaksi kredensial otomatis (`redactSensitiveText`).
-- **Sistem Auto-Update Terverifikasi**: Mengonsumsi `latest.json` dari `itsmecuya/cuyax` dan APK dari `itsmecuya/CUYAX` dengan cooldown 12 jam, snooze per `versionCode`, verifikasi SHA-256, pemeriksaan downgrade, dan pin sertifikat resmi (`3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`).
+- **Sistem Auto-Update Terverifikasi**: Mengonsumsi [`latest.json`](https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json) dan APK resmi dari satu repositori publik `itsmecuya/CUYAX` dengan cooldown 12 jam, snooze per `versionCode`, verifikasi SHA-256, pemeriksaan downgrade, dan pin sertifikat resmi (`3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`).
 
 ### Keamanan & Privasi
 - Penegakan validasi TLS tanpa opsi bypass SSL (`mori_bypass_ssl` otomatis dibersihkan di startup).

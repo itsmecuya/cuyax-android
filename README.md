@@ -36,8 +36,7 @@ Official Android builds will be published on [CUYAX GitHub Releases](https://git
 - Current app version: **1.0.0** (`versionCode 35`)
 - Android application ID: `com.cuyax.app`
 - Source code repository: [itsmecuya/cuyax-android](https://github.com/itsmecuya/cuyax-android)
-- Official update feed: [itsmecuya/cuyax](https://github.com/itsmecuya/cuyax) (`latest.json`)
-- Public release page: [itsmecuya/CUYAX](https://github.com/itsmecuya/CUYAX)
+- Public release & update feed repository: [itsmecuya/CUYAX](https://github.com/itsmecuya/CUYAX) (`https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json` — `itsmecuya/CUYAX` and `itsmecuya/cuyax` refer to the same repository)
 - Developer GitHub profile: [itsmecuya](https://github.com/itsmecuya)
 - Developer Hub: [itsme-cuya-hub.vercel.app](https://itsme-cuya-hub.vercel.app) ([source](https://github.com/itsmecuya/itsme-cuya-developer-hub))
 - Support: [WhatsApp](https://wa.me/628172300004) · [Instagram](https://instagram.com/itsme.cuya) · [WhatsApp Channel](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d) · [WhatsApp Community](https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2)

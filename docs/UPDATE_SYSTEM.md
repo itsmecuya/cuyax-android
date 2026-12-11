@@ -1,12 +1,12 @@
 # CUYAX Official Auto-Update System
 
-## 1. Repository Separation
+## 1. Single Public Distribution & Update Repository
 | Purpose | Official Repository | Endpoint |
 |---|---|---|
-| Update Manifest Feed | `itsmecuya/cuyax` | `https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json` |
+| Update Manifest Feed (`latest.json`) | `itsmecuya/CUYAX` | `https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json` |
 | Public Releases & APKs | `itsmecuya/CUYAX` | `https://api.github.com/repos/itsmecuya/CUYAX/releases/latest` |
 
-Legacy/unauthorized slugs such as `itsme-cuya/cuyax` are permanently disallowed.
+Note: `itsmecuya/CUYAX` and `itsmecuya/cuyax` refer to the **same** GitHub repository (canonicalized to `itsmecuya/CUYAX`). Legacy/unauthorized slugs such as `itsme-cuya/cuyax` are permanently disallowed.
 
 ## 2. Manifest Schema (`latest.json`)
 ```json
@@ -27,7 +27,7 @@ Legacy/unauthorized slugs such as `itsme-cuya/cuyax` are permanently disallowed.
 - Strict HTTPS allowlist:
   - `https://github.com/itsmecuya/CUYAX/...`
   - `https://api.github.com/repos/itsmecuya/CUYAX/...`
-  - `https://raw.githubusercontent.com/itsmecuya/cuyax/...`
+  - `https://raw.githubusercontent.com/itsmecuya/CUYAX/...`
   - `https://objects.githubusercontent.com/...`
   - `https://release-assets.githubusercontent.com/...`
   - `https://github-releases.githubusercontent.com/...`

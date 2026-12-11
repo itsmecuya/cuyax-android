@@ -21,14 +21,19 @@ assert.ok(
   !distReadme.includes("# CUYAX#") && !distReadme.includes("Public Distribution Packet"),
   "distribution/README.md must not contain the merged header '# CUYAX# CUYAX Public Distribution Packet'",
 );
+const SPLIT_FEED_GITHUB_RE = /https:\/\/github\.com\/itsmecuya\/cuyax(?![a-zA-Z0-9_-])/;
+
 assert.ok(
   distReadme.includes("assets/cuyax-mark.svg") &&
     distReadme.includes("https://github.com/itsmecuya/cuyax-android") &&
     distReadme.includes("https://github.com/itsmecuya/CUYAX") &&
-    distReadme.includes("https://github.com/itsmecuya/cuyax") &&
+    distReadme.includes("https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json") &&
     distReadme.includes("https://itsme-cuya-hub.vercel.app") &&
-    distReadme.includes(OFFICIAL_CERT_SHA256),
-  "distribution/README.md must include official mark, canonical 4-repo URLs, Developer Hub URL, and cert pin",
+    distReadme.includes(OFFICIAL_CERT_SHA256) &&
+    !distReadme.includes("Ekosistem 4 Repositori") &&
+    !SPLIT_FEED_GITHUB_RE.test(distReadme) &&
+    !distReadme.includes("https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json"),
+  "distribution/README.md must include official mark, single-repo itsmecuya/CUYAX distribution + feed URL, Developer Hub URL, and cert pin",
 );
 
 const rootReadme = read("README.md");
@@ -36,8 +41,9 @@ assert.ok(
   !rootReadme.includes("# CUYAX#") &&
     rootReadme.includes("https://github.com/itsmecuya/cuyax-android") &&
     rootReadme.includes("https://github.com/itsmecuya/CUYAX/releases") &&
-    rootReadme.includes("https://github.com/itsmecuya/cuyax"),
-  "Root README.md must keep clean header and canonical repository links",
+    rootReadme.includes("https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json") &&
+    !SPLIT_FEED_GITHUB_RE.test(rootReadme),
+  "Root README.md must keep clean header and single-repo itsmecuya/CUYAX release + feed links",
 );
 
 // 2. Validate every relative Markdown/HTML link & image inside distribution/ resolves to a real file
@@ -70,6 +76,19 @@ for (const relFile of markdownFiles) {
   for (const forbidden of FORBIDDEN_SLUGS) {
     assert.ok(!content.includes(forbidden), `${relFile} must not reference forbidden slug ${forbidden}`);
   }
+  for (const splitUrl of [
+    "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json",
+    "itsmecuya/cuyax/main/latest.json",
+  ]) {
+    assert.ok(
+      !content.includes(splitUrl),
+      `${relFile} must use canonical itsmecuya/CUYAX single-repo URL instead of split ${splitUrl}`,
+    );
+  }
+  assert.ok(
+    !SPLIT_FEED_GITHUB_RE.test(content),
+    `${relFile} must not reference standalone split repo https://github.com/itsmecuya/cuyax`,
+  );
 
   const baseDir = path.dirname(path.join(rootDir, relFile));
   const linkTargets = [];
@@ -165,7 +184,24 @@ for (const sectionKey of [
   );
 }
 
-// 6. Validate Developer Hub notify workflow
+// 6. Validate Developer Hub JSON, snippet & notify workflow use single-repo itsmecuya/CUYAX feed URL
+const snippetAndJsonRaw = `${JSON.stringify(hubProductJson)}\n${snippetTs}`;
+for (const splitRef of [
+  "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json",
+  "itsmecuya/cuyax/main/latest.json",
+]) {
+  assert.ok(
+    !snippetAndJsonRaw.includes(splitRef),
+    `Developer Hub metadata must NOT reference split update feed URL (${splitRef})`,
+  );
+}
+assert.ok(
+  !SPLIT_FEED_GITHUB_RE.test(snippetAndJsonRaw),
+  "Developer Hub metadata must NOT reference standalone split repo https://github.com/itsmecuya/cuyax",
+);
+assert.equal(hubProductJson.links.updateFeed, "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json");
+assert.ok(snippetTs.includes("https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json"));
+
 const notifyWorkflow = read("distribution/developer-hub/notify-developer-hub.yml");
 assert.ok(
   notifyWorkflow.includes('PRODUCT_NAME: "CUYAX"') &&

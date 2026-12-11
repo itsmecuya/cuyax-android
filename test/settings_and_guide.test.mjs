@@ -205,8 +205,8 @@ const coreContent = fs.readFileSync(
 );
 assert.ok(
   coreContent.includes('export const GITHUB_REPO = "itsmecuya/CUYAX";') &&
-    coreContent.includes('export const UPDATE_MANIFEST_REPO = "itsmecuya/cuyax";'),
-  "Update checks must use the official itsmecuya/CUYAX release repo and itsmecuya/cuyax manifest repo"
+    coreContent.includes('export const UPDATE_MANIFEST_REPO = "itsmecuya/CUYAX";'),
+  "Update checks and manifest feed must both use the single official itsmecuya/CUYAX repository"
 );
 assert.ok(
   !coreContent.includes("itsme-cuya/") && !coreContent.includes("cuyax-android"),

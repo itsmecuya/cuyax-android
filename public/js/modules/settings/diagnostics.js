@@ -37,7 +37,7 @@ export const DIAGNOSTIC_ENDPOINTS = [
   },
   {
     key: "update_feed",
-    label: "Update Feed (itsmecuya/cuyax)",
+    label: "Update Feed (itsmecuya/CUYAX)",
     url: UPDATE_MANIFEST_URL,
   },
   { key: "tiktok", label: "TikTok (tiktokio)", url: "https://tiktokio.com/" },

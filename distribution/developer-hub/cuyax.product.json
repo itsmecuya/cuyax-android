@@ -91,7 +91,7 @@
     "Local History vault, Download/CUYAX Gallery scanner, built-in gesture media player, and offline PDF viewer/exporter",
     "Privacy Lock with local PIN and Android BiometricPrompt CryptoObject hardening, Incognito mode, and allowBackup=\"false\"",
     "System Diagnostics probing 20 endpoints with automatic credential/token redaction and adaptive Obsidian Dark / Daylight Light themes across 11 languages",
-    "Verified Android auto-updater reading itsmecuya/cuyax/main/latest.json with HTTPS host allowlist, SHA-256 verification, and signing certificate pinning"
+    "Verified Android auto-updater reading itsmecuya/CUYAX/main/latest.json with HTTPS host allowlist, SHA-256 verification, and signing certificate pinning"
   ],
   "screenshots": [
     {
@@ -160,7 +160,7 @@
     "releases": "https://github.com/itsmecuya/CUYAX/releases",
     "repository": "https://github.com/itsmecuya/CUYAX",
     "sourceRepository": "https://github.com/itsmecuya/cuyax-android",
-    "updateFeed": "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json",
+    "updateFeed": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json",
     "developerHub": "https://itsme-cuya-hub.vercel.app",
     "whatsappChannel": "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d",
     "whatsappGroup": "https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2",

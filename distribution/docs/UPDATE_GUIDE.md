@@ -1,6 +1,6 @@
 # Panduan Pembaruan & Keamanan Auto-Update — CUYAX
 
-CUYAX menggunakan arsitektur pembaruan resmi dengan pemisahan peran repositori dan verifikasi kriptografis sisi klien agar pengguna terlindungi dari APK tiruan atau serangan *man-in-the-middle*.
+CUYAX menggunakan satu repositori publik resmi (`itsmecuya/CUYAX`) untuk distribusi APK maupun feed metadata pembaruan `latest.json` (`itsmecuya/CUYAX` dan `itsmecuya/cuyax` merupakan repositori yang sama, bukan dua target terpisah), disertai verifikasi kriptografis sisi klien agar pengguna terlindungi dari APK tiruan atau serangan *man-in-the-middle*.
 
 ---
 
@@ -8,7 +8,7 @@ CUYAX menggunakan arsitektur pembaruan resmi dengan pemisahan peran repositori d
 
 | Fungsi | URL Resmi |
 |---|---|
-| **Feed Metadata Versi (`latest.json`)** | `https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json` |
+| **Feed Metadata Versi (`latest.json`)** | `https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json` |
 | **API Rilis Terbaru** | `https://api.github.com/repos/itsmecuya/CUYAX/releases/latest` |
 | **Halaman Unduhan Rilis Resmi** | `https://github.com/itsmecuya/CUYAX/releases` |
 

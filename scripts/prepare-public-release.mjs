@@ -182,7 +182,7 @@ export function preparePublicRelease({
   );
   fs.writeFileSync(path.join(releaseStageDir, "SHA256SUMS.txt"), `${checksumLines.join("\n")}\n`, "utf8");
 
-  // 2. Generate latest.json for itsmecuya/cuyax
+  // 2. Generate latest.json for itsmecuya/CUYAX (single distribution & update feed repository)
   const releaseNotesList = [
     `Official signed Android release ${tag} (Build ${versionCode}) for com.cuyax.app`,
     "Direct Capture across 18 platforms with live URL detection, Batch mode, and Share Sheet Quick Save",

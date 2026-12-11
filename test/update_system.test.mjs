@@ -50,10 +50,10 @@ if (process.env.CUYAX_ISOLATED_TEST !== "1") {
     assert.equal(coreMod.APP_VERSION, "1.0.0");
     assert.equal(coreMod.APP_VERSION_CODE, 35);
     assert.equal(coreMod.GITHUB_REPO, "itsmecuya/CUYAX");
-    assert.equal(coreMod.UPDATE_MANIFEST_REPO, "itsmecuya/cuyax");
+    assert.equal(coreMod.UPDATE_MANIFEST_REPO, "itsmecuya/CUYAX");
     assert.equal(
       coreMod.UPDATE_MANIFEST_URL,
-      "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json",
+      "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json",
     );
     assert.equal(
       coreMod.UPDATE_CHECK_URL,
@@ -82,8 +82,12 @@ if (process.env.CUYAX_ISOLATED_TEST !== "1") {
       true,
     );
     assert.equal(
-      updateMod.isTrustedReleaseUrl("https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json"),
+      updateMod.isTrustedReleaseUrl("https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json"),
       true,
+    );
+    assert.equal(
+      updateMod.isTrustedReleaseUrl("https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json"),
+      false,
     );
     assert.equal(
       updateMod.isTrustedApkAssetUrl(

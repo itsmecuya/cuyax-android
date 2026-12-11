@@ -56,7 +56,7 @@ export function isTrustedReleaseUrl(rawUrl) {
       return path.startsWith("/repos/itsmecuya/CUYAX/");
     }
     if (host === "raw.githubusercontent.com") {
-      return path.startsWith("/itsmecuya/cuyax/");
+      return path.startsWith("/itsmecuya/CUYAX/");
     }
     return TRUSTED_ASSET_CDN_HOSTS.has(host);
   } catch (_) {
@@ -567,7 +567,7 @@ function showUpdateModal(info) {
     if (isAndroidNative && info.hasVerifiedBinary) {
       verifyMeta.textContent =
         t("update-verified-hint") ||
-        "Verified via official itsmecuya/cuyax manifest, SHA-256 checksum & Release certificate pin.";
+        "Verified via official itsmecuya/CUYAX manifest, SHA-256 checksum & Release certificate pin.";
     } else {
       verifyMeta.textContent =
         t("update-releases-hint") ||

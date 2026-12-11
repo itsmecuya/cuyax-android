@@ -159,7 +159,7 @@ export const CUYAX_PRODUCT_PRE_RELEASE: CuyaxDeveloperHubProduct = {
     'Local History vault, Download/CUYAX Gallery scanner, built-in gesture media player, and offline PDF viewer/exporter',
     'Privacy Lock with local PIN and Android BiometricPrompt CryptoObject hardening, Incognito mode, and allowBackup="false"',
     'System Diagnostics probing 20 endpoints with automatic credential/token redaction and adaptive Obsidian Dark / Daylight Light themes across 11 languages',
-    'Verified Android auto-updater consuming itsmecuya/cuyax/main/latest.json with HTTPS host allowlist, SHA-256 check, and signing certificate pinning',
+    'Verified Android auto-updater consuming itsmecuya/CUYAX/main/latest.json with HTTPS host allowlist, SHA-256 check, and signing certificate pinning',
   ],
   screenshots: CUYAX_VERIFIED_SCREENSHOTS,
   version: null,
@@ -296,7 +296,7 @@ export const CUYAX_DOCUMENTATION: {
       summary: 'Architecture, Obsidian-Black & Electric Pink identity, and local-first media workflow.',
       content: [
         'CUYAX (com.cuyax.app) is a GPL-3.0-or-later Android media downloader supporting 18 platforms with zero user accounts and zero analytics tracking.',
-        'Official binaries are distributed exclusively via itsmecuya/CUYAX/releases with release metadata served from itsmecuya/cuyax/main/latest.json.',
+        'Official binaries and release metadata (latest.json) are distributed together from the single public repository itsmecuya/CUYAX (itsmecuya/CUYAX and itsmecuya/cuyax refer to the same repository).',
       ],
     },
     {
@@ -361,7 +361,7 @@ export const CUYAX_DOCUMENTATION: {
       title: 'Release Notes & Auto-Update Security',
       summary: 'Update feed isolation, 12-hour cooldown, and native APK verification.',
       content: [
-        'In-app update checks fetch https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json and enforce HTTPS allowlist, com.cuyax.app package match, anti-downgrade, SHA-256 digest match, and signing cert pinning.',
+        'In-app update checks fetch https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json and enforce HTTPS allowlist, com.cuyax.app package match, anti-downgrade, SHA-256 digest match, and signing cert pinning.',
       ],
     },
   ],

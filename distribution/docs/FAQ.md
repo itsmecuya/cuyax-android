@@ -29,7 +29,7 @@ Secara bawaan berkas disimpan ke folder sistem `Download/CUYAX` di penyimpanan b
 
 ### Bagaimana cara memastikan APK CUYAX asli dan aman?
 1. Unduh hanya dari `https://github.com/itsmecuya/CUYAX/releases`.
-2. Periksa hash SHA-256 berkas terhadap `SHA256SUMS.txt` atau `latest.json` resmi di `itsmecuya/cuyax`.
+2. Periksa hash SHA-256 berkas terhadap `SHA256SUMS.txt` atau [`latest.json`](https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json) resmi di `itsmecuya/CUYAX`.
 3. Pastikan sidik jari sertifikat APK cocok dengan `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`.
 
 ---
