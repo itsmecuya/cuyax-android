@@ -4,8 +4,30 @@ import { CapacitorHttp, copyToClipboard, showToast } from "../../utils/index.js"
 import { APP_VERSION, GITHUB_REPO, UPDATE_MANIFEST_URL } from "../core.js";
 
 const MAX_ERRORS = 10;
+const DIAG_LAST_CHECK_KEY = "cuyax_last_diag_check";
 const recentErrors = [];
 let lastCheckResults = {};
+let lastCheckedAt = null;
+
+export function getLastCheckedAt() {
+  if (lastCheckedAt) return lastCheckedAt;
+  try {
+    if (typeof localStorage !== "undefined") {
+      lastCheckedAt = localStorage.getItem(DIAG_LAST_CHECK_KEY) || null;
+    }
+  } catch (_) {}
+  return lastCheckedAt;
+}
+
+export function classifyProbeStatus(status, ms = null) {
+  const code = Number(status || 0);
+  if (code >= 200 && code < 400) return "healthy";
+  if (code === 401 || code === 403 || code === 429) return "auth_or_rate_limited";
+  if (code >= 500) return "server_error";
+  if (code > 0) return "client_error";
+  if (ms === null || code === 0) return "network_or_timeout";
+  return "network_or_timeout";
+}
 
 export const DIAGNOSTIC_ENDPOINTS = [
   {
@@ -59,7 +81,7 @@ export function redactSensitiveText(raw) {
   return text;
 }
 
-function recordDiagError(source, err) {
+export function recordDiagError(source, err) {
   const raw = err?.message || String(err || "Unknown error");
   const safeMsg = redactSensitiveText(raw).slice(0, 180);
   recentErrors.unshift({
@@ -164,6 +186,18 @@ export function refreshDiagnostics() {
   if (bridgeEl) {
     bridgeEl.textContent = getBridgeSummary();
   }
+  const lastCheckEl = document.getElementById("diagLastCheckedVal");
+  if (lastCheckEl) {
+    const iso = getLastCheckedAt();
+    if (iso) {
+      const parsed = new Date(iso);
+      lastCheckEl.textContent = Number.isNaN(parsed.getTime())
+        ? iso
+        : parsed.toLocaleTimeString([], { hour12: false });
+    } else {
+      lastCheckEl.textContent = "—";
+    }
+  }
   renderDiagErrors();
 }
 
@@ -224,9 +258,16 @@ export async function probeEndpoint({ url }) {
       reachable,
       status,
       ms,
+      category: classifyProbeStatus(status, ms),
     };
   } catch (_) {
-    return { ok: false, reachable: false, status: 0, ms: null };
+    return {
+      ok: false,
+      reachable: false,
+      status: 0,
+      ms: null,
+      category: "network_or_timeout",
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -243,6 +284,12 @@ export function buildRedactedDiagReport({
     source: redactSensitiveText(e.source),
     message: redactSensitiveText(e.message),
   }));
+  const endpointEntries = Object.values(endpoints || {});
+  const probeSummary = {
+    total: endpointEntries.length,
+    ok: endpointEntries.filter((r) => r?.ok).length,
+    unreachable: endpointEntries.filter((r) => r && !r.ok).length,
+  };
   return {
     app: "CUYAX",
     version: APP_VERSION,
@@ -279,6 +326,8 @@ export function buildRedactedDiagReport({
         : "30",
     historyCount: historyCount ?? 0,
     localStorageKB: kb ?? 0,
+    lastCheckedAt: getLastCheckedAt(),
+    probeSummary,
     endpoints,
     recentErrors: sanitizedErrors,
     timestamp: new Date().toISOString(),
@@ -343,6 +392,10 @@ export function initDiagnostics() {
       }
 
       lastCheckResults = Object.fromEntries(entries);
+      lastCheckedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(DIAG_LAST_CHECK_KEY, lastCheckedAt);
+      } catch (_) {}
       const okCount = entries.filter(([, r]) => r.ok).length;
       statusEl.textContent = `${okCount}/${DIAGNOSTIC_ENDPOINTS.length} OK`;
       running = false;

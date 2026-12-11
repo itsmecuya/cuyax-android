@@ -189,6 +189,31 @@ input[type="text"] {
   resize: vertical;
 }
 
+.cuyax-platform-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cuyax-platform-hint-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 8px rgba(var(--primary-rgb, 255, 79, 163), 0.55);
+  flex-shrink: 0;
+}
+
+.cuyax-platform-hint.is-unsupported .cuyax-platform-hint-dot {
+  background: var(--text-secondary);
+  box-shadow: none;
+  opacity: 0.65;
+}
+
 /* Primary Deck Action Row (Inline Paste + Prominent Analyze CTA) */
 .cuyax-deck-actions {
   display: flex;

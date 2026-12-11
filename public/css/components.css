@@ -426,7 +426,14 @@
   background: rgba(var(--primary-rgb), 0.12);
 }
 
-.dbd-item.paused .dbd-item-bar {
+.dbd-item.paused,
+.dbd-item.queued {
+  border-color: rgba(var(--primary-rgb), 0.28);
+  background: var(--surface-high);
+}
+
+.dbd-item.paused .dbd-item-bar,
+.dbd-item.queued .dbd-item-bar {
   background: var(--text-secondary);
   opacity: 0.65;
 }

@@ -137,7 +137,7 @@ jobs:
           locales = root / 'public/js/i18n/locales'
           for p in locales.glob('*.js'):
               s = p.read_text()
-              s = s.replace('https://github.com/coflyn/Mori', 'https://github.com/Adminpapsky/cuyax-android')
+              s = s.replace('https://github.com/coflyn/Mori', 'https://github.com/itsmecuya/cuyax-android')
               s = s.replace('Mori', 'CUYAX').replace('coflyn', 'CUYAX team').replace('Coflyn', 'CUYAX team')
               if p.name == 'en.js':
                   s = re.sub(r'"about-text":\s*"[^"]*"', '"about-text": "CUYAX is a media downloader based on the open-source MORI project (GPL-3.0)."', s)

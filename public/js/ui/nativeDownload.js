@@ -26,6 +26,24 @@ import {
   formatBytesCompact,
 } from "../downloader/queueManager.js";
 import { downloadBubble } from "./downloadBubble.js";
+import { recordDiagError } from "../modules/settings/diagnostics.js";
+
+export function formatFriendlyDownloadError(err) {
+  const raw = String(err?.message || err || "");
+  if (/HTTP (401|403|410)/i.test(raw) || /expired|rejected/i.test(raw)) {
+    return t("dl-error-expired");
+  }
+  if (/HTTP 429/i.test(raw) || /rate.?limit/i.test(raw)) {
+    return t("dl-error-ratelimit");
+  }
+  if (/text\/html|HTML error page/i.test(raw)) {
+    return t("dl-error-html");
+  }
+  if (/network|timeout|connection|failed to fetch|abort/i.test(raw)) {
+    return t("toast-connection-lost");
+  }
+  return raw || t("toast-download-failed");
+}
 
 export function cancelCurrentDownload() {
   window._moriDownloadCancelled = true;
@@ -260,6 +278,11 @@ export async function startNativeDownload(
     meta?.existingQueueId ||
     `dl_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
+  const initialStatus =
+    downloadQueue.getRunningCount() >= downloadQueue._getMaxConcurrent()
+      ? "queued"
+      : "downloading";
+
   const { signal: taskSignal } = downloadQueue.registerTask({
     id: dlId,
     url,
@@ -268,6 +291,7 @@ export async function startNativeDownload(
     title: effectiveTitle,
     platform: platformLabel,
     meta,
+    initialStatus,
     runner: async () =>
       startNativeDownload(url, type, effectiveTitle, btn, sourceUrl, true, {
         ...meta,
@@ -279,6 +303,7 @@ export async function startNativeDownload(
   if (!Filesystem) {
     let itemPaused = false;
     let itemCancelled = false;
+    let countedActive = false;
     const originalContent = btn ? btn.innerHTML : "";
     const progressBar = document.getElementById("progressBar");
     const progressContainer = document.getElementById("progressContainer");
@@ -288,6 +313,7 @@ export async function startNativeDownload(
       title: effectiveTitle,
       platform: platformLabel,
       type,
+      state: initialStatus,
       onPause: () => {
         itemPaused = true;
         downloadQueue.pauseTask(dlId);
@@ -295,21 +321,39 @@ export async function startNativeDownload(
       onResume: () => {
         downloadQueue.resumeTask(dlId);
       },
+      onPromote: () => {
+        downloadQueue.promoteTask(dlId);
+      },
       onCancel: () => {
         itemCancelled = true;
         downloadQueue.cancelTask(dlId);
       },
     });
 
-    window._moriActiveDownloadsCount =
-      (window._moriActiveDownloadsCount || 0) + 1;
-    window.dispatchEvent(
-      new CustomEvent("mori_download_started", {
-        detail: { url: sourceUrl || url },
-      }),
-    );
-
     try {
+      if (initialStatus === "queued") {
+        downloadBubble.setQueued(dlId);
+      }
+      await downloadQueue.acquireSlot(dlId, taskSignal);
+      if (itemPaused || itemCancelled || taskSignal.aborted) {
+        if (itemPaused) {
+          downloadBubble.pauseDownload(dlId);
+          return { success: false, paused: true, error: "Paused" };
+        }
+        downloadBubble.cancelDownload(dlId);
+        downloadQueue.cancelTask(dlId);
+        return { success: false, error: "Cancelled" };
+      }
+      downloadBubble.resumeDownload(dlId);
+
+      window._moriActiveDownloadsCount =
+        (window._moriActiveDownloadsCount || 0) + 1;
+      countedActive = true;
+      window.dispatchEvent(
+        new CustomEvent("mori_download_started", {
+          detail: { url: sourceUrl || url },
+        }),
+      );
       let actualDownloadUrl = url;
       if (needsAsyncResolving(url)) {
         const resolved = await resolveDownloadUrl({
@@ -433,26 +477,25 @@ export async function startNativeDownload(
         downloadQueue.cancelTask(dlId);
         return { success: false, error: "Cancelled" };
       }
-      const msg = webErr?.message || t("toast-download-failed");
+      const msg = formatFriendlyDownloadError(webErr);
+      recordDiagError(platformLabel || "download", webErr);
       downloadQueue.markFailed(dlId, msg);
       downloadBubble.failDownload(dlId, msg, true);
       showToast(msg);
       return { success: false, error: msg };
     } finally {
-      window._moriActiveDownloadsCount = Math.max(
-        0,
-        (window._moriActiveDownloadsCount || 1) - 1,
-      );
+      downloadQueue.releaseSlot(dlId);
+      if (countedActive) {
+        window._moriActiveDownloadsCount = Math.max(
+          0,
+          (window._moriActiveDownloadsCount || 1) - 1,
+        );
+      }
       window.dispatchEvent(new CustomEvent("mori_download_ended"));
     }
   }
 
-  window._moriActiveDownloadUrl = sourceUrl || url;
-  window.dispatchEvent(
-    new CustomEvent("mori_download_started", {
-      detail: { url: sourceUrl || url },
-    }),
-  );
+  let countedActive = false;
 
   const progressBar = document.getElementById("progressBar");
   const progressContainer = document.getElementById("progressContainer");
@@ -473,9 +516,6 @@ export async function startNativeDownload(
     clearInterval(window._moriActiveSimInterval);
     window._moriActiveSimInterval = null;
   }
-
-  window._moriActiveDownloadsCount =
-    (window._moriActiveDownloadsCount || 0) + 1;
 
   const hideProgress = localStorage.getItem("mori_hide_progress") === "true";
 
@@ -498,6 +538,7 @@ export async function startNativeDownload(
     title: effectiveTitle,
     platform: platformLabel,
     type: type,
+    state: initialStatus,
     onPause: () => {
       itemPaused = true;
       downloadQueue.pauseTask(dlId);
@@ -505,6 +546,9 @@ export async function startNativeDownload(
     },
     onResume: () => {
       downloadQueue.resumeTask(dlId);
+    },
+    onPromote: () => {
+      downloadQueue.promoteTask(dlId);
     },
     onCancel: () => {
       itemCancelled = true;
@@ -571,6 +615,32 @@ export async function startNativeDownload(
   };
 
   try {
+    if (initialStatus === "queued") {
+      downloadBubble.setQueued(dlId);
+    }
+    await downloadQueue.acquireSlot(dlId, taskSignal);
+    if (itemPaused || itemCancelled || taskSignal.aborted) {
+      if (itemPaused) {
+        downloadBubble.pauseDownload(dlId);
+        return { success: false, paused: true, error: "Paused" };
+      }
+      downloadBubble.cancelDownload(dlId);
+      downloadQueue.cancelTask(dlId);
+      handleCancelCleanup(btn, originalContent, progressContainer);
+      return { success: false, error: "Cancelled" };
+    }
+    downloadBubble.resumeDownload(dlId);
+
+    window._moriActiveDownloadUrl = sourceUrl || url;
+    window._moriActiveDownloadsCount =
+      (window._moriActiveDownloadsCount || 0) + 1;
+    countedActive = true;
+    window.dispatchEvent(
+      new CustomEvent("mori_download_started", {
+        detail: { url: sourceUrl || url },
+      }),
+    );
+
     if (btn) btn.disabled = true;
     if (progressContainer) progressContainer.classList.remove("hidden");
     updateProgress(0, t("status-downloading"));
@@ -867,23 +937,21 @@ export async function startNativeDownload(
       downloadBubble.pauseDownload(dlId);
       return { success: false, paused: true, error: "Paused" };
     }
+    if (itemCancelled || window._moriDownloadCancelled || taskSignal.aborted) {
+      downloadBubble.cancelDownload(dlId);
+      downloadQueue.cancelTask(dlId);
+      handleCancelCleanup(btn, originalContent, progressContainer);
+      return { success: false, error: "Cancelled" };
+    }
 
     console.error("Download failed", err);
+    recordDiagError(platformLabel || "download", err);
     if (window._moriActiveSimInterval) {
       clearInterval(window._moriActiveSimInterval);
       window._moriActiveSimInterval = null;
     }
 
-    let errorMsg = err?.message || "Download failed";
-    if (
-      errorMsg.includes("Network") ||
-      errorMsg.includes("timeout") ||
-      errorMsg.includes("connection")
-    ) {
-      errorMsg =
-        translations[currentLang]?.["toast-connection-lost"] ||
-        "Network connection error";
-    }
+    const errorMsg = formatFriendlyDownloadError(err);
 
     downloadQueue.markFailed(dlId, errorMsg);
     downloadBubble.failDownload(dlId, errorMsg, true);
@@ -926,10 +994,13 @@ export async function startNativeDownload(
       error: errorMsg,
     };
   } finally {
-    window._moriActiveDownloadsCount = Math.max(
-      0,
-      (window._moriActiveDownloadsCount || 1) - 1,
-    );
+    downloadQueue.releaseSlot(dlId);
+    if (countedActive) {
+      window._moriActiveDownloadsCount = Math.max(
+        0,
+        (window._moriActiveDownloadsCount || 1) - 1,
+      );
+    }
     window._moriActiveDownloadUrl = null;
     window.dispatchEvent(new CustomEvent("mori_download_ended"));
     if (!window._moriPlaylistDownloading && window._moriActiveDownloadsCount === 0) {

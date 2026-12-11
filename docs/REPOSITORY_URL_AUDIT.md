@@ -3,7 +3,7 @@
 ## Canonical Repository Map
 | Role | Canonical URL / Slug | Notes |
 |---|---|---|
-| Private Source & Development | `https://github.com/Adminpapsky/cuyax-android` | Not exposed as public update endpoint |
+| Source Code & Development (Public) | `https://github.com/itsmecuya/cuyax-android` | Active source repository; not exposed as update feed or end-user APK release hub |
 | Official Update Manifest Feed | `https://github.com/itsmecuya/cuyax` | Hosts `latest.json` read via `raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json` |
 | Public Releases & Documentation | `https://github.com/itsmecuya/CUYAX` | Public README, release tags, APK assets |
 | Developer Hub Source | `https://github.com/itsmecuya/itsme-cuya-developer-hub` | Companion product catalog |

@@ -39,6 +39,8 @@ class DownloadQueueManager {
     this.tasks = new Map();
     this.runtimeRunners = new Map();
     this.controllers = new Map();
+    this.activeSlotIds = new Set();
+    this.waiters = [];
     this.subscribers = new Set();
     this.recoveredCount = 0;
     this._loaded = false;
@@ -150,6 +152,148 @@ class DownloadQueueManager {
     return count;
   }
 
+  getRunningCount() {
+    return this.activeSlotIds.size;
+  }
+
+  getQueuedCount() {
+    return this.waiters.length;
+  }
+
+  _sortWaiters() {
+    this.waiters.sort((a, b) => {
+      const taskA = this.tasks.get(a.id);
+      const taskB = this.tasks.get(b.id);
+      const prioA = taskA?.priority === "high" ? 0 : 1;
+      const prioB = taskB?.priority === "high" ? 0 : 1;
+      if (prioA !== prioB) return prioA - prioB;
+      return a.enqueuedAt - b.enqueuedAt;
+    });
+  }
+
+  _drainQueue() {
+    const max = this._getMaxConcurrent();
+    this._sortWaiters();
+    while (this.activeSlotIds.size < max && this.waiters.length > 0) {
+      const waiter = this.waiters.shift();
+      waiter.cleanupAbort?.();
+      const task = this.tasks.get(waiter.id);
+      if (
+        waiter.signal?.aborted ||
+        !task ||
+        task.status === "paused" ||
+        task.status === "cancelled"
+      ) {
+        waiter.reject(
+          new Error(String(waiter.signal?.reason || task?.status || "Cancelled")),
+        );
+        continue;
+      }
+      this.activeSlotIds.add(waiter.id);
+      task.status = "downloading";
+      task.updatedAt = Date.now();
+      this._emit(task);
+      waiter.resolve(true);
+    }
+  }
+
+  async acquireSlot(id, signal = null) {
+    this.loadFromStorage();
+    if (signal?.aborted) {
+      throw new Error(String(signal.reason || "Aborted"));
+    }
+    if (this.activeSlotIds.has(id)) {
+      return true;
+    }
+
+    // Clear any stale waiter for the same id
+    this.waiters = this.waiters.filter((w) => {
+      if (w.id === id) {
+        w.cleanupAbort?.();
+        return false;
+      }
+      return true;
+    });
+
+    const max = this._getMaxConcurrent();
+    const task = this.tasks.get(id);
+    if (this.activeSlotIds.size < max && this.waiters.length === 0) {
+      this.activeSlotIds.add(id);
+      if (task && task.status !== "downloading") {
+        task.status = "downloading";
+        task.updatedAt = Date.now();
+        this._emit(task);
+      }
+      return true;
+    }
+
+    if (task) {
+      task.status = "queued";
+      task.updatedAt = Date.now();
+      this._emit(task);
+    }
+
+    return new Promise((resolve, reject) => {
+      const waiter = {
+        id,
+        signal,
+        resolve,
+        reject,
+        enqueuedAt: Date.now(),
+        cleanupAbort: null,
+      };
+      if (signal && typeof signal.addEventListener === "function") {
+        const onAbort = () => {
+          this.waiters = this.waiters.filter((w) => w !== waiter);
+          reject(new Error(String(signal.reason || "Aborted")));
+          this._drainQueue();
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+        waiter.cleanupAbort = () => {
+          signal.removeEventListener?.("abort", onAbort);
+        };
+      }
+      this.waiters.push(waiter);
+      this._sortWaiters();
+      this._drainQueue();
+    });
+  }
+
+  releaseSlot(id) {
+    const hadActive = this.activeSlotIds.delete(id);
+    const removedWaiters = [];
+    this.waiters = this.waiters.filter((w) => {
+      if (w.id === id) {
+        removedWaiters.push(w);
+        return false;
+      }
+      return true;
+    });
+    for (const w of removedWaiters) {
+      w.cleanupAbort?.();
+      try {
+        w.reject(new Error("Released"));
+      } catch {}
+    }
+    this._drainQueue();
+    return hadActive;
+  }
+
+  promoteTask(id) {
+    const task = this.tasks.get(id);
+    if (!task) return false;
+    task.priority = "high";
+    task.updatedAt = Date.now();
+    const waiter = this.waiters.find((w) => w.id === id);
+    if (waiter) {
+      waiter.enqueuedAt = 0;
+    }
+    this._sortWaiters();
+    this._emit(task);
+    this._drainQueue();
+    return true;
+  }
+
   hasActiveDuplicate(url, type = "") {
     this.loadFromStorage();
     const targetUrl = String(url || "").trim();
@@ -249,7 +393,10 @@ class DownloadQueueManager {
 
   markCompleted(id) {
     const task = this.tasks.get(id);
-    if (!task) return;
+    if (!task) {
+      this.releaseSlot(id);
+      return;
+    }
     task.status = "completed";
     task.progress = 100;
     task.speedBps = 0;
@@ -260,11 +407,15 @@ class DownloadQueueManager {
     this._emit(task);
     this.tasks.delete(id);
     this.persist();
+    this.releaseSlot(id);
   }
 
   markFailed(id, errorMsg = "Download failed") {
     const task = this.tasks.get(id);
-    if (!task) return;
+    if (!task) {
+      this.releaseSlot(id);
+      return;
+    }
     task.status = "failed";
     task.error = errorMsg;
     task.speedBps = 0;
@@ -272,6 +423,7 @@ class DownloadQueueManager {
     task.updatedAt = Date.now();
     this.controllers.delete(id);
     this._emit(task);
+    this.releaseSlot(id);
   }
 
   pauseTask(id) {
@@ -288,6 +440,7 @@ class DownloadQueueManager {
         ctrl.abort("paused");
       } catch {}
     }
+    this.releaseSlot(id);
     this._emit(task);
     return true;
   }
@@ -327,7 +480,10 @@ class DownloadQueueManager {
 
   cancelTask(id) {
     const task = this.tasks.get(id);
-    if (!task) return false;
+    if (!task) {
+      this.releaseSlot(id);
+      return false;
+    }
     task.status = "cancelled";
     task.updatedAt = Date.now();
     const ctrl = this.controllers.get(id);
@@ -341,6 +497,7 @@ class DownloadQueueManager {
     this._emit(task);
     this.tasks.delete(id);
     this.persist();
+    this.releaseSlot(id);
     return true;
   }
 
@@ -354,6 +511,7 @@ class DownloadQueueManager {
     this.controllers.delete(id);
     this.runtimeRunners.delete(id);
     this.tasks.delete(id);
+    this.releaseSlot(id);
     this._emit(null);
   }
 

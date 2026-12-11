@@ -8,7 +8,7 @@
 - **Developer**: SURYA ALFARIZKY (`@ITSME.CUYA`, Bandar Lampung, Indonesia)
 - **Upstream Scraper Baseline**: `coflyn/Mori` (`1b98fa4364ae8f169c07e6f4f95f1398e45259e1`), `GPL-3.0-or-later`
 - **Official Repositories**:
-  - Private source: `Adminpapsky/cuyax-android`
+  - Public source & development: `itsmecuya/cuyax-android`
   - Update feed & manifest: `itsmecuya/cuyax`
   - Public releases & docs: `itsmecuya/CUYAX`
   - Developer Hub: `itsmecuya/itsme-cuya-developer-hub` (`https://itsme-cuya-hub.vercel.app`)

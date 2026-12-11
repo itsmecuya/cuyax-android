@@ -169,6 +169,13 @@ class DownloadBubbleManager {
       if (action === "pause") {
         if (typeof dl.onPause === "function") dl.onPause();
         this.pauseDownload(id);
+      } else if (action === "promote") {
+        if (typeof dl.onPromote === "function") {
+          dl.onPromote();
+        } else {
+          downloadQueue.promoteTask(id);
+        }
+        showToast(t("queue-promoted"));
       } else if (action === "resume") {
         if (typeof dl.onResume === "function") {
           this.resumeDownload(id);
@@ -265,6 +272,7 @@ class DownloadBubbleManager {
     onPause,
     onResume,
     onRetry,
+    onPromote,
   }) {
     this.ensureMounted();
 
@@ -293,6 +301,7 @@ class DownloadBubbleManager {
       onPause: onPause || null,
       onResume: onResume || null,
       onRetry: onRetry || null,
+      onPromote: onPromote || null,
       element: null,
     };
 
@@ -304,6 +313,12 @@ class DownloadBubbleManager {
 
   _buildActionButtonsHtml(dl) {
     const idAttr = escapeHtml(dl.id);
+    if (dl.state === "queued") {
+      return `
+        <button type="button" class="dbd-item-act-btn" data-action="promote" data-id="${idAttr}" aria-label="${escapeHtml(t("queue-promote"))}" title="${escapeHtml(t("queue-promote"))}">↑</button>
+        <button type="button" class="dbd-item-cancel" data-action="cancel" data-id="${idAttr}" aria-label="${escapeHtml(t("btn-cancel"))}" title="${escapeHtml(t("btn-cancel"))}">✕</button>
+      `;
+    }
     if (dl.state === "paused") {
       return `
         <button type="button" class="dbd-item-act-btn" data-action="resume" data-id="${idAttr}" aria-label="${escapeHtml(t("queue-resume"))}" title="${escapeHtml(t("queue-resume"))}">▶</button>
@@ -332,13 +347,22 @@ class DownloadBubbleManager {
     if (actionsEl) {
       actionsEl.innerHTML = this._buildActionButtonsHtml(dl);
     }
+    dl.element.classList.toggle("queued", dl.state === "queued");
     dl.element.classList.toggle("paused", dl.state === "paused");
     dl.element.classList.toggle("failed", dl.state === "failed");
   }
 
   renderItem(dl) {
     const itemEl = document.createElement("div");
-    itemEl.className = `dbd-item${dl.state === "paused" ? " paused" : dl.state === "failed" ? " failed" : ""}`;
+    const stateCls =
+      dl.state === "paused"
+        ? " paused"
+        : dl.state === "failed"
+          ? " failed"
+          : dl.state === "queued"
+            ? " queued"
+            : "";
+    itemEl.className = `dbd-item${stateCls}`;
     itemEl.id = `dbd-item-${dl.id}`;
     itemEl.innerHTML = `
       <div class="dbd-item-header">
@@ -378,6 +402,19 @@ class DownloadBubbleManager {
     }
 
     this.updateOverallProgress();
+  }
+
+  setQueued(id) {
+    const dl = this.activeDownloads.get(id);
+    if (!dl) return;
+    dl.state = "queued";
+    dl.status = t("queue-queued");
+    if (dl.element) {
+      const statusEl = dl.element.querySelector(".dbd-item-status");
+      if (statusEl) statusEl.textContent = dl.status;
+      this._syncItemActions(dl);
+    }
+    this.updateUI();
   }
 
   pauseDownload(id) {

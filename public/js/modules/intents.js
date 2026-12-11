@@ -182,13 +182,65 @@ export async function handlePasteFromClipboard(isSilent = false) {
 
 pasteBtn?.addEventListener("click", () => handlePasteFromClipboard());
 
+export function updateDetectedPlatformHint(rawValue = "") {
+  const hintEl = document.getElementById("detectedPlatformHint");
+  const textEl = document.getElementById("detectedPlatformText");
+  if (!hintEl || !textEl) return;
+
+  if (isBatchMode) {
+    hintEl.classList.add("hidden");
+    return;
+  }
+
+  const trimmed = String(rawValue || "").trim();
+  if (!trimmed) {
+    hintEl.classList.add("hidden");
+    hintEl.classList.remove("is-unsupported");
+    textEl.textContent = "";
+    return;
+  }
+
+  const share = parseShareText(trimmed);
+  const candidate = share?.url || normalizeLooseUrl(trimmed) || trimmed;
+  const looksLikeUrl =
+    Boolean(share) ||
+    /^https?:\/\//i.test(candidate) ||
+    /\b[a-z0-9-]+\.[a-z]{2,}\b/i.test(candidate);
+
+  if (!looksLikeUrl) {
+    hintEl.classList.add("hidden");
+    hintEl.classList.remove("is-unsupported");
+    textEl.textContent = "";
+    return;
+  }
+
+  const detected = detectSupportedPlatform(candidate);
+  if (detected) {
+    hintEl.classList.remove("hidden", "is-unsupported");
+    textEl.textContent = t("url-detected-hint", { provider: detected.name });
+  } else {
+    hintEl.classList.remove("hidden");
+    hintEl.classList.add("is-unsupported");
+    textEl.textContent = t("url-unsupported-hint");
+  }
+}
+
 urlInput.addEventListener("input", () => {
   if (!isBatchMode) {
     const isEmpty = urlInput.value === "";
     clearBtn.classList.toggle("hidden", isEmpty);
     pasteBtn.classList.remove("hidden");
     pasteBtn.classList.toggle("compact-fab", !isEmpty);
+    updateDetectedPlatformHint(urlInput.value);
   }
+});
+
+document.getElementById("batchToggleBtn")?.addEventListener("click", () => {
+  setTimeout(() => updateDetectedPlatformHint(urlInput?.value || ""), 0);
+});
+
+window.addEventListener("mori_language_changed", () => {
+  updateDetectedPlatformHint(urlInput?.value || "");
 });
 
 urlInput.addEventListener("paste", () => {
@@ -226,6 +278,7 @@ clearBtn.addEventListener("click", () => {
   }
   clearBtn.classList.add("hidden");
   pasteBtn.classList.remove("hidden", "compact-fab");
+  updateDetectedPlatformHint("");
   if (isBatchMode && batchUrlInput) {
     batchUrlInput.focus();
   } else {

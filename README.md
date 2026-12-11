@@ -35,7 +35,7 @@ Official Android builds will be published on [CUYAX GitHub Releases](https://git
 - Product name: **CUYAX**
 - Current app version: **1.0.0** (`versionCode 35`)
 - Android application ID: `com.cuyax.app`
-- Development source: private development repository (`Adminpapsky/cuyax-android`)
+- Source code repository: [itsmecuya/cuyax-android](https://github.com/itsmecuya/cuyax-android)
 - Official update feed: [itsmecuya/cuyax](https://github.com/itsmecuya/cuyax) (`latest.json`)
 - Public release page: [itsmecuya/CUYAX](https://github.com/itsmecuya/CUYAX)
 - Developer GitHub profile: [itsmecuya](https://github.com/itsmecuya)
