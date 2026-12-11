@@ -137,7 +137,7 @@ jobs:
           locales = root / 'public/js/i18n/locales'
           for p in locales.glob('*.js'):
               s = p.read_text()
-              s = s.replace('https://github.com/coflyn/Mori', 'https://github.com/itsme-cuya/cuyax-android')
+              s = s.replace('https://github.com/coflyn/Mori', 'https://github.com/Adminpapsky/cuyax-android')
               s = s.replace('Mori', 'CUYAX').replace('coflyn', 'CUYAX team').replace('Coflyn', 'CUYAX team')
               if p.name == 'en.js':
                   s = re.sub(r'"about-text":\s*"[^"]*"', '"about-text": "CUYAX is a media downloader based on the open-source MORI project (GPL-3.0)."', s)
@@ -164,10 +164,10 @@ jobs:
                   p.write_text(s)
           p = root / 'public/index.html'
           s = p.read_text()
-          s = s.replace('https://github.com/coflyn', 'https://github.com/itsme-cuya/cuyax-android')
+          s = s.replace('https://github.com/coflyn', 'https://github.com/Adminpapsky/cuyax-android')
           s = s.replace('https://sociabuzz.com/coflyn', 'https://github.com/coflyn/Mori/blob/main/LICENSE')
           s = s.replace('https://instagram.com/_coflyn', 'https://github.com/coflyn/Mori')
-          s = s.replace('<span class="info-val">coflyn</span>', '<span class="info-val">itsme-cuya</span>')
+          s = s.replace('<span class="info-val">coflyn</span>', '<span class="info-val">itsmecuya</span>')
           s = s.replace('<span data-i18n="label-support">Support Me</span>', '<span>Original Source License</span>')
           s = s.replace('<span class="info-val">Coflyn</span>', '<span class="info-val">MORI (GPL-3.0)</span>')
           s = s.replace('<span class="info-val">_coflyn</span>', '<span class="info-val">MORI source</span>')
@@ -178,12 +178,12 @@ jobs:
           p = root / 'public/js/modules/core.js'
           s = p.read_text()
           s = s.replace('APP_VERSION = "4.7.0"', 'APP_VERSION = "1.0.0"')
-          s = s.replace('GITHUB_REPO = "coflyn/Mori"', 'GITHUB_REPO = "itsme-cuya/cuyax-android"')
+          s = s.replace('GITHUB_REPO = "coflyn/Mori"', 'GITHUB_REPO = "Adminpapsky/cuyax-android"')
           s = s.replace('Download/Mori', 'Download/CUYAX')
           p.write_text(s)
           p = root / 'public/js/modules/update.js'
           s = p.read_text()
-          for old, new in [('Mori-App', 'CUYAX-App'), ('Mori-v', 'CUYAX-v'), ('Download/Mori', 'Download/CUYAX'), ('Mori App', 'CUYAX App'), ('Share Mori', 'Share CUYAX'), ('https://github.com/coflyn/Mori', 'https://github.com/itsme-cuya/cuyax-android')]: s = s.replace(old, new)
+          for old, new in [('Mori-App', 'CUYAX-App'), ('Mori-v', 'CUYAX-v'), ('Download/Mori', 'Download/CUYAX'), ('Mori App', 'CUYAX App'), ('Share Mori', 'Share CUYAX'), ('https://github.com/coflyn/Mori', 'https://github.com/Adminpapsky/cuyax-android')]: s = s.replace(old, new)
           p.write_text(s)
           # Normalize all user-visible storage defaults across modules without renaming internal bridge APIs or localStorage keys.
           for p in (root / 'public/js').rglob('*.js'):

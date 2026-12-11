@@ -13,7 +13,7 @@ Only the latest stable CUYAX release receives security fixes.
 
 Please report security vulnerabilities privately. Do not publish exploit details in a public issue before a fix is available.
 
-- **GitHub Security Advisory:** [Report a vulnerability privately](https://github.com/itsme-cuya/CUYAX/security/advisories/new).
+- **GitHub Security Advisory:** [Report a vulnerability privately](https://github.com/itsmecuya/CUYAX/security/advisories/new).
 - If private advisories are unavailable, contact the maintainer through the repository owner's verified GitHub profile and request a private reporting channel. Do not include credentials, private user data, or live secrets in a report.
 
 Please include:

@@ -66,6 +66,8 @@ import "./ui/downloadBubble.js";
 import { initBgAnimation } from "./modules/bgAnimation.js";
 import { refreshGalleryPage } from "./modules/gallery.js";
 import { initSplashScreen } from "./modules/splash.js";
+import { triggerStartupUpdateCheck } from "./modules/update.js";
+import { initCommunityWelcome } from "./modules/communityWelcome.js";
 import "./modules/companion.js";
 import { initHomeDashboard } from "./modules/homeDashboard.js";
 import {
@@ -117,37 +119,76 @@ if (batchCloseBtn) {
 const appVersionVal = document.querySelector("#checkUpdateBtn .info-val");
 if (appVersionVal) appVersionVal.textContent = " " + APP_VERSION;
 
-// Run guide check on startup
-function initUserGuide() {
+// Sequential Startup Flow: Splash -> Community Welcome -> User Guide -> Update & Clipboard
+function runUserGuideStep(onDone) {
+  let finished = false;
+  const finishGuide = () => {
+    if (finished) return;
+    finished = true;
+    if (typeof onDone === "function") onDone();
+  };
+
   const isHidden = localStorage.getItem("mori_hide_guide") === "true";
-  if (!isHidden) {
-    guideOverlay?.classList.remove("hidden");
+  if (isHidden || !guideOverlay) {
+    finishGuide();
+    return;
   }
+
+  const dismissGuide = (openSettingsAfter = false) => {
+    if (hideGuideCheckbox?.checked) {
+      localStorage.setItem("mori_hide_guide", "true");
+    }
+    guideOverlay.classList.add("hidden");
+    if (openSettingsAfter) {
+      switchPage("settings");
+    }
+    finishGuide();
+  };
+
+  closeGuideBtn?.addEventListener("click", () => dismissGuide(false), { once: true });
+  guideToSettingsBtn?.addEventListener("click", () => dismissGuide(true), { once: true });
+  guideOverlay.addEventListener(
+    "click",
+    (e) => {
+      if (e.target === guideOverlay) dismissGuide(false);
+    },
+    { once: true },
+  );
+  guideOverlay.classList.remove("hidden");
 }
-
-closeGuideBtn?.addEventListener("click", () => {
-  if (hideGuideCheckbox?.checked) {
-    localStorage.setItem("mori_hide_guide", "true");
-  }
-  guideOverlay?.classList.add("hidden");
-});
-
-guideToSettingsBtn?.addEventListener("click", () => {
-  if (hideGuideCheckbox?.checked) {
-    localStorage.setItem("mori_hide_guide", "true");
-  }
-  guideOverlay?.classList.add("hidden");
-  switchPage("settings");
-});
 
 document.getElementById("guideWaChannelBtn")?.addEventListener("click", () => {
   openExternalUrl("https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d");
 });
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initUserGuide);
+let startupFlowStarted = false;
+function startSequentialStartupOverlays() {
+  if (startupFlowStarted) return;
+  startupFlowStarted = true;
+
+  initCommunityWelcome(() => {
+    runUserGuideStep(() => {
+      window.dispatchEvent(new CustomEvent("cuyax_startup_overlays_done"));
+      triggerStartupUpdateCheck();
+      const autoPaste = localStorage.getItem("mori_auto_paste") !== "false";
+      const autoDownload = localStorage.getItem("mori_auto_download") === "true";
+      if ((autoPaste || autoDownload) && typeof handlePasteFromClipboard === "function") {
+        setTimeout(() => handlePasteFromClipboard(true), 180);
+      }
+    });
+  });
+}
+
+if (document.body?.classList.contains("cuyax-app-ready")) {
+  startSequentialStartupOverlays();
 } else {
-  initUserGuide();
+  window.addEventListener("cuyax_splash_done", startSequentialStartupOverlays, { once: true });
+  // Fallback in case splash is missing in tests or WebView
+  setTimeout(() => {
+    if (!document.getElementById("cuyaxSplash") || document.getElementById("cuyaxSplash")?.classList.contains("hidden")) {
+      startSequentialStartupOverlays();
+    }
+  }, 2000);
 }
 
 // Prevent native long-press context menu and text selection toolbar on non-inputs
@@ -448,16 +489,7 @@ document.addEventListener(
   { passive: true },
 );
 
-// Initial Auto-Paste & Auto-Download Check on App Open
-setTimeout(() => {
-  const autoPaste = localStorage.getItem("mori_auto_paste") !== "false";
-  const autoDownload = localStorage.getItem("mori_auto_download") === "true";
-  if (autoPaste || autoDownload) {
-    if (typeof handlePasteFromClipboard === "function") {
-      handlePasteFromClipboard(true);
-    }
-  }
-}, 300);
+// Startup auto-paste is coordinated after splash + welcome/guide overlays finish.
 
 // Hardware Back Button Handler for Mobile
 let lastBackPressTime = 0;

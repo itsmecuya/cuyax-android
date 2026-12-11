@@ -15,5 +15,8 @@ import "./native_security_and_v48_sync.test.mjs";
 import "./cuyax_decoupling_and_update.test.mjs";
 import "./cuyax_runtime_bugfixes.test.mjs";
 import "./settings_developer_profile.test.mjs";
+import "./settings_dom_hierarchy.test.mjs";
 import "./release_workflows.test.mjs";
 import "./source_archive_security.test.mjs";
+import "./update_system.test.mjs";
+import "./queue_and_diagnostics.test.mjs";

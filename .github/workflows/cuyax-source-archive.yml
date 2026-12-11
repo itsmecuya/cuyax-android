@@ -120,7 +120,7 @@ jobs:
           sed 's/^          //' > "dist-source/$MANIFEST" <<EOF
           Product: CUYAX
           Source repository: https://github.com/${GITHUB_REPOSITORY}
-          Public distribution repository: https://github.com/itsme-cuya/CUYAX
+          Public distribution repository: https://github.com/itsmecuya/CUYAX
           Exact source commit: $SOURCE_COMMIT
           Created at (UTC): $CREATED_UTC
           Application ID: ${APP_ID:-com.cuyax.app}

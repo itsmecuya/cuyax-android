@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' http: https:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
@@ -10,12 +10,12 @@
     <title>CUYAX</title>
     <meta
       name="description"
-      content="Save and download videos, photos, and music from 16 platforms. No watermarks. No accounts. No tracking. Everything stays on your device."
+      content="Save and download videos, photos, and music from 18 platforms. No watermarks. No accounts. No tracking. Everything stays on your device."
     />
     <meta property="og:title" content="CUYAX" />
     <meta
       property="og:description"
-      content="Save and download videos, photos, and music from 16 platforms. No watermarks. No accounts. No tracking. Everything stays on your device."
+      content="Save and download videos, photos, and music from 18 platforms. No watermarks. No accounts. No tracking. Everything stays on your device."
     />
     <meta property="og:image" content="assets/cuyax-mark.svg" />
     <meta property="og:type" content="website" />
@@ -64,7 +64,7 @@
         <div class="cuyax-hero-row">
           <div class="mori-title-row">
             <img
-              src="assets/cuyax-icon.svg"
+              src="assets/cuyax-mark.svg"
               alt="CUYAX"
               class="cuyax-brand-mark"
               width="40"
@@ -1643,7 +1643,7 @@
 
             <div class="cuyax-settings-brand-bar" data-target="settingsAbout" role="button" tabindex="0">
               <div class="cuyax-settings-brand-left">
-                <img src="assets/cuyax-icon.svg" alt="CUYAX" width="34" height="34" class="cuyax-settings-brand-icon" />
+                <img src="assets/cuyax-mark.svg" alt="CUYAX" width="34" height="34" class="cuyax-settings-brand-icon" />
                 <div class="cuyax-settings-brand-meta">
                   <div class="cuyax-settings-brand-title">CUYAX <span class="cuyax-settings-brand-ver">v1.0.0</span></div>
                   <div class="cuyax-settings-brand-sub" data-i18n="settings-brand-sub">Obsidian Media Downloader · By ITSME.CUYA</div>
@@ -1868,7 +1868,7 @@
               <div class="settings-menu-list">
                 <div class="settings-menu-item settings-menu-item--featured" data-target="settingsDeveloper" id="menuAboutDeveloperBtn">
                   <div class="menu-icon menu-icon--brand">
-                    <img src="assets/cuyax-icon.svg" alt="ITSME.CUYA" width="24" height="24" />
+                    <img src="assets/cuyax-mark.svg" alt="ITSME.CUYA" width="24" height="24" />
                   </div>
                   <div class="menu-text">
                     <div class="menu-title" data-i18n="menu-developer-title">About Developer</div>
@@ -2651,6 +2651,36 @@
               Interface & feedback
             </div>
             <div class="settings-list">
+              <!-- Theme Mode -->
+              <div class="settings-item">
+                <div class="item-label">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+                  </svg>
+                  <span data-i18n="label-theme-mode">Theme Mode</span>
+                </div>
+                <div class="custom-select" id="themeModeSelect">
+                  <div class="selected-text" id="themeModeText" data-i18n="theme-system">
+                    Follow System
+                  </div>
+                  <div class="dropdown-arrow">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                      <path d="M7 10l5 5 5-5z" />
+                    </svg>
+                  </div>
+                  <div class="dropdown-menu hidden" id="themeModeMenu">
+                    <div class="dropdown-item" data-value="system" data-i18n="theme-system">
+                      Follow System
+                    </div>
+                    <div class="dropdown-item" data-value="light" data-i18n="theme-light">
+                      Light
+                    </div>
+                    <div class="dropdown-item" data-value="dark" data-i18n="theme-dark">
+                      Dark
+                    </div>
+                  </div>
+                </div>
+              </div>
               <!-- Dark Mode -->
               <div class="settings-item">
                 <div class="item-label">
@@ -4454,6 +4484,7 @@
                   <label for="headerSpoofingToggle"></label>
                 </div>
               </div>
+            </div>
           </div>
 
           <!-- Sub-page: Diagnostics -->
@@ -4555,6 +4586,7 @@
                   </div>
                 </div>
                 <div id="diagErrorList" class="hidden" style="width:100%;font-size:0.75rem;color:var(--text-secondary);line-height:1.45;word-break:break-word;"></div>
+                <div style="width:100%;font-size:0.7rem;color:var(--text-muted);" data-i18n="diag-redacted-note">Sensitive tokens and credentials are automatically redacted.</div>
               </div>
               <div class="settings-item action-item" id="copyDiagReportBtn">
                 <div class="item-label">
@@ -4849,7 +4881,13 @@
               <h3 data-i18n="menu-about-title">About & Help</h3>
             </div>
             <div class="cuyax-about-brand-card">
-              <img src="assets/branding/cuyax-logo.svg" alt="CUYAX" width="240" height="56" />
+              <div class="cuyax-about-emblem">
+                <img src="assets/cuyax-mark.svg" alt="CUYAX" width="48" height="48" />
+              </div>
+              <div class="cuyax-about-brand-copy">
+                <div class="cuyax-about-brand-title">CUYAX</div>
+                <div class="cuyax-about-brand-sub" data-i18n="settings-brand-sub">Obsidian Media Downloader · By ITSME.CUYA</div>
+              </div>
             </div>
             <div class="settings-list">
               <div class="settings-item action-item" id="checkUpdateBtn">
@@ -5022,7 +5060,7 @@
             </div>
             <div class="settings-list">
               <a
-                href="https://github.com/itsme-cuya/CUYAX"
+                href="https://github.com/itsmecuya/CUYAX"
                 class="settings-item link-item"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -5038,9 +5076,37 @@
                       d="M12 2C6.477 2 2 6.477 2 12c0 4.419 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.341-3.369-1.341-.454-1.152-1.11-1.459-1.11-1.459-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482C19.138 20.161 22 16.416 22 12c0-5.523-4.477-10-10-10z"
                     />
                   </svg>
-                  <span>GitHub</span>
+                  <span>GitHub Releases</span>
                 </div>
-                <span class="info-val">itsme-cuya/CUYAX</span>
+                <span class="info-val">itsmecuya/CUYAX</span>
+              </a>
+              <a
+                href="https://github.com/itsmecuya/cuyax"
+                class="settings-item link-item"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div class="item-label">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                  </svg>
+                  <span>Update Feed</span>
+                </div>
+                <span class="info-val">itsmecuya/cuyax</span>
+              </a>
+              <a
+                href="https://itsme-cuya-hub.vercel.app"
+                class="settings-item link-item"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div class="item-label">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                  </svg>
+                  <span>Developer Hub</span>
+                </div>
+                <span class="info-val">itsme-cuya-hub.vercel.app</span>
               </a>
               <a
                 href="https://www.instagram.com/itsme.cuya/"
@@ -5080,7 +5146,7 @@
             <div class="dev-hero-card">
               <div class="dev-hero-top">
                 <div class="dev-hero-emblem">
-                  <img src="assets/cuyax-icon.svg" alt="CUYAX C-X" width="48" height="48" />
+                  <img src="assets/cuyax-mark.svg" alt="CUYAX C-X" width="48" height="48" />
                 </div>
                 <div class="dev-hero-identity">
                   <div class="dev-hero-brand">ITSME.CUYA</div>
@@ -5150,7 +5216,7 @@
               </a>
 
               <a
-                href="https://github.com/itsme-cuya/CUYAX"
+                href="https://github.com/itsmecuya/CUYAX"
                 class="dev-social-card"
                 id="devGithubBtn"
                 target="_blank"
@@ -5163,7 +5229,7 @@
                 </span>
                 <span class="dev-social-text">
                   <span class="dev-social-platform">GitHub</span>
-                  <span class="dev-social-handle">itsme-cuya/CUYAX</span>
+                  <span class="dev-social-handle">itsmecuya/CUYAX</span>
                 </span>
               </a>
             </div>
@@ -5444,7 +5510,7 @@
 
       <nav class="bottom-nav">
         <div class="cuyax-rail-brand" data-jump-page="home" role="button" tabindex="0">
-          <img src="assets/cuyax-icon.svg" alt="CUYAX" width="34" height="34" />
+          <img src="assets/cuyax-mark.svg" alt="CUYAX" width="34" height="34" />
           <div class="cuyax-rail-brand-text">
             <span class="cuyax-rail-brand-name">CUYAX</span>
             <span class="cuyax-rail-brand-tag" data-i18n="rail-brand-tag">Media Vault</span>
@@ -5540,8 +5606,8 @@
                 </svg>
               </div>
               <div class="guide-text" data-i18n="guide-step-1">
-                Copy any media link from TikTok, Instagram, YouTube, SoundCloud,
-                Weibo & 18+ platforms.
+                Copy any media link from 18 supported platforms including TikTok,
+                Instagram, YouTube, Twitter/X, and Douyin.
               </div>
             </div>
             <div class="guide-item">
@@ -5750,6 +5816,114 @@
               data-i18n="btn-close"
             >
               Close
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Community Welcome Modal -->
+      <div id="communityWelcomeOverlay" class="modal-overlay hidden">
+        <div
+          class="modal-content cuyax-welcome-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="communityWelcomeTitle"
+        >
+          <div class="cuyax-welcome-top">
+            <div class="cuyax-welcome-brand">
+              <img src="assets/cuyax-mark.svg" alt="CUYAX" width="24" height="24" />
+              <span>CUYAX COMMUNITY</span>
+            </div>
+            <button
+              type="button"
+              id="closeCommunityWelcomeX"
+              class="cuyax-welcome-x"
+              aria-label="Close"
+              data-i18n-aria="btn-close"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+              </svg>
+            </button>
+          </div>
+          <div class="cuyax-welcome-hero">
+            <div id="communityWelcomeMascot" class="cuyax-welcome-mascot" aria-hidden="true"></div>
+            <h2 id="communityWelcomeTitle" data-i18n="welcome-title">
+              WELCOME TO CUYAX COMMUNITY
+            </h2>
+            <p class="cuyax-welcome-sub" data-i18n="welcome-subtitle">
+              Get release announcements, scraper updates, tips, and direct community support from @ITSME.CUYA.
+            </p>
+          </div>
+          <div class="cuyax-welcome-links">
+            <button type="button" id="welcomeWaChannelBtn" class="cuyax-welcome-link-btn primary">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z" />
+              </svg>
+              <span data-i18n="welcome-btn-channel">Official WhatsApp Channel</span>
+            </button>
+            <button type="button" id="welcomeWaGroupBtn" class="cuyax-welcome-link-btn">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+              </svg>
+              <span data-i18n="welcome-btn-group">WhatsApp Community Group</span>
+            </button>
+          </div>
+          <div class="cuyax-welcome-footer">
+            <label class="guide-checkbox">
+              <input type="checkbox" id="hideCommunityWelcomeCheckbox" />
+              <span class="checkmark"></span>
+              <span data-i18n="welcome-dont-show">Don't show again</span>
+            </label>
+            <button type="button" id="closeCommunityWelcomeBtn" class="cuyax-welcome-close-btn" data-i18n="btn-close">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Official Update Modal -->
+      <div id="updateModalOverlay" class="modal-overlay hidden">
+        <div
+          class="modal-content cuyax-update-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="updateModalTitle"
+        >
+          <div class="modal-header">
+            <div class="cuyax-update-header-title">
+              <img src="assets/cuyax-mark.svg" alt="CUYAX" width="22" height="22" />
+              <h3 id="updateModalTitle" data-i18n="label-update-available">Update Available</h3>
+            </div>
+            <button type="button" id="closeUpdateModalBtn" aria-label="Close" data-i18n-aria="btn-close">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+              </svg>
+            </button>
+          </div>
+          <div class="cuyax-update-body">
+            <div class="cuyax-update-meta-row">
+              <span id="updateVersionBadge" class="cuyax-update-version">v1.0.0</span>
+              <span id="updatePublishedDate" class="cuyax-update-date"></span>
+            </div>
+            <ul id="updateNotesList" class="cuyax-update-notes"></ul>
+            <p id="updateVerifyMeta" class="cuyax-update-verify-note"></p>
+            <div id="updateProgressWrap" class="cuyax-update-progress-wrap hidden">
+              <div class="cuyax-update-progress-track">
+                <div id="updateProgressBar" class="cuyax-update-progress-bar"></div>
+              </div>
+              <div id="updateProgressStatus" class="cuyax-update-progress-status"></div>
+            </div>
+            <div class="cuyax-update-actions">
+              <button type="button" id="updateLaterBtn" class="cuyax-update-later-btn" data-i18n="update-btn-later">
+                Later
+              </button>
+              <button type="button" id="updateNowBtn" class="cuyax-update-now-btn" data-i18n="update-btn-now">
+                Update Now
+              </button>
+            </div>
+            <button type="button" id="updateOpenReleasesBtn" class="cuyax-update-releases-link" data-i18n="label-open-github">
+              Open CUYAX Releases
             </button>
           </div>
         </div>

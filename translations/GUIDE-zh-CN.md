@@ -4,7 +4,7 @@ CUYAX 是一款 Android 媒体下载应用，可将受支持平台上的视频�
 
 ## 发布状态
 
-目前尚未公开发布官方 CUYAX APK。请仅从官方 [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases) 页面安装版本。请勿信任非官方镜像或声称为官方版本的文件。
+目前尚未公开发布官方 CUYAX APK。请仅从官方 [CUYAX Releases](https://github.com/itsmecuya/CUYAX/releases) 页面安装版本。请勿信任非官方镜像或声称为官方版本的文件。
 
 ## 安装
 

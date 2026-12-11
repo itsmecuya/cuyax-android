@@ -15,8 +15,19 @@ export function initSplashScreen() {
   const splashEl = document.getElementById("cuyaxSplash");
   if (!splashEl) return;
 
-  const savedTheme = localStorage.getItem("mori_theme") || "dark";
+  const rawTheme = localStorage.getItem("mori_theme");
+  const mode =
+    rawTheme === "light" || rawTheme === "dark" || rawTheme === "system"
+      ? rawTheme
+      : "system";
+  const savedTheme =
+    mode === "system"
+      ? window.matchMedia?.("(prefers-color-scheme: dark)")?.matches
+        ? "dark"
+        : "light"
+      : mode;
   document.documentElement.setAttribute("data-theme", savedTheme);
+  document.documentElement.setAttribute("data-theme-mode", mode);
 
   const statusEl = document.getElementById("cuyaxSplashStatus");
   const startTime = performance.now();

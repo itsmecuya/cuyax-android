@@ -108,3 +108,62 @@ export function cleanUrl(url) {
     return url.split("?")[0].replace(/\/$/, "");
   }
 }
+
+export const SUPPORTED_PLATFORM_RULES = [
+  { key: "tiktok", name: "TikTok", test: (u) => /(?:^|\.)(?:tiktok\.com|tt\.site)$/i.test(u.hostname) || u.hostname.includes("tiktok.com") },
+  { key: "instagram", name: "Instagram", test: (u) => /(?:^|\.)(?:instagram\.com|instagr\.am|ddinstagram\.com)$/i.test(u.hostname) },
+  { key: "youtube", name: "YouTube", test: (u) => /(?:^|\.)(?:youtube\.com|youtu\.be)$/i.test(u.hostname) },
+  { key: "twitter", name: "Twitter / X", test: (u) => /(?:^|\.)(?:twitter\.com|x\.com|t\.co|fxtwitter\.com|vxtwitter\.com|fixupx\.com)$/i.test(u.hostname) },
+  { key: "spotify", name: "Spotify", test: (u) => /(?:^|\.)spotify\.com$/i.test(u.hostname) },
+  { key: "bilibili", name: "Bilibili", test: (u) => /(?:^|\.)(?:bilibili\.com|b23\.tv|bili\.im|bilibili\.tv)$/i.test(u.hostname) },
+  { key: "douyin", name: "Douyin", test: (u) => /(?:^|\.)(?:douyin\.com|iesdouyin\.com)$/i.test(u.hostname) },
+  { key: "rednote", name: "RedNote", test: (u) => /(?:^|\.)(?:xiaohongshu\.com|rednote\.com|xhslink\.com|xhslink\.cn)$/i.test(u.hostname) },
+  { key: "threads", name: "Threads", test: (u) => /(?:^|\.)(?:threads\.net|threads\.com)$/i.test(u.hostname) },
+  { key: "pinterest", name: "Pinterest", test: (u) => /(?:^|\.)(?:pinterest\.[a-z.]+|pin\.it)$/i.test(u.hostname) },
+  { key: "applemusic", name: "Apple Music", test: (u) => /(?:^|\.)music\.apple\.com$/i.test(u.hostname) },
+  { key: "facebook", name: "Facebook", test: (u) => /(?:^|\.)(?:facebook\.com|fb\.watch|fb\.com)$/i.test(u.hostname) },
+  { key: "bandcamp", name: "Bandcamp", test: (u) => /(?:^|\.)bandcamp\.com$/i.test(u.hostname) },
+  { key: "pixiv", name: "Pixiv", test: (u) => /(?:^|\.)pixiv\.net$/i.test(u.hostname) },
+  { key: "reddit", name: "Reddit", test: (u) => /(?:^|\.)(?:reddit\.com|redd\.it)$/i.test(u.hostname) },
+  {
+    key: "terabox",
+    name: "TeraBox",
+    test: (u) =>
+      /(?:terabox|1024tera|nephobox|4funbox|mirrobox|momerybox|tibibox)/i.test(
+        u.hostname,
+      ),
+  },
+  { key: "soundcloud", name: "SoundCloud", test: (u) => /(?:^|\.)(?:soundcloud\.com|on\.soundcloud\.com)$/i.test(u.hostname) },
+  { key: "weibo", name: "Weibo", test: (u) => /(?:^|\.)(?:weibo\.com|weibo\.cn)$/i.test(u.hostname) },
+];
+
+/**
+ * Identifies which of CUYAX's 18 supported platforms owns a URL.
+ * @param {string} rawUrl
+ * @returns {{ key: string, name: string, url: string } | null}
+ */
+export function detectSupportedPlatform(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  let normalized = rawUrl.trim();
+  if (!/^https?:\/\//i.test(normalized)) {
+    normalized = `https://${normalized}`;
+  }
+  let parsed;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  for (const rule of SUPPORTED_PLATFORM_RULES) {
+    if (rule.test(parsed)) {
+      return { key: rule.key, name: rule.name, url: parsed.href };
+    }
+  }
+  return null;
+}
+
+export function isSupportedPlatformUrl(rawUrl) {
+  return Boolean(detectSupportedPlatform(rawUrl));
+}
+

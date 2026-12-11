@@ -84,5 +84,5 @@ Declared in `android/app/build.gradle` and observed in prior CI Gradle dependenc
 
 ## 6. Corresponding-Source & Distribution Notes
 
-- Public distribution releases published from `https://github.com/itsme-cuya/CUYAX` must ship with the exact corresponding source archive matching the tested release commit (for the validated Release baseline: `47d5f847886dfae9b280f0a4721a34fdcf472197`, inner ZIP SHA-256 `21d4c138c7ddccbee593d3e67e74683851627a7605cb49e143721ef05ec7a6fd`), together with `/LICENSE` and `/THIRD_PARTY_NOTICES.md`.
+- Public distribution releases published from `https://github.com/itsmecuya/CUYAX` must ship with the exact corresponding source archive matching the tested release commit (for the validated Release baseline: `47d5f847886dfae9b280f0a4721a34fdcf472197`, inner ZIP SHA-256 `21d4c138c7ddccbee593d3e67e74683851627a7605cb49e143721ef05ec7a6fd`), together with `/LICENSE` and `/THIRD_PARTY_NOTICES.md`.
 - Complete per-component CycloneDX license/PURL metadata is maintained in `/sbom.cdx.json`.

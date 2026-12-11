@@ -1082,7 +1082,11 @@ downloadBtn.addEventListener("click", async () => {
     } else if (url.includes("weibo.com") || url.includes("weibo.cn")) {
       data = await scrapeWeibo(url);
     } else {
-      data = { status: false, message: "URL not supported yet." };
+      data = {
+        status: false,
+        unsupported: true,
+        message: t("clipboard-unsupported"),
+      };
     }
 
     if (analyzeCancelled) {
@@ -1143,7 +1147,11 @@ downloadBtn.addEventListener("click", async () => {
       downloadBtn.removeEventListener("click", cancelAnalyzeHandler);
       window.dispatchEvent(new CustomEvent("cuyax_analyze_error"));
       const errMsg = data?.message || "Unknown error occurred.";
-      handleScrapeError(data, data?.statusCode);
+      if (data?.unsupported) {
+        showToast(errMsg);
+      } else {
+        handleScrapeError(data, data?.statusCode);
+      }
       if (loaderText)
         loaderText.textContent =
           translations[currentLang]["label-error"] + ": " + errMsg;

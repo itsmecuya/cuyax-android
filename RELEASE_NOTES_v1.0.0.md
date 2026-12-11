@@ -8,7 +8,7 @@
 
 `CUYAX v1.0.0 (Build 35)`
 
-Suggested Git tag: `v1.0.0` (on `https://github.com/itsme-cuya/CUYAX/releases`)
+Suggested Git tag: `v1.0.0` (on `https://github.com/itsmecuya/CUYAX/releases`)
 
 ---
 
@@ -48,7 +48,7 @@ CUYAX is licensed under the **GNU General Public License v3.0 or later (`GPL-3.0
 
 ## Required Release Attachments Checklist
 
-Before clicking **Publish release** on `https://github.com/itsme-cuya/CUYAX/releases`, verify every item below is attached and listed in `SHA256SUMS.txt`:
+Before clicking **Publish release** on `https://github.com/itsmecuya/CUYAX/releases`, verify every item below is attached and listed in `SHA256SUMS.txt`:
 
 - [ ] `CUYAX v1.0.0.apk` (from verified `CUYAX-release-APK` workflow artifact)
 - [ ] `app-release.aab` *(optional, from `CUYAX-release-AAB` artifact if distributing AAB)*

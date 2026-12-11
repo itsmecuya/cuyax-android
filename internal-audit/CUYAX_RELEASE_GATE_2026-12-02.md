@@ -20,7 +20,7 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 4. Upstream Java loads `morisec` and declares `getEngineSecurityKeyNative(Context, String)` in `MainActivity.java`. The ShareActivity bridge calls the Java native method.
 5. The active JavaScript bundle does not contain a direct `getEngineSecurityKey` or `getScrapersBinaryBase64` call in the inspected source search. This is source-level evidence only; it is not proof that the native library is unused at runtime.
 6. Upstream CHANGELOG describes a native security architecture using precompiled native binaries for desktop/iOS targets, but the Android JNI library's complete source and reproducible build process have not been located.
-7. The public `itsme-cuya/CUYAX` repository currently has no corresponding source distribution or APK release. Do not publish the APK until the complete corresponding source and required notices are prepared.
+7. The public `itsmecuya/CUYAX` repository currently has no corresponding source distribution or APK release. Do not publish the APK until the complete corresponding source and required notices are prepared.
 
 ## Logo / splash blocker
 
@@ -137,7 +137,7 @@ This is an internal engineering checklist, not a legal opinion and not a public 
 - The MORI fork-import workflow's scripted Android version replacement now targets `1.0.0`; do not run that workflow because it replaces the working tree with upstream source and assigns its run number as versionCode.
 - Added a CUYAX 1.0.0 changelog entry and clarified the changelog title while retaining upstream historical entries.
 - CI run #206 (`46881683950`) was pending/queued when checked; it had no jobs yet. Wait for this run's result rather than dispatching another workflow.
-- Public repository `itsme-cuya/CUYAX` remains unchanged (README, LICENSE, and .gitignore only). No tag, APK, AAB, or public GitHub Release has been created.
+- Public repository `itsmecuya/CUYAX` remains unchanged (README, LICENSE, and .gitignore only). No tag, APK, AAB, or public GitHub Release has been created.
 - Release remains blocked by missing corresponding source/build inputs for the three `libmorisec.so` binaries and missing scraper source/build tooling. The exact original CUYAX logo is also still needed for launcher/splash completion.
 
 

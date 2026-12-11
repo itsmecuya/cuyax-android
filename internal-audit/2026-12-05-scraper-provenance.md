@@ -1,7 +1,7 @@
 # CUYAX scraper provenance and corresponding-source audit
 
 Audit date: 2026-12-05  
-Repository: `itsme-cuya/cuyax-android`  
+Repository: `Adminpapsky/cuyax-android`  
 Audited main commit: `24d8b1eed875ad564023e88a7b6caebdd583e3fc`
 
 ## Confirmed upstream provenance

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/cuyax-icon.svg" width="128" alt="CUYAX black and pink icon">
+  <img src="../assets/cuyax-mark.svg" width="128" alt="CUYAX official logo mark">
 </p>
 
 <h1 align="center">CUYAX</h1>
@@ -27,14 +27,14 @@ CUYAX adalah aplikasi pengunduh media Android untuk menyimpan video, foto, dan a
 
 Rilis publik sedang disiapkan. Saat ini belum ada paket instalasi resmi yang dipublikasikan.
 
-Jika sudah tersedia, APK terverifikasi akan diterbitkan melalui [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases).
+Jika sudah tersedia, APK terverifikasi akan diterbitkan melalui [CUYAX Releases](https://github.com/itsmecuya/CUYAX/releases).
 
 ## Informasi proyek
 
 - Produk: **CUYAX**
 - Versi aplikasi saat ini: **1.0.0**
 - ID aplikasi Android: `com.cuyax.app`
-- Halaman proyek publik: [itsme-cuya/CUYAX](https://github.com/itsme-cuya/CUYAX)
+- Halaman proyek publik: [itsmecuya/CUYAX](https://github.com/itsmecuya/CUYAX)
 - Pengumuman dan pembaruan: [Kanal WhatsApp ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d)
 - Laporan bug: [WhatsApp support](https://wa.me/628172300004)
 

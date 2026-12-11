@@ -1,7 +1,7 @@
 # CUYAX release-gate recheck
 
 Audit date: 2026-12-05  
-Repository: `itsme-cuya/cuyax-android`  
+Repository: `Adminpapsky/cuyax-android`  
 Branch: `main`  
 Audited commit: `accb475c8076b3b288902a981c0ead8564eebb4f`
 

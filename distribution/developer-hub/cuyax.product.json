@@ -1,0 +1,50 @@
+{
+  "id": "cuyax",
+  "name": "CUYAX Android Scraper Downloader",
+  "shortName": "CUYAX",
+  "appId": "com.cuyax.app",
+  "version": "1.0.0",
+  "versionCode": 35,
+  "category": "Android Utility / Media Downloader",
+  "license": "GPL-3.0-or-later",
+  "author": {
+    "name": "SURYA ALFARIZKY",
+    "handle": "@ITSME.CUYA",
+    "github": "https://github.com/itsmecuya"
+  },
+  "brand": {
+    "palette": ["#0B090D", "#FF4FA3", "#E02C84", "#F4EDF2"],
+    "logoPath": "public/assets/cuyax-mark.svg"
+  },
+  "platformsCount": 18,
+  "platforms": [
+    "TikTok",
+    "Instagram",
+    "YouTube",
+    "Twitter / X",
+    "Spotify",
+    "Bilibili",
+    "Douyin",
+    "RedNote",
+    "Threads",
+    "Pinterest",
+    "Apple Music",
+    "Facebook",
+    "Bandcamp",
+    "Pixiv",
+    "Reddit",
+    "TeraBox",
+    "SoundCloud",
+    "Weibo"
+  ],
+  "links": {
+    "releases": "https://github.com/itsmecuya/CUYAX/releases/latest",
+    "repository": "https://github.com/itsmecuya/CUYAX",
+    "updateFeed": "https://raw.githubusercontent.com/itsmecuya/cuyax/main/latest.json",
+    "developerHub": "https://itsme-cuya-hub.vercel.app",
+    "whatsappChannel": "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d",
+    "whatsappGroup": "https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2",
+    "trakteer": "https://trakteer.id/itsme.cuya",
+    "saweria": "https://saweria.co/halocuya"
+  }
+}

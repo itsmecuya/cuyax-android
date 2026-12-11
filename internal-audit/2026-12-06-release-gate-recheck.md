@@ -2,7 +2,7 @@
 
 ## Verified source and automated build state
 
-- Private source of truth: `itsme-cuya/cuyax-android`, branch `main`.
+- Private source of truth: `Adminpapsky/cuyax-android`, branch `main`.
 - Release source commit: `47d5f847886dfae9b280f0a4721a34fdcf472197`.
 - CI run `47659888160` passed JavaScript lint/dependency audit (including deterministic scraper verification), upstream JavaScript tests, Android Unit Tests, Android Lint, Debug APK assembly, package/scraper asset verification, checksum, and artifact upload.
 - Signed Release run `47661088241` completed with conclusion `success` for the release source commit above.
@@ -74,7 +74,7 @@ Cleartext HTTP is enabled application-wide. Scraper endpoints include HTTP and H
 3. Investigate the Play Protect warning without asking users to disable protection; distinguish reputation/sideload warning from a malware detection.
 4. Generate and verify the exact corresponding-source archive for release commit `47d5f847886dfae9b280f0a4721a34fdcf472197`, including GPL-3.0 and upstream/third-party notices.
 5. Prepare release notes and direct APK/AAB/source-archive checksums.
-6. Publish APK, AAB if desired, exact source archive, checksums, and release notes to the public `itsme-cuya/CUYAX` Releases page only after the source-compliance gate is satisfied.
+6. Publish APK, AAB if desired, exact source archive, checksums, and release notes to the public `itsmecuya/CUYAX` Releases page only after the source-compliance gate is satisfied.
 
 ## Conclusion
 
@@ -88,7 +88,7 @@ The scraper-source reproducibility gap is closed. CI and signed Release workflow
 - It checks out and verifies the exact 40-character commit, creates a ZIP from the tracked Git tree (without private keys, secrets, generated build outputs, or installed dependencies), validates ZIP integrity, writes a source manifest, calculates SHA-256 checksums, and uploads a temporary workflow artifact for 30 days.
 - This workflow has been committed but **has not been run yet**. Its output is not a public download until the artifact is downloaded and attached to the corresponding public GitHub Release.
 - The workflow does not rebuild the APK/AAB and does not consume the Android build pipeline.
-- The public `itsme-cuya/CUYAX` repository still has no GitHub Releases at the time of this check.
+- The public `itsmecuya/CUYAX` repository still has no GitHub Releases at the time of this check.
 - License review remains open: the archive contains the tracked source tree, GPL-3.0 project license, MPL-2.0 backport notice/license, and CycloneDX SBOM; the SBOM and source snapshot still need a final third-party notice/license completeness review before binary publication.
 
 
@@ -123,7 +123,7 @@ The scraper-source reproducibility gap is closed. CI and signed Release workflow
   - `public/js/components/player.js`: Prevented stale `mori-loading` class on already-initialized local sources and consolidated duplicate `video.onloadedmetadata` handlers.
   - `public/js/ui/result.js`: Used `originalUrl || urlInput?.value || ""` for preview mode classification and revoked temporary PDF `blob:` URLs after web download.
   - `public/js/modules/tools/storageHelper.js` & `public/js/modules/tools/index.js`: Guarded post-write media-scanner calls in `try/catch` and normalized PDF-to-Image history type to `"IMAGE"`.
-  - `landing/`: Removed Vercel Web Analytics script, fixed broken `CUYAXassets/icon.png` meta URLs, updated `theme-color` to `#0b090d`, updated GitHub API/release/changelog endpoints in `landing/js/main.js` from `coflyn/Mori` to `itsme-cuya/CUYAX`, removed stale `getmori.vercel.app` references in `robots.txt`/`sitemap.xml`, and aligned FAQ copy with unreleased iOS/CLI status.
+  - `landing/`: Removed Vercel Web Analytics script, fixed broken `CUYAXassets/icon.png` meta URLs, updated `theme-color` to `#0b090d`, updated GitHub API/release/changelog endpoints in `landing/js/main.js` from `coflyn/Mori` to `itsmecuya/CUYAX`, removed stale `getmori.vercel.app` references in `robots.txt`/`sitemap.xml`, and aligned FAQ copy with unreleased iOS/CLI status.
 - **Live Server & Upstream Verification Snapshot (2026-12-06)**:
   - Local proxy (`/server.js`) passed live SSRF blocking tests (`127.0.0.1`, `169.254.169.254`, `10.0.0.1` -> HTTP `400`) and public proxy/download tests.
   - Tools verified live: `animeSearch` (`api.trace.moe`), `tiktokFinder` (`tikuserfinder.com`), `usernameChecker` (29 checks, 0 errors), and `linkResolver` (`move2link` bypass).

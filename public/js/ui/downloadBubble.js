@@ -1,6 +1,8 @@
-// downloadBubble.js — Floating Download Bubble with Multi-Download Dropup Manager
+// downloadBubble.js — Floating Download Bubble with Persistent Queue & Controls
 import { t } from "../i18n/index.js";
 import { triggerHaptic } from "../utils/device.js";
+import { showToast } from "../utils/toast.js";
+import { downloadQueue } from "../downloader/queueManager.js";
 
 const escapeHtml = (s) =>
   String(s || "").replace(/[&<>"']/g, (m) =>
@@ -32,6 +34,11 @@ class DownloadBubbleManager {
     this.emptyStateEl = null;
     this.iconWrap = null;
     this.isOpen = false;
+    this._defaultExecutor = null;
+  }
+
+  setDefaultExecutor(fn) {
+    this._defaultExecutor = typeof fn === "function" ? fn : null;
   }
 
   isShareOverlay() {
@@ -149,13 +156,84 @@ class DownloadBubbleManager {
       });
     }
 
+    // Delegated listener for pause / resume / retry / cancel buttons
+    this.listEl?.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action][data-id]");
+      if (!btn) return;
+      e.stopPropagation();
+      const id = btn.getAttribute("data-id");
+      const action = btn.getAttribute("data-action");
+      const dl = this.activeDownloads.get(id);
+      if (!dl) return;
+
+      if (action === "pause") {
+        if (typeof dl.onPause === "function") dl.onPause();
+        this.pauseDownload(id);
+      } else if (action === "resume") {
+        if (typeof dl.onResume === "function") {
+          this.resumeDownload(id);
+          dl.onResume();
+        } else {
+          this.removeItem(id);
+          downloadQueue.resumeTask(id, this._defaultExecutor);
+        }
+      } else if (action === "retry") {
+        if (typeof dl.onRetry === "function") {
+          this.removeItem(id);
+          dl.onRetry();
+        } else {
+          this.removeItem(id);
+          downloadQueue.retryTask(id, this._defaultExecutor);
+        }
+      } else if (action === "cancel") {
+        if (typeof dl.onCancel === "function") dl.onCancel();
+        downloadQueue.cancelTask(id);
+        this.cancelDownload(id);
+      }
+    });
+
     document.addEventListener("click", (e) => {
       if (this.isOpen && !this.container.contains(e.target)) {
         this.closeDropup();
       }
     });
 
+    // Recover interrupted tasks from previous session (without silent loss)
+    this.hydratePersistedTasks();
     this.updateUI();
+  }
+
+  hydratePersistedTasks() {
+    const recovered = downloadQueue.loadFromStorage();
+    const tasks = downloadQueue.getTasks();
+    for (const task of tasks) {
+      if (this.activeDownloads.has(task.id)) continue;
+      const isFailed = task.status === "failed";
+      const dl = {
+        id: task.id,
+        title: task.title || "Media",
+        displayTitle: truncateTitle(task.title || "Media", 22),
+        platform: task.platform || "Media",
+        type: task.type || "",
+        progress: task.progress || 0,
+        state: isFailed ? "failed" : "paused",
+        status: isFailed
+          ? task.error || t("queue-failed")
+          : t("queue-paused"),
+        onCancel: () => downloadQueue.cancelTask(task.id),
+        onPause: null,
+        onResume: null,
+        onRetry: null,
+        element: null,
+      };
+      this.activeDownloads.set(dl.id, dl);
+      this.renderItem(dl);
+    }
+    if (recovered > 0) {
+      setTimeout(() => {
+        showToast(t("queue-recovered", { count: recovered }));
+      }, 900);
+    }
   }
 
   toggleDropup() {
@@ -177,13 +255,29 @@ class DownloadBubbleManager {
     this.dropupEl?.classList.remove("open");
   }
 
-  addDownload({ id, title, platform, type, onCancel }) {
+  addDownload({
+    id,
+    title,
+    platform,
+    type,
+    state = "downloading",
+    onCancel,
+    onPause,
+    onResume,
+    onRetry,
+  }) {
     this.ensureMounted();
 
     const cleanTitle = (title || "Media").replace(/[<>]/g, "").trim();
     const cleanType = (type || "")
       .replace(/\s*\[(MP3|MP4|JPG|PNG|WEBP)\]/gi, "")
       .trim();
+
+    if (this.activeDownloads.has(id)) {
+      const existing = this.activeDownloads.get(id);
+      if (existing.element) existing.element.remove();
+      this.activeDownloads.delete(id);
+    }
 
     const dl = {
       id,
@@ -192,8 +286,13 @@ class DownloadBubbleManager {
       platform: platform || "Media",
       type: cleanType,
       progress: 0,
-      status: t("status-downloading"),
+      state,
+      status:
+        state === "queued" ? t("queue-queued") : t("status-downloading"),
       onCancel: onCancel || null,
+      onPause: onPause || null,
+      onResume: onResume || null,
+      onRetry: onRetry || null,
       element: null,
     };
 
@@ -203,9 +302,43 @@ class DownloadBubbleManager {
     return id;
   }
 
+  _buildActionButtonsHtml(dl) {
+    const idAttr = escapeHtml(dl.id);
+    if (dl.state === "paused") {
+      return `
+        <button type="button" class="dbd-item-act-btn" data-action="resume" data-id="${idAttr}" aria-label="${escapeHtml(t("queue-resume"))}" title="${escapeHtml(t("queue-resume"))}">▶</button>
+        <button type="button" class="dbd-item-cancel" data-action="cancel" data-id="${idAttr}" aria-label="${escapeHtml(t("btn-cancel"))}" title="${escapeHtml(t("btn-cancel"))}">✕</button>
+      `;
+    }
+    if (dl.state === "failed") {
+      return `
+        <button type="button" class="dbd-item-act-btn" data-action="retry" data-id="${idAttr}" aria-label="${escapeHtml(t("queue-retry"))}" title="${escapeHtml(t("queue-retry"))}">↻</button>
+        <button type="button" class="dbd-item-cancel" data-action="cancel" data-id="${idAttr}" aria-label="${escapeHtml(t("btn-cancel"))}" title="${escapeHtml(t("btn-cancel"))}">✕</button>
+      `;
+    }
+    const pauseBtn =
+      typeof dl.onPause === "function"
+        ? `<button type="button" class="dbd-item-act-btn" data-action="pause" data-id="${idAttr}" aria-label="${escapeHtml(t("queue-pause"))}" title="${escapeHtml(t("queue-pause"))}">❚❚</button>`
+        : "";
+    return `
+      ${pauseBtn}
+      <button type="button" class="dbd-item-cancel" data-action="cancel" data-id="${idAttr}" aria-label="${escapeHtml(t("btn-cancel"))}" title="${escapeHtml(t("btn-cancel"))}">✕</button>
+    `;
+  }
+
+  _syncItemActions(dl) {
+    if (!dl?.element) return;
+    const actionsEl = dl.element.querySelector(".dbd-item-actions");
+    if (actionsEl) {
+      actionsEl.innerHTML = this._buildActionButtonsHtml(dl);
+    }
+    dl.element.classList.toggle("paused", dl.state === "paused");
+    dl.element.classList.toggle("failed", dl.state === "failed");
+  }
+
   renderItem(dl) {
     const itemEl = document.createElement("div");
-    itemEl.className = "dbd-item";
+    itemEl.className = `dbd-item${dl.state === "paused" ? " paused" : dl.state === "failed" ? " failed" : ""}`;
     itemEl.id = `dbd-item-${dl.id}`;
     itemEl.innerHTML = `
       <div class="dbd-item-header">
@@ -213,25 +346,16 @@ class DownloadBubbleManager {
           <span class="dbd-item-pill">${escapeHtml(dl.platform)}${dl.type ? " · " + escapeHtml(dl.type) : ""}</span>
           <span class="dbd-item-name" title="${escapeHtml(dl.title)}">${escapeHtml(dl.displayTitle)}</span>
         </div>
-        <button class="dbd-item-cancel" aria-label="${t("btn-cancel")}" title="${t("btn-cancel")}">✕</button>
+        <div class="dbd-item-actions">${this._buildActionButtonsHtml(dl)}</div>
       </div>
       <div class="dbd-item-track">
-        <div class="dbd-item-bar" style="width: 0%;"></div>
+        <div class="dbd-item-bar" style="width: ${dl.progress || 0}%;"></div>
       </div>
       <div class="dbd-item-footer">
         <span class="dbd-item-status">${escapeHtml(dl.status)}</span>
-        <span class="dbd-item-percent">0%</span>
+        <span class="dbd-item-percent">${dl.progress || 0}%</span>
       </div>
     `;
-
-    const cancelBtn = itemEl.querySelector(".dbd-item-cancel");
-    cancelBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (typeof dl.onCancel === "function") {
-        dl.onCancel();
-      }
-      this.cancelDownload(dl.id);
-    });
 
     dl.element = itemEl;
     this.listEl.prepend(itemEl);
@@ -256,11 +380,38 @@ class DownloadBubbleManager {
     this.updateOverallProgress();
   }
 
+  pauseDownload(id) {
+    const dl = this.activeDownloads.get(id);
+    if (!dl) return;
+    dl.state = "paused";
+    dl.status = t("queue-paused");
+    if (dl.element) {
+      const statusEl = dl.element.querySelector(".dbd-item-status");
+      if (statusEl) statusEl.textContent = dl.status;
+      this._syncItemActions(dl);
+    }
+    this.updateUI();
+  }
+
+  resumeDownload(id) {
+    const dl = this.activeDownloads.get(id);
+    if (!dl) return;
+    dl.state = "downloading";
+    dl.status = t("status-downloading");
+    if (dl.element) {
+      const statusEl = dl.element.querySelector(".dbd-item-status");
+      if (statusEl) statusEl.textContent = dl.status;
+      this._syncItemActions(dl);
+    }
+    this.updateUI();
+  }
+
   completeDownload(id, message = null) {
     const dl = this.activeDownloads.get(id);
     if (!dl) return;
 
     const displayMsg = message || t("status-saved");
+    dl.state = "completed";
     dl.progress = 100;
     dl.status = displayMsg;
 
@@ -268,8 +419,8 @@ class DownloadBubbleManager {
       const bar = dl.element.querySelector(".dbd-item-bar");
       const pctEl = dl.element.querySelector(".dbd-item-percent");
       const statusEl = dl.element.querySelector(".dbd-item-status");
-      const cancelBtn = dl.element.querySelector(".dbd-item-cancel");
-      if (cancelBtn) cancelBtn.style.display = "none";
+      const actionsEl = dl.element.querySelector(".dbd-item-actions");
+      if (actionsEl) actionsEl.style.display = "none";
       if (bar) bar.style.width = "100%";
       if (pctEl) pctEl.textContent = "100%";
 
@@ -282,7 +433,6 @@ class DownloadBubbleManager {
     }
 
     this.updateOverallProgress();
-
     triggerHaptic?.("light");
 
     setTimeout(() => {
@@ -290,26 +440,34 @@ class DownloadBubbleManager {
     }, 2000);
   }
 
-  failDownload(id, errorText = null) {
+  failDownload(id, errorText = null, keepForRetry = false) {
     const dl = this.activeDownloads.get(id);
     if (!dl) return;
 
     const displayErr = errorText || t("status-failed");
+    dl.state = "failed";
     dl.status = displayErr;
 
     if (dl.element) {
       dl.element.classList.add("failed");
       const pctEl = dl.element.querySelector(".dbd-item-percent");
       const statusEl = dl.element.querySelector(".dbd-item-status");
-      const cancelBtn = dl.element.querySelector(".dbd-item-cancel");
       if (pctEl) pctEl.textContent = "✕";
       if (statusEl) statusEl.textContent = displayErr;
-      if (cancelBtn) cancelBtn.style.display = "none";
+      if (keepForRetry) {
+        this._syncItemActions(dl);
+      } else {
+        const actionsEl = dl.element.querySelector(".dbd-item-actions");
+        if (actionsEl) actionsEl.style.display = "none";
+      }
     }
 
-    setTimeout(() => {
-      this.removeItem(id);
-    }, 2500);
+    this.updateUI();
+    if (!keepForRetry) {
+      setTimeout(() => {
+        this.removeItem(id);
+      }, 2800);
+    }
   }
 
   cancelDownload(id) {
@@ -317,21 +475,22 @@ class DownloadBubbleManager {
     if (!dl) return;
 
     const cancelMsg = t("status-cancelled");
+    dl.state = "cancelled";
     dl.status = cancelMsg;
 
     if (dl.element) {
       dl.element.classList.add("cancelled");
       const statusEl = dl.element.querySelector(".dbd-item-status");
       const pctEl = dl.element.querySelector(".dbd-item-percent");
-      const cancelBtn = dl.element.querySelector(".dbd-item-cancel");
+      const actionsEl = dl.element.querySelector(".dbd-item-actions");
       if (statusEl) statusEl.textContent = cancelMsg;
       if (pctEl) pctEl.textContent = "—";
-      if (cancelBtn) cancelBtn.style.display = "none";
+      if (actionsEl) actionsEl.style.display = "none";
     }
 
     setTimeout(() => {
       this.removeItem(id);
-    }, 1200);
+    }, 1000);
   }
 
   cancelAll() {
@@ -341,6 +500,7 @@ class DownloadBubbleManager {
           dl.onCancel();
         } catch (_) {}
       }
+      downloadQueue.cancelTask(id);
       this.removeItem(id);
     }
   }
@@ -359,6 +519,10 @@ class DownloadBubbleManager {
 
   updateUI() {
     const count = this.activeDownloads.size;
+    const activeCount = Array.from(this.activeDownloads.values()).filter(
+      (d) => d.state === "downloading" || d.state === "queued",
+    ).length;
+
     if (this.badgeEl) {
       if (count > 0) {
         this.badgeEl.textContent = count > 9 ? "9+" : count.toString();
@@ -378,16 +542,17 @@ class DownloadBubbleManager {
     }
 
     if (this.iconWrap) {
-      if (count > 0) {
-        this.iconWrap.classList.add("downloading");
-      } else {
-        this.iconWrap.classList.remove("downloading");
-      }
+      this.iconWrap.classList.toggle("downloading", activeCount > 0);
     }
 
     if (typeof document !== "undefined" && document.body) {
       document.body.classList.toggle("has-active-downloads", count > 0);
     }
+
+    const homeCount = document.getElementById("homeQueueCount");
+    const homeChip = document.getElementById("homeQueueChip");
+    if (homeCount) homeCount.textContent = String(count);
+    if (homeChip) homeChip.classList.toggle("is-active", count > 0);
 
     this.updateOverallProgress();
   }

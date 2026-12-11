@@ -719,7 +719,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-Maintained for **CUYAX** (`itsme-cuya/CUYAX`), synced from upstream MORI (`coflyn/Mori`, GPL-3.0).  
-Public Releases: https://github.com/itsme-cuya/CUYAX  
+Maintained for **CUYAX** (`itsmecuya/CUYAX`), synced from upstream MORI (`coflyn/Mori`, GPL-3.0).  
+Public Releases: https://github.com/itsmecuya/CUYAX  
 Instagram: @itsme.cuya  
 Official Channel: https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d

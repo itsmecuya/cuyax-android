@@ -108,8 +108,8 @@ assert.ok(
     !landingJs.includes("Mori v") &&
     !landingJs.includes("Download Mori") &&
     !landingJs.includes("Run Mori CLI") &&
-    landingJs.includes("itsme-cuya/CUYAX"),
-  "landing/js/main.js must target itsme-cuya/CUYAX with CUYAX branding",
+    landingJs.includes("itsmecuya/CUYAX"),
+  "landing/js/main.js must target itsmecuya/CUYAX with CUYAX branding",
 );
 
 const robotsTxt = read("landing/robots.txt");

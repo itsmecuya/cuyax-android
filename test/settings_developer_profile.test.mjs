@@ -40,7 +40,7 @@ for (const groupKey of [
 }
 assert.ok(
   indexHtml.includes('class="cuyax-settings-brand-bar"') &&
-    indexHtml.includes('src="assets/cuyax-icon.svg"'),
+    indexHtml.includes('src="assets/cuyax-mark.svg"'),
   "Settings main menu must include CUYAX C-X brand header",
 );
 assert.ok(
@@ -71,7 +71,7 @@ const requiredLinks = [
   "https://www.instagram.com/itsme.cuya/",
   "https://www.tiktok.com/@itsme.cuya",
   "https://www.youtube.com/@ITSME-CUYA",
-  "https://github.com/itsme-cuya/CUYAX",
+  "https://github.com/itsmecuya/CUYAX",
   "https://chat.whatsapp.com/JPFnTYtMgWk3ZTT5zk7q7d?s=cl&p=a&iam=2",
   "https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d",
   "https://trakteer.id/itsme.cuya",

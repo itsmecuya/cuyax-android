@@ -108,3 +108,39 @@
 
 - **E. Apa satu langkah paling aman untuk melanjutkan?**
   **Sebelum mengedit atau melakukan `git push` apa pun, lakukan `git clone` / `git fetch origin main` di lingkungan yang memiliki akses GitHub dan jalankan `git diff` antara `origin/main` dan snapshot AI Studio saat ini (khususnya `public/index.html`, `package-lock.json`, dan `public/js/modules/settings/*`) untuk mengunci satu baseline tunggal yang valid** — setelah baseline dipastikan, baru perbaiki satu titik missing `</div>` penutup `#settingsNetwork` di `public/index.html` (sebelum `<!-- Sub-page: Diagnostics -->`) dan verifikasi seluruh 11 submenu serta tombol Back di browser nyata.
+
+---
+
+## Pembaruan Remediasi Settings (`2026-12-10` — Checkpoint Pasca-Perbaikan)
+
+> Catatan: Temuan di atas merupakan **baseline audit awal** sebelum perbaikan pada sesi ini. Berikut adalah kondisi terbaru setelah perbaikan bug Settings dijalankan di workspace lokal AI Studio (detail lengkap tercatat di `docs/CUYAX_REMEDIATION_CHECKPOINT.md`):
+
+- **Backup Sebelum Perubahan**: `docs/backups/public-index.html.pre-settings-fix.bak` (`SHA-256: bf999543831d17845b981dc53a0b54643ee1c1a2ade3fc5bdb098b7069cb9ccd`).
+- **Perbaikan `public/index.html`**: Menambahkan tepat satu `</div>` penutup `#settingsNetwork` (baris `4458`) tepat sebelum `<!-- Sub-page: Diagnostics -->` (`SHA-256` baru: `f433ed2df154131805a66a6e9b27648adf14af655151ab314b0396cd3cdec0d3`).
+- **Verifikasi DOM Statis (`PASS`)**: Cheerio dan parser tag stack `<div>`/`<main>` memverifikasi **seluruh 11 `.settings-sub-page`** (`settingsGeneral`, `settingsPrivacy`, `settingsAppearance`, `settingsLiveBg`, `settingsStorage`, `settingsDownloads`, `settingsNetwork`, `settingsDiagnostics`, `settingsAdvanced`, `settingsAbout`, `settingsDeveloper`) kini menjadi **direct child `#settingsPage`**, bebas nesting submenu, dan saldo tag `<div>`/`<main>` bernilai `0` sisa.
+- **Regression Test Baru**: `test/settings_dom_hierarchy.test.mjs` ditambahkan dan didaftarkan ke `test/runner.js` (**PASS**).
+- **Status Pengujian Lainnya**:
+  - `npm run lint`: **PASS**
+  - `node --check` seluruh `public/js/**/*.js` (non-vendor): **PASS**
+  - `npm run check:scrapers`: **PASS** (`bundle.js` & `bundle.js.sig` valid)
+  - `npm test`: **EXIT 1** — **19 dari 20** modul test (termasuk `settings_dom_hierarchy.test.mjs`) **PASS**; gagal hanya pada modul terakhir `test/source_archive_security.test.mjs` karena `package-lock.json` tidak ada di workspace AI Studio (`ENOENT: /app/applet/package-lock.json`).
+  - Preview HTTP `http://127.0.0.1:3000/`: **PASS** (`HTTP 200`, menyajikan markup `#settingsNetwork` yang sudah diperbaiki); namun runtime console browser Chromium nyata masih **NOT TESTED / UNKNOWN** karena container tidak memiliki binary browser.
+- **Status GitHub**: Masih **UNKNOWN / BELUM TERSINKRON** — tidak ada `.git` maupun akses GitHub dari container; jangan mengklaim source sudah masuk ke GitHub sebelum dibandingkan dan di-push secara terautentikasi.
+
+---
+
+## Pembaruan Master Execution (`2026-12-10` — Checkpoint Final Workspace AI Studio)
+
+> Detail lengkap dan panduan sinkronisasi lanjutan tersedia di `docs/CUYAX_MASTER_CHECKPOINT.md` dan `AI_STUDIO_CONTINUATION.md`.
+
+- **Status Pengujian Teraktual**:
+  - `npm test` (`node test/runner.js`): **PASS (`exit 0`, 22/22 modul lulus)** — mencakup `settings_dom_hierarchy.test.mjs`, `update_system.test.mjs`, `queue_and_diagnostics.test.mjs`, `settings_developer_profile.test.mjs`, `settings_and_guide.test.mjs`, `cuyax_decoupling_and_update.test.mjs`, `cuyax_runtime_bugfixes.test.mjs`, `source_archive_security.test.mjs`, dan seluruh suite keamanan Android/WebView/SSRF/scraper.
+  - `npm run lint`: **PASS (`exit 0`)**.
+  - `node --check` seluruh `public/js/**/*.js` (non-vendor): **PASS (`ALL_JS_OK`, `exit 0`)**.
+  - `npm run check:scrapers`: **PASS (`exit 0`, `bundle.js matches src-scrapers/ ✓`, `bundle.js.sig is valid ✓`)**.
+- **Repository & Endpoint Resmi**: Seluruh kode runtime, UI, manifest (`latest.json`, `distribution/latest.json.template`), dokumentasi, dan paket `distribution/` memakai pemisahan kanonik `Adminpapsky/cuyax-android` (source privat), `itsmecuya/cuyax` (update feed), `itsmecuya/CUYAX` (distribusi/release APK publik), dan `itsmecuya/itsme-cuya-developer-hub` (`https://itsme-cuya-hub.vercel.app`). Slug terlarang `itsme-cuya/cuyax` tidak dipakai di kode atau manifest mana pun.
+- **Item yang Diblokir di Container AI Studio (`BLOCKED`)**:
+  - Pengujian browser Chromium/Playwright interaktif dan pengambilan screenshot nyata (`BLOCKED` — container tidak memiliki binary browser).
+  - Build APK/AAB Android (`./gradlew assemble*` / `bundle*`), pembuatan GitHub Release, dan `git push` ke GitHub (`BLOCKED` — dilarang oleh Release Safety, tidak ada `.git` maupun token GitHub di container).
+
+

@@ -341,9 +341,9 @@
 }
 
 .modal-fav-btn {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-  color: var(--text-muted, #888);
+  background: var(--surface-high);
+  border: 1px solid var(--card-border);
+  color: var(--text-secondary);
   width: 32px;
   height: 32px;
   border-radius: var(--radius-m, 8px);
@@ -702,7 +702,7 @@
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-high);
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
@@ -716,9 +716,19 @@
   color: #22c55e;
 }
 
+[data-theme="light"] .mori-status-chip.granted {
+  background: rgba(21, 128, 61, 0.12);
+  color: #15803d;
+}
+
 .mori-status-chip.warning {
   background: rgba(234, 179, 8, 0.15);
   color: #eab308;
+}
+
+[data-theme="light"] .mori-status-chip.warning {
+  background: rgba(180, 83, 9, 0.12);
+  color: #b45309;
 }
 
 .reset-path-btn:active {
@@ -1014,9 +1024,19 @@
   color: #2ecc71;
 }
 
+[data-theme="light"] .batch-item-status.success {
+  background: rgba(21, 128, 61, 0.14);
+  color: #15803d;
+}
+
 .batch-item-status.downloading {
   background: rgba(52, 152, 219, 0.16);
   color: #3498db;
+}
+
+[data-theme="light"] .batch-item-status.downloading {
+  background: rgba(3, 105, 161, 0.14);
+  color: #0369a1;
 }
 
 .batch-item-status.completed {
@@ -1024,14 +1044,29 @@
   color: #2ecc71;
 }
 
+[data-theme="light"] .batch-item-status.completed {
+  background: rgba(21, 128, 61, 0.16);
+  color: #15803d;
+}
+
 .batch-item-status.error {
   background: rgba(231, 76, 60, 0.16);
   color: #ef4444;
 }
 
+[data-theme="light"] .batch-item-status.error {
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+}
+
 .batch-item-status.skipped {
   background: rgba(230, 126, 34, 0.16);
   color: #e67e22;
+}
+
+[data-theme="light"] .batch-item-status.skipped {
+  background: rgba(194, 65, 12, 0.14);
+  color: #c2410c;
 }
 
 .batch-modal-actions {
@@ -1105,3 +1140,262 @@
   background-color: rgba(231, 76, 60, 0.3);
   border-color: rgba(231, 76, 60, 0.7);
 }
+
+/* CUYAX Community Welcome Modal */
+.cuyax-welcome-modal {
+  max-width: 390px;
+  padding: 20px 22px 22px;
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-l);
+}
+
+.cuyax-welcome-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cuyax-welcome-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--primary);
+}
+
+.cuyax-welcome-x {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-m);
+  color: var(--text-main);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cuyax-welcome-hero {
+  text-align: center;
+  padding: 4px 0 14px;
+}
+
+.cuyax-welcome-mascot {
+  width: 88px;
+  height: 92px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cuyax-welcome-mascot svg {
+  width: 100%;
+  height: 100%;
+}
+
+.cuyax-welcome-hero h2 {
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.cuyax-welcome-sub {
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.cuyax-welcome-links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cuyax-welcome-link-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.cuyax-welcome-link-btn.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.cuyax-welcome-link-btn:hover {
+  opacity: 0.94;
+}
+
+.cuyax-welcome-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.cuyax-welcome-close-btn {
+  padding: 9px 16px;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* CUYAX Official Update Modal */
+.cuyax-update-modal {
+  max-width: 400px;
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-l);
+}
+
+.cuyax-update-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cuyax-update-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cuyax-update-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cuyax-update-version {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.cuyax-update-date {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.cuyax-update-notes {
+  margin: 0;
+  padding: 12px 14px 12px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-m);
+  max-height: 36vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.cuyax-update-verify-note {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.cuyax-update-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cuyax-update-progress-track {
+  width: 100%;
+  height: 7px;
+  background: var(--surface-high);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+
+.cuyax-update-progress-bar {
+  width: 0%;
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.2s ease;
+}
+
+.cuyax-update-progress-status {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.cuyax-update-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.cuyax-update-later-btn,
+.cuyax-update-now-btn {
+  flex: 1;
+  padding: 11px 14px;
+  border-radius: var(--radius-l);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cuyax-update-later-btn {
+  background: var(--surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.cuyax-update-now-btn {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+}
+
+.cuyax-update-now-btn:disabled,
+.cuyax-update-later-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cuyax-update-releases-link {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: center;
+  padding: 4px;
+}
+

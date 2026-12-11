@@ -58,8 +58,10 @@ for (const file of fs.readdirSync(path.join(rootDir, "public/js/i18n/locales")))
   if (!file.endsWith(".js")) continue;
   const loc = read(`public/js/i18n/locales/${file}`);
   assert.ok(
-    !loc.includes("itsme-cuya/cuyax-android") && !loc.includes("coflyn/Mori"),
-    `${file} must not leak private cuyax-android repo URL or coflyn/Mori`,
+    !loc.includes("itsme-cuya/") &&
+      !loc.includes("cuyax-android") &&
+      !loc.includes("coflyn/Mori"),
+    `${file} must not leak private cuyax-android repo URL, forbidden itsme-cuya/* slug, or coflyn/Mori`,
   );
 }
 
@@ -70,11 +72,12 @@ assert.ok(
   "package.json iOS build script must reference CUYAX.xcarchive",
 );
 
-// 4. Verify CLI engine defaults to itsme-cuya/CUYAX and gates upstream Scrapr OTA
+// 4. Verify CLI engine defaults to itsmecuya/CUYAX and gates upstream Scrapr OTA
 const cliEngine = read("cli/engine.js");
 assert.ok(
-  !cliEngine.includes('const GITHUB_REPO = "coflyn/Mori"'),
-  "cli/engine.js must not hardcode coflyn/Mori as GITHUB_REPO",
+  !cliEngine.includes('const GITHUB_REPO = "coflyn/Mori"') &&
+    cliEngine.includes('itsmecuya/CUYAX'),
+  "cli/engine.js must target official itsmecuya/CUYAX rather than coflyn/Mori",
 );
 assert.match(
   cliEngine,
@@ -86,7 +89,7 @@ assert.ok(
   "cli/engine.js must use CUYAX-CLI User-Agent and CUYAX_Download default name",
 );
 
-// 5. Verify update.js hardens HTTP 404/error responses, validates GitHub hosts, and removes mock popup
+// 5. Verify update.js hardens HTTP 404/error responses, validates GitHub hosts strictly, and removes mock popup
 const updateJs = read("public/js/modules/update.js");
 assert.ok(
   !updateJs.includes("window.testUpdatePopup"),
@@ -97,27 +100,9 @@ assert.match(
   /isTrustedReleaseUrl/,
   "update.js must validate release/asset download URLs",
 );
-
-// Behavioral check on exported pure helpers without DOM side effects
-const testTrustedUrl = (raw) => {
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "https:") return false;
-    const h = parsed.hostname.toLowerCase();
-    return (
-      [
-        "github.com",
-        "objects.githubusercontent.com",
-        "release-assets.githubusercontent.com",
-        "github-releases.githubusercontent.com",
-      ].includes(h) || h.endsWith(".githubusercontent.com")
-    );
-  } catch {
-    return false;
-  }
-};
-assert.equal(testTrustedUrl("https://github.com/itsme-cuya/CUYAX/releases/download/v1.0.0/CUYAX.apk"), true);
-assert.equal(testTrustedUrl("https://evil.example.com/CUYAX.apk"), false);
-assert.equal(testTrustedUrl("http://github.com/itsme-cuya/CUYAX"), false);
+assert.ok(
+  !updateJs.includes("itsme-cuya/"),
+  "update.js must not contain forbidden itsme-cuya/* URLs",
+);
 
 console.log("CUYAX Mori-decoupling & update hardening checks passed.");

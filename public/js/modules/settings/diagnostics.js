@@ -1,45 +1,71 @@
-// settings/diagnostics.js — environment summary, all-scraper endpoint checks, error log, diagnostics report
+// settings/diagnostics.js — environment summary, non-opaque 18-platform health checks, redacted error log & report
 import { t } from "../../i18n/index.js";
-import { copyToClipboard, showToast } from "../../utils/index.js";
-import { APP_VERSION } from "../core.js";
+import { CapacitorHttp, copyToClipboard, showToast } from "../../utils/index.js";
+import { APP_VERSION, GITHUB_REPO, UPDATE_MANIFEST_URL } from "../core.js";
 
 const MAX_ERRORS = 10;
 const recentErrors = [];
 let lastCheckResults = {};
 
-const ENDPOINTS = [
-  { key: "github", label: "GitHub (OTA)", url: "https://api.github.com/zen", mode: "cors" },
-  { key: "tiktok_s1", label: "TikTok · S1 (tiktokio)", url: "https://tiktokio.com/", mode: "no-cors" },
-  { key: "tiktok_s2", label: "TikTok · S2 (tikdownloader)", url: "https://tikdownloader.io/", mode: "no-cors" },
-  { key: "ig_s1", label: "Instagram · S1 (indown)", url: "https://indown.net/", mode: "no-cors" },
-  { key: "ig_s2", label: "Instagram · S2 (fastdl)", url: "https://fastdl.to/", mode: "no-cors" },
-  { key: "yt_s1", label: "YouTube · S1 (ytmp3.gg)", url: "https://media.ytmp3.gg/", mode: "no-cors" },
-  { key: "yt_s2", label: "YouTube · S2 (ytmp3.gl)", url: "https://ytmp3.gl/", mode: "no-cors" },
-  { key: "tw_s1", label: "Twitter/X · S1 (tvd)", url: "https://twittervideodownloader.com/", mode: "no-cors" },
-  { key: "tw_s2", label: "Twitter/X · S2 (savetwt)", url: "https://savetwt.com/", mode: "no-cors" },
-  { key: "sp_s1", label: "Spotify · S1 (spotidown)", url: "https://spotidown.app/", mode: "no-cors" },
-  { key: "sp_s2", label: "Spotify · S2 (spotimate)", url: "https://spotimate.app/", mode: "no-cors" },
-  { key: "facebook", label: "Facebook (snapsave)", url: "https://snapsave.app/", mode: "no-cors" },
-  { key: "threads", label: "Threads (threadster)", url: "https://threadster.app/", mode: "no-cors" },
-  { key: "pinterest", label: "Pinterest (pindown)", url: "https://pindown.io/", mode: "no-cors" },
-  { key: "applemusic", label: "Apple Music (aplmate)", url: "https://aplmate.com/", mode: "no-cors" },
-  { key: "bandcamp", label: "Bandcamp", url: "https://bandcampdownloader.app/", mode: "no-cors" },
-  { key: "reddit", label: "Reddit (rapidsave)", url: "https://rapidsave.com/", mode: "no-cors" },
-  { key: "terabox", label: "TeraBox (sechno)", url: "https://sechno.com/", mode: "no-cors" },
-  { key: "bilibili", label: "Bilibili", url: "https://www.bilibili.tv/", mode: "no-cors" },
-  { key: "douyin", label: "Douyin", url: "https://www.iesdouyin.com/", mode: "no-cors" },
-  { key: "pixiv", label: "Pixiv", url: "https://www.pixiv.net/", mode: "no-cors" },
-  { key: "rednote", label: "RedNote", url: "https://www.xiaohongshu.com/", mode: "no-cors" },
-  { key: "soundcloud", label: "SoundCloud", url: "https://soundcloud.com/", mode: "no-cors" },
-  { key: "weibo", label: "Weibo", url: "https://m.weibo.cn/", mode: "no-cors" },
+export const DIAGNOSTIC_ENDPOINTS = [
+  {
+    key: "github_releases",
+    label: "GitHub Releases (itsmecuya/CUYAX)",
+    url: `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
+  },
+  {
+    key: "update_feed",
+    label: "Update Feed (itsmecuya/cuyax)",
+    url: UPDATE_MANIFEST_URL,
+  },
+  { key: "tiktok", label: "TikTok (tiktokio)", url: "https://tiktokio.com/" },
+  { key: "instagram", label: "Instagram (indown)", url: "https://indown.net/" },
+  { key: "youtube", label: "YouTube (ytmp3.gg)", url: "https://media.ytmp3.gg/" },
+  { key: "twitter", label: "Twitter/X (tvd)", url: "https://twittervideodownloader.com/" },
+  { key: "spotify", label: "Spotify (spotidown)", url: "https://spotidown.app/" },
+  { key: "bilibili", label: "Bilibili", url: "https://www.bilibili.tv/" },
+  { key: "douyin", label: "Douyin", url: "https://www.iesdouyin.com/" },
+  { key: "rednote", label: "RedNote", url: "https://www.xiaohongshu.com/" },
+  { key: "threads", label: "Threads (threadster)", url: "https://threadster.app/" },
+  { key: "pinterest", label: "Pinterest (pindown)", url: "https://pindown.io/" },
+  { key: "applemusic", label: "Apple Music (aplmate)", url: "https://aplmate.com/" },
+  { key: "facebook", label: "Facebook (snapsave)", url: "https://snapsave.app/" },
+  { key: "bandcamp", label: "Bandcamp", url: "https://bandcampdownloader.app/" },
+  { key: "pixiv", label: "Pixiv", url: "https://www.pixiv.net/" },
+  { key: "reddit", label: "Reddit (rapidsave)", url: "https://rapidsave.com/" },
+  { key: "terabox", label: "TeraBox (sechno)", url: "https://sechno.com/" },
+  { key: "soundcloud", label: "SoundCloud", url: "https://soundcloud.com/" },
+  { key: "weibo", label: "Weibo", url: "https://m.weibo.cn/" },
 ];
+
+/**
+ * Redacts Bearer tokens, cookies, API keys, signatures, auth headers, and local OS user paths.
+ * Never exports raw credentials or personal system paths.
+ */
+export function redactSensitiveText(raw) {
+  if (raw === null || raw === undefined) return "";
+  let text = String(raw);
+  text = text.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]");
+  text = text.replace(
+    /\b(authorization|cookie|set-cookie|x-api-key|proxy-authorization)\s*[:=]\s*[^\r\n;,]+/gi,
+    "$1: [REDACTED]",
+  );
+  text = text.replace(
+    /([?&](?:token|access_token|auth|key|api_key|apikey|sig|signature|x-amz-signature|x-amz-credential|expires|password|pwd|secret|session|cookie)=)([^&#\s]+)/gi,
+    "$1[REDACTED]",
+  );
+  text = text.replace(/\b(gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{16,})\b/g, "[REDACTED_TOKEN]");
+  text = text.replace(/(\/Users\/|\/home\/|C:\\Users\\)([^/\\\s:]+)/gi, "$1[REDACTED]");
+  return text;
+}
 
 function recordDiagError(source, err) {
   const raw = err?.message || String(err || "Unknown error");
+  const safeMsg = redactSensitiveText(raw).slice(0, 180);
   recentErrors.unshift({
     time: new Date().toLocaleTimeString([], { hour12: false }),
-    source,
-    message: raw.slice(0, 160),
+    source: redactSensitiveText(source).slice(0, 40),
+    message: safeMsg,
   });
   if (recentErrors.length > MAX_ERRORS) recentErrors.length = MAX_ERRORS;
   renderDiagErrors();
@@ -78,7 +104,7 @@ function getStorageStats() {
 function renderEndpointsList() {
   const container = document.getElementById("diagEndpointsList");
   if (!container || container.childElementCount > 0) return;
-  container.innerHTML = ENDPOINTS.map(
+  container.innerHTML = DIAGNOSTIC_ENDPOINTS.map(
     (ep) =>
       `<div class="settings-item info-only">` +
       `<div class="item-label"><span>${ep.label}</span></div>` +
@@ -103,7 +129,7 @@ function renderDiagErrors() {
   listEl.innerHTML = recentErrors
     .map(
       (e) =>
-        `<div>[${e.time}] ${e.source}: ${e.message.replace(/</g, "&lt;")}</div>`,
+        `<div>[${e.time}] ${e.source}: ${redactSensitiveText(e.message).replace(/</g, "&lt;")}</div>`,
     )
     .join("");
 }
@@ -141,18 +167,122 @@ export function refreshDiagnostics() {
   renderDiagErrors();
 }
 
-async function probeEndpoint({ url, mode }) {
+export async function probeEndpoint({ url }) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4500);
   const start = performance.now();
   try {
-    await fetch(url, { mode, cache: "no-store", signal: ctrl.signal });
-    return { ok: true, ms: Math.round(performance.now() - start) };
+    let status = 0;
+    if (window.Capacitor?.isNativePlatform?.() && CapacitorHttp?.get) {
+      const res = await CapacitorHttp.get({
+        url,
+        connectTimeout: 4500,
+        readTimeout: 4500,
+      });
+      status = Number(res?.status || 0);
+    } else {
+      // Non-opaque real HTTP status check via local /api/http proxy
+      let resp = await fetch("/api/http", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url,
+          method: "HEAD",
+          connectTimeout: 4500,
+          readTimeout: 4500,
+        }),
+        signal: ctrl.signal,
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        status = Number(json?.status || 0);
+        if (status === 405 || status === 400) {
+          resp = await fetch("/api/http", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url,
+              method: "GET",
+              connectTimeout: 4500,
+              readTimeout: 4500,
+            }),
+            signal: ctrl.signal,
+          });
+          if (resp.ok) {
+            const getJson = await resp.json();
+            status = Number(getJson?.status || status);
+          }
+        }
+      }
+    }
+
+    const ms = Math.round(performance.now() - start);
+    const reachable = status > 0 && status < 500;
+    const healthy = status >= 200 && status < 400;
+    return {
+      ok: healthy,
+      reachable,
+      status,
+      ms,
+    };
   } catch (_) {
-    return { ok: false, ms: null };
+    return { ok: false, reachable: false, status: 0, ms: null };
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function buildRedactedDiagReport({
+  historyCount,
+  kb,
+  endpoints = lastCheckResults,
+  errors = recentErrors,
+} = {}) {
+  const sanitizedErrors = (errors || []).map((e) => ({
+    time: e.time,
+    source: redactSensitiveText(e.source),
+    message: redactSensitiveText(e.message),
+  }));
+  return {
+    app: "CUYAX",
+    version: APP_VERSION,
+    platform: getPlatformName(),
+    bridge: getBridgeSummary(),
+    viewport:
+      typeof window !== "undefined"
+        ? `${window.innerWidth}x${window.innerHeight}`
+        : "node",
+    online: typeof navigator !== "undefined" ? navigator.onLine : true,
+    connection:
+      typeof navigator !== "undefined"
+        ? navigator.connection?.effectiveType || null
+        : null,
+    language:
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("mori_lang") || "en"
+        : "en",
+    themeMode:
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("mori_theme") || "system"
+        : "system",
+    preferServer:
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("mori_prefer_server") || "auto"
+        : "auto",
+    doh:
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("mori_doh") || "off"
+        : "off",
+    timeout:
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("mori_request_timeout") || "30"
+        : "30",
+    historyCount: historyCount ?? 0,
+    localStorageKB: kb ?? 0,
+    endpoints,
+    recentErrors: sanitizedErrors,
+    timestamp: new Date().toISOString(),
+  };
 }
 
 export function initDiagnostics() {
@@ -160,8 +290,12 @@ export function initDiagnostics() {
   window.addEventListener("online", refreshDiagnostics);
   window.addEventListener("offline", refreshDiagnostics);
   window.addEventListener("mori_language_changed", refreshDiagnostics);
-  window.addEventListener("error", (e) => recordDiagError("runtime", e.error || e.message));
-  window.addEventListener("unhandledrejection", (e) => recordDiagError("promise", e.reason));
+  window.addEventListener("error", (e) =>
+    recordDiagError("runtime", e.error || e.message),
+  );
+  window.addEventListener("unhandledrejection", (e) =>
+    recordDiagError("promise", e.reason),
+  );
 
   document
     .querySelector('.settings-menu-item[data-target="settingsDiagnostics"]')
@@ -180,21 +314,27 @@ export function initDiagnostics() {
       if (running) return;
       running = true;
       renderEndpointsList();
-      statusEl.textContent = t("btn-checking");
-      ENDPOINTS.forEach((ep) => {
+      statusEl.textContent = t("diag-probe-running");
+      DIAGNOSTIC_ENDPOINTS.forEach((ep) => {
         const el = document.getElementById(`diagCheck_${ep.key}`);
         if (el) el.textContent = "…";
       });
 
       const entries = [];
-      for (let i = 0; i < ENDPOINTS.length; i += 6) {
-        const chunk = ENDPOINTS.slice(i, i + 6);
+      for (let i = 0; i < DIAGNOSTIC_ENDPOINTS.length; i += 5) {
+        const chunk = DIAGNOSTIC_ENDPOINTS.slice(i, i + 5);
         const resChunk = await Promise.all(
           chunk.map(async (ep) => {
             const res = await probeEndpoint(ep);
             const el = document.getElementById(`diagCheck_${ep.key}`);
             if (el) {
-              el.textContent = res.ok ? `OK · ${res.ms} ms` : t("status-failed");
+              if (res.ok) {
+                el.textContent = `OK ${res.status} · ${res.ms} ms`;
+              } else if (res.status > 0) {
+                el.textContent = `HTTP ${res.status} · ${res.ms} ms`;
+              } else {
+                el.textContent = t("status-failed");
+              }
             }
             return [ep.key, res];
           }),
@@ -204,7 +344,7 @@ export function initDiagnostics() {
 
       lastCheckResults = Object.fromEntries(entries);
       const okCount = entries.filter(([, r]) => r.ok).length;
-      statusEl.textContent = `${okCount}/${ENDPOINTS.length} OK`;
+      statusEl.textContent = `${okCount}/${DIAGNOSTIC_ENDPOINTS.length} OK`;
       running = false;
       refreshDiagnostics();
     });
@@ -212,25 +352,12 @@ export function initDiagnostics() {
 
   document.getElementById("copyDiagReportBtn")?.addEventListener("click", async () => {
     const { historyCount, kb } = getStorageStats();
-    const report = {
-      app: "CUYAX",
-      version: APP_VERSION,
-      platform: getPlatformName(),
-      bridge: getBridgeSummary(),
-      viewport: `${window.innerWidth}x${window.innerHeight}`,
-      online: navigator.onLine,
-      connection: navigator.connection?.effectiveType || null,
-      language: localStorage.getItem("mori_lang") || "en",
-      theme: localStorage.getItem("mori_theme") || "dark",
-      preferServer: localStorage.getItem("mori_prefer_server") || "auto",
-      doh: localStorage.getItem("mori_doh") || "off",
-      timeout: localStorage.getItem("mori_request_timeout") || "30",
+    const report = buildRedactedDiagReport({
       historyCount,
-      localStorageKB: kb,
+      kb,
       endpoints: lastCheckResults,
-      recentErrors,
-      timestamp: new Date().toISOString(),
-    };
+      errors: recentErrors,
+    });
     await copyToClipboard(JSON.stringify(report, null, 2));
     showToast(t("toast-diag-copied"));
   });

@@ -21,6 +21,8 @@ import {
   applyTextSize,
   applyGlassmorphism,
   applyUiCorner,
+  applyThemeMode,
+  getThemeMode,
 } from "./appearance.js";
 import { updateDlStatsDisplay } from "./storage.js";
 
@@ -62,9 +64,11 @@ export function setupCustomSelect(selectId, storageKey, textId, menuId) {
                               ? "video"
                               : storageKey === "mori_lock_scope"
                                 ? "both"
-                                : storageKey === "mori_lang"
-                                  ? currentLang
-                                  : "default";
+                                : storageKey === "mori_theme"
+                                  ? "system"
+                                  : storageKey === "mori_lang"
+                                    ? currentLang
+                                    : "default";
   const currentVal = localStorage.getItem(storageKey) || defaultFallback;
 
   // Update display on load
@@ -126,6 +130,7 @@ export function setupCustomSelect(selectId, storageKey, textId, menuId) {
       menu.classList.remove("open-up");
       select.closest(".settings-item")?.classList.remove("active-dropdown");
 
+      if (storageKey === "mori_theme") applyThemeMode(val);
       if (storageKey === "mori_accent") applyColorAccent();
       if (storageKey === "mori_font") applyFont();
       if (storageKey === "mori_lang") switchLanguage(val);
@@ -197,6 +202,12 @@ export function updateCustomSelectsUI() {
   if (preferServerText)
     preferServerText.textContent =
       lang[`server-${currentServer}`] || currentServer;
+
+  const currentThemeMode = getThemeMode();
+  const themeModeText = document.getElementById("themeModeText");
+  if (themeModeText)
+    themeModeText.textContent =
+      lang[`theme-${currentThemeMode}`] || currentThemeMode;
 
   const currentFont = localStorage.getItem("mori_font") || "display";
   const fontText = document.getElementById("fontText");
@@ -401,6 +412,7 @@ export function switchLanguage(lang) {
 export function initLanguageAndNavigation() {
   // 1. Initialize Dropdowns
   setupCustomSelect("languageSelect", "mori_lang", "currentLangDisplay", "languageMenu");
+  setupCustomSelect("themeModeSelect", "mori_theme", "themeModeText", "themeModeMenu");
   setupCustomSelect("filenameSelect", "mori_filename", "filenameText", "filenameMenu");
   setupCustomSelect("fontSelect", "mori_font", "fontText", "fontMenu");
   setupCustomSelect("historyLimitSelect", "mori_history_limit", "historyLimitText", "historyLimitMenu");
@@ -537,7 +549,7 @@ export function initLanguageAndNavigation() {
       title,
       desc,
       () => {
-        const ghUrl = `https://github.com/itsme-cuya/CUYAX/issues/new?title=${encodeURIComponent(ghTitle)}&body=${encodeURIComponent(ghBody)}`;
+        const ghUrl = `https://github.com/itsmecuya/CUYAX/issues/new?title=${encodeURIComponent(ghTitle)}&body=${encodeURIComponent(ghBody)}`;
         showToast(lang["label-opening-github"] || "Opening GitHub Issues...");
         openExternalUrl(ghUrl);
       },
@@ -617,7 +629,7 @@ export function initLanguageAndNavigation() {
     devIgBtn: "https://www.instagram.com/itsme.cuya/",
     devTiktokBtn: "https://www.tiktok.com/@itsme.cuya",
     devYoutubeBtn: "https://www.youtube.com/@ITSME-CUYA",
-    devGithubBtn: "https://github.com/itsme-cuya/CUYAX",
+    devGithubBtn: "https://github.com/itsmecuya/CUYAX",
   };
 
   Object.entries(officialExternalUrls).forEach(([elId, url]) => {

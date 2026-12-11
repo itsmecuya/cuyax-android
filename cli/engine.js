@@ -403,7 +403,7 @@ export function getStats() {
 }
 
 // 3. OTA Hot-Patching Engine (CUYAX Core + optional Scrapr Engine)
-const GITHUB_REPO = process.env.CUYAX_SCRAPER_REPO || "itsme-cuya/CUYAX";
+const GITHUB_REPO = process.env.CUYAX_SCRAPER_REPO || "itsmecuya/CUYAX";
 const ENABLE_UPSTREAM_SCRAPR_OTA =
   process.env.CUYAX_ENABLE_UPSTREAM_SCRAPR_OTA === "true";
 const OTA_DIR = CONFIG_DIR;

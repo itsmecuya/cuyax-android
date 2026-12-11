@@ -137,12 +137,15 @@ export async function saveToStorage({
   downloadHeaders,
   directoriesToTry,
   checkCancelled,
+  abortSignal,
   onProgress,
   onSaving,
 }) {
   let savedFile = null;
   let successfulDir = "EXTERNAL_STORAGE";
   let attempts = 0;
+  let lastError = null;
+  const isAborted = () => Boolean(checkCancelled?.() || abortSignal?.aborted);
 
   const isAutoRetry = localStorage.getItem("mori_auto_retry") !== "false";
   const customMaxRetry = parseInt(
@@ -163,7 +166,7 @@ export async function saveToStorage({
         const b64 = await downloadHlsAudio(
           actualDownloadUrl,
           downloadHeaders,
-          checkCancelled,
+          isAborted,
           onProgress,
         );
         if (!b64) {
@@ -178,6 +181,7 @@ export async function saveToStorage({
         savedFile = { path: fullPath + "/" + fileName };
         successfulDir = dir;
       } catch (hlsErr) {
+        lastError = hlsErr;
         console.warn(`HLS download on ${dir} failed:`, hlsErr);
       }
     }
@@ -188,7 +192,7 @@ export async function saveToStorage({
       if (savedFile) break;
       attempts = 0;
       while (attempts < maxAttempts && !savedFile) {
-        if (checkCancelled()) {
+        if (isAborted()) {
           await cleanupTempFiles(fullPath, tempFileName, directoriesToTry);
           return { savedFile: null, successfulDir, cancelled: true };
         }
@@ -213,6 +217,10 @@ export async function saveToStorage({
 
           const tempSaved = await Filesystem.downloadFile(dlOpts);
           if (tempSaved) {
+            if (isAborted()) {
+              await cleanupTempFiles(fullPath, tempFileName, directoriesToTry);
+              return { savedFile: null, successfulDir, cancelled: true };
+            }
             // Guard against saving small HTML error / 403 access denied pages as video files
             const stat = await Filesystem.stat({
               path: fullPath + "/" + tempFileName,
@@ -223,7 +231,7 @@ export async function saveToStorage({
                 path: fullPath + "/" + tempFileName,
                 directory: dir,
               }).catch(() => {});
-              throw new Error(`Downloaded file too small (${stat.size} bytes), CDN access denied`);
+              throw new Error(`Downloaded file too small (${stat.size} bytes), CDN access denied or link expired`);
             }
             if (stat && typeof stat.size === "number" && stat.size > 0 && stat.size < 250000) {
               try {
@@ -236,13 +244,14 @@ export async function saveToStorage({
                 if (
                   /<(!doctype|html|head|title>access denied)/i.test(headStr) ||
                   headStr.includes("Access Denied") ||
-                  headStr.includes("403 Forbidden")
+                  headStr.includes("403 Forbidden") ||
+                  headStr.includes("410 Gone")
                 ) {
                   await Filesystem.deleteFile({
                     path: fullPath + "/" + tempFileName,
                     directory: dir,
                   }).catch(() => {});
-                  throw new Error(`Downloaded file is an HTML error page (${stat.size} bytes), CDN access denied`);
+                  throw new Error(`Downloaded file is an HTML error page (${stat.size} bytes), CDN access denied or link expired`);
                 }
               } catch (readErr) {
                 if (readErr.message?.includes("CDN access denied")) throw readErr;
@@ -274,6 +283,7 @@ export async function saveToStorage({
             successfulDir = dir;
           }
         } catch (dlErr) {
+          lastError = dlErr;
           console.warn(
             `Download attempt ${attempts} on ${dir} failed:`,
             dlErr,
@@ -283,6 +293,10 @@ export async function saveToStorage({
             path: fullPath + "/" + tempFileName,
             directory: dir,
           }).catch(() => {});
+
+          if (isAborted()) {
+            return { savedFile: null, successfulDir, cancelled: true };
+          }
 
           // Fallback to CapacitorHttp blob download if retries exhausted
           if (attempts >= maxAttempts && CapacitorHttp) {
@@ -294,7 +308,9 @@ export async function saveToStorage({
                 connectTimeout: 20000,
                 readTimeout: 30000,
               });
-              if (
+              if (httpRes && (httpRes.status === 401 || httpRes.status === 403 || httpRes.status === 410)) {
+                lastError = new Error(`Download link expired or rejected (HTTP ${httpRes.status})`);
+              } else if (
                 httpRes &&
                 (httpRes.status === 200 || httpRes.status === 206) &&
                 httpRes.data &&
@@ -313,6 +329,7 @@ export async function saveToStorage({
                 successfulDir = dir;
               }
             } catch (fallbackErr) {
+              lastError = fallbackErr;
               console.warn(
                 `Http blob fallback on ${dir} failed:`,
                 fallbackErr,
@@ -325,12 +342,12 @@ export async function saveToStorage({
   }
 
   if (!savedFile) {
-    if (checkCancelled()) {
+    if (isAborted()) {
       await cleanupTempFiles(fullPath, tempFileName, directoriesToTry);
       return { savedFile: null, successfulDir, cancelled: true };
     }
     await cleanupTempFiles(fullPath, tempFileName, directoriesToTry);
-    throw new Error(
+    throw lastError || new Error(
       translations[currentLang]?.["toast-download-failed"] || "Download failed",
     );
   }

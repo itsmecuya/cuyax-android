@@ -19,16 +19,37 @@ import { cleanDownloadUrl, buildDownloadHeaders } from "../downloader/headers.js
 import { needsAsyncResolving, resolveDownloadUrl } from "../downloader/resolver.js";
 import { saveToStorage } from "../downloader/storage.js";
 import { handlePostDownload } from "../downloader/postProcess.js";
+import {
+  downloadQueue,
+  computeEtaSeconds,
+  formatEta,
+  formatBytesCompact,
+} from "../downloader/queueManager.js";
 import { downloadBubble } from "./downloadBubble.js";
 
 export function cancelCurrentDownload() {
   window._moriDownloadCancelled = true;
+  downloadQueue.cancelAll();
   // Dispatch event so history spinner can be cleared
   window.dispatchEvent(new CustomEvent("mori_download_cancelled"));
 }
 
 // Expose globally so cancellation can be called from anywhere
 window._moriCancelDownload = cancelCurrentDownload;
+
+// Register default executor for resumed / retried persisted queue tasks
+downloadBubble.setDefaultExecutor(async (task) => {
+  if (!task?.url) return;
+  await startNativeDownload(
+    task.url,
+    task.type || "MP4",
+    task.title || "CUYAX Media",
+    null,
+    task.sourceUrl || task.url,
+    true,
+    { ...(task.meta || {}), existingQueueId: task.id },
+  );
+});
 
 function handleCancelCleanup(btn, originalContent, progressContainer) {
   if (btn) {
@@ -39,15 +60,118 @@ function handleCancelCleanup(btn, originalContent, progressContainer) {
 }
 
 function formatBytes(bytes) {
-  if (!bytes || bytes <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  let i = 0;
-  let v = bytes;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
+  return formatBytesCompact(bytes);
+}
+
+function detectPlatformLabel(sourceUrl, url) {
+  const src = (sourceUrl || url || "").toLowerCase();
+  if (src.includes("tiktok")) return "TikTok";
+  if (src.includes("instagram")) return "Instagram";
+  if (src.includes("youtube")) return "YouTube";
+  if (src.includes("twitter") || /(?:^|[/.])x\.com(?:[/?#:]|$)/i.test(src))
+    return "Twitter";
+  if (src.includes("facebook")) return "Facebook";
+  if (src.includes("pinterest")) return "Pinterest";
+  if (src.includes("douyin")) return "Douyin";
+  if (src.includes("bilibili") || src.includes("b23.tv")) return "Bilibili";
+  if (src.includes("spotify")) return "Spotify";
+  if (src.includes("bandcamp")) return "Bandcamp";
+  if (src.includes("pixiv") || src.includes("pximg")) return "Pixiv";
+  if (src.includes("xiaohongshu") || src.includes("rednote"))
+    return "RedNote";
+  if (src.includes("threads")) return "Threads";
+  if (src.includes("reddit") || src.includes("redd.it")) return "Reddit";
+  if (src.includes("soundcloud")) return "SoundCloud";
+  if (src.includes("weibo")) return "Weibo";
+  if (
+    src.includes("terabox") ||
+    src.includes("1024tera") ||
+    src.includes("nephobox") ||
+    src.includes("4funbox") ||
+    src.includes("mirrobox") ||
+    src.includes("momerybox") ||
+    src.includes("tibibox")
+  )
+    return "TeraBox";
+  if (src.includes("apple")) return "Apple Music";
+  return "Media";
+}
+
+function formatProgressTelemetry(bytes, contentLength, speedBps) {
+  const eta = computeEtaSeconds(bytes, contentLength, speedBps);
+  const etaSuffix = eta && eta > 0 ? ` · ${formatEta(eta)}` : "";
+  if (contentLength > 0) {
+    const pct = Math.min(99, Math.floor((bytes / contentLength) * 100));
+    return {
+      pct,
+      statusText: `${formatBytes(bytes)} / ${formatBytes(contentLength)} (${formatBytes(speedBps)}/s${etaSuffix})`,
+      badgeText: `${pct}%`,
+    };
   }
-  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
+  if (bytes > 0) {
+    return {
+      pct: null,
+      statusText: `${formatBytes(bytes)} (${formatBytes(speedBps)}/s)`,
+      badgeText: formatBytes(bytes),
+    };
+  }
+  return {
+    pct: 0,
+    statusText: t("status-downloading"),
+    badgeText: null,
+  };
+}
+
+async function fetchStreamToBlobWithProgress({
+  fetchUrl,
+  fileName,
+  signal,
+  onByteProgress,
+}) {
+  const resp = await fetch(fetchUrl, { signal });
+  if (resp.status === 401 || resp.status === 403 || resp.status === 410) {
+    throw new Error(`Download link expired or rejected (HTTP ${resp.status})`);
+  }
+  if (!resp.ok) {
+    throw new Error(`Download failed (HTTP ${resp.status})`);
+  }
+  const cType = (resp.headers.get("content-type") || "").toLowerCase();
+  if (cType.includes("text/html")) {
+    throw new Error("Upstream returned an HTML error page instead of media");
+  }
+  const contentLength = Number(resp.headers.get("content-length") || 0);
+  if (!resp.body || typeof resp.body.getReader !== "function") {
+    const blob = await resp.blob();
+    return { blob, fileName };
+  }
+
+  const reader = resp.body.getReader();
+  const chunks = [];
+  let bytesLoaded = 0;
+  const startMs = Date.now();
+  let lastEmitMs = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      bytesLoaded += value.byteLength;
+      const now = Date.now();
+      if (now - lastEmitMs >= 180) {
+        lastEmitMs = now;
+        const elapsedSec = Math.max(0.05, (now - startMs) / 1000);
+        const speedBps = bytesLoaded / elapsedSec;
+        onByteProgress?.(bytesLoaded, contentLength, speedBps);
+      }
+    }
+  }
+  const elapsedSec = Math.max(0.05, (Date.now() - startMs) / 1000);
+  onByteProgress?.(bytesLoaded, contentLength || bytesLoaded, bytesLoaded / elapsedSec);
+  return {
+    blob: new Blob(chunks, { type: cType || "application/octet-stream" }),
+    fileName,
+  };
 }
 
 export async function startNativeDownload(
@@ -77,6 +201,11 @@ export async function startNativeDownload(
     url.startsWith("content://")
   ) {
     showToast(t("toast-already-local"));
+    return { success: true, skipped: true };
+  }
+
+  if (!meta?.existingQueueId && downloadQueue.hasActiveDuplicate(url, type)) {
+    showToast(t("toast-duplicate-skipped"));
     return { success: true, skipped: true };
   }
 
@@ -118,24 +247,103 @@ export async function startNativeDownload(
     } catch (_) {}
   }
 
+  if (resetCancelFlag) {
+    window._moriDownloadCancelled = false;
+  }
+  if (window._moriDownloadCancelled) {
+    return { success: false, error: "Cancelled" };
+  }
+
+  const platformLabel = detectPlatformLabel(sourceUrl, url);
+  let effectiveTitle = title || "CUYAX Media";
+  const dlId =
+    meta?.existingQueueId ||
+    `dl_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+  const { signal: taskSignal } = downloadQueue.registerTask({
+    id: dlId,
+    url,
+    sourceUrl: sourceUrl || url,
+    type,
+    title: effectiveTitle,
+    platform: platformLabel,
+    meta,
+    runner: async () =>
+      startNativeDownload(url, type, effectiveTitle, btn, sourceUrl, true, {
+        ...meta,
+        existingQueueId: dlId,
+      }),
+  });
+
+  // Web Preview / Browser download path (!Filesystem) with real progress + pause/cancel
   if (!Filesystem) {
-    let actualDownloadUrl = url;
-    let fileName = "";
+    let itemPaused = false;
+    let itemCancelled = false;
+    const originalContent = btn ? btn.innerHTML : "";
+    const progressBar = document.getElementById("progressBar");
+    const progressContainer = document.getElementById("progressContainer");
+
+    downloadBubble.addDownload({
+      id: dlId,
+      title: effectiveTitle,
+      platform: platformLabel,
+      type,
+      onPause: () => {
+        itemPaused = true;
+        downloadQueue.pauseTask(dlId);
+      },
+      onResume: () => {
+        downloadQueue.resumeTask(dlId);
+      },
+      onCancel: () => {
+        itemCancelled = true;
+        downloadQueue.cancelTask(dlId);
+      },
+    });
+
+    window._moriActiveDownloadsCount =
+      (window._moriActiveDownloadsCount || 0) + 1;
+    window.dispatchEvent(
+      new CustomEvent("mori_download_started", {
+        detail: { url: sourceUrl || url },
+      }),
+    );
+
     try {
+      let actualDownloadUrl = url;
       if (needsAsyncResolving(url)) {
         const resolved = await resolveDownloadUrl({
           url,
           btn,
-          updateProgress: () => {},
-          checkCancelled: () => Boolean(window._moriDownloadCancelled),
+          updateProgress: (p, txt) => {
+            downloadBubble.updateProgress(dlId, p || 0, txt);
+            downloadQueue.updateTaskProgress(dlId, {
+              progress: p || 0,
+              statusText: txt,
+            });
+          },
+          checkCancelled: () =>
+            Boolean(
+              window._moriDownloadCancelled ||
+                itemCancelled ||
+                itemPaused ||
+                taskSignal.aborted,
+            ),
         });
-        if (resolved?.cancelled) return { success: false, error: "Cancelled" };
+        if (resolved?.cancelled || itemCancelled || itemPaused) {
+          if (!itemPaused) {
+            downloadBubble.cancelDownload(dlId);
+            downloadQueue.cancelTask(dlId);
+          }
+          return { success: false, error: itemPaused ? "Paused" : "Cancelled" };
+        }
         if (resolved?.url) actualDownloadUrl = resolved.url;
       }
+
       actualDownloadUrl = cleanDownloadUrl(actualDownloadUrl);
       const ext = resolveExtension(type, actualDownloadUrl);
       const sanitizedTitle = sanitizeTitle(title, type);
-      fileName = generateFileName(
+      const fileName = generateFileName(
         sanitizedTitle,
         ext,
         sourceUrl,
@@ -143,38 +351,67 @@ export async function startNativeDownload(
         type,
       );
 
-      if (!actualDownloadUrl.startsWith("blob:") && !actualDownloadUrl.startsWith("data:")) {
-        let blobRes = await fetch(actualDownloadUrl).catch(() => null);
-        if (!blobRes || !blobRes.ok) {
+      if (
+        !actualDownloadUrl.startsWith("blob:") &&
+        !actualDownloadUrl.startsWith("data:")
+      ) {
+        const onByteProgress = (bytes, contentLength, speedBps) => {
+          const telemetry = formatProgressTelemetry(bytes, contentLength, speedBps);
+          const pct =
+            telemetry.pct !== null
+              ? telemetry.pct
+              : Math.min(94, Math.round(10 + bytes / (1024 * 1024)));
+          if (progressBar) progressBar.style.width = `${pct}%`;
+          downloadBubble.updateProgress(
+            dlId,
+            pct,
+            telemetry.statusText,
+            telemetry.badgeText,
+          );
+          downloadQueue.updateTaskProgress(dlId, {
+            progress: pct,
+            bytesLoaded: bytes,
+            contentLength,
+            speedBps,
+            statusText: telemetry.statusText,
+          });
+        };
+
+        let resultObj = null;
+        try {
+          resultObj = await fetchStreamToBlobWithProgress({
+            fetchUrl: actualDownloadUrl,
+            fileName,
+            signal: taskSignal,
+            onByteProgress,
+          });
+        } catch (directErr) {
+          if (taskSignal.aborted || itemPaused || itemCancelled) {
+            throw directErr;
+          }
           const proxyUrl = `/api/download?url=${encodeURIComponent(actualDownloadUrl)}&filename=${encodeURIComponent(fileName)}${sourceUrl && /^https?:\/\//i.test(sourceUrl) ? `&referer=${encodeURIComponent(sourceUrl)}` : ""}`;
-          blobRes = await fetch(proxyUrl).catch(() => null);
+          resultObj = await fetchStreamToBlobWithProgress({
+            fetchUrl: proxyUrl,
+            fileName,
+            signal: taskSignal,
+            onByteProgress,
+          });
         }
-        if (blobRes && blobRes.ok) {
-          const blobData = await blobRes.blob();
-          const blobUrl = URL.createObjectURL(blobData);
-          const a = document.createElement("a");
-          a.href = blobUrl;
-          a.download = fileName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-          return { success: true };
-        }
+
+        const blobUrl = URL.createObjectURL(resultObj.blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = resultObj.fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+        downloadBubble.completeDownload(dlId, t("status-saved"));
+        downloadQueue.markCompleted(dlId);
+        handleCancelCleanup(btn, originalContent, progressContainer);
+        return { success: true };
       }
-    } catch (_) {}
-    try {
-      if (!fileName) {
-        const fallbackExt = resolveExtension(type, actualDownloadUrl);
-        const fallbackTitle = sanitizeTitle(title, type);
-        fileName = generateFileName(
-          fallbackTitle,
-          fallbackExt,
-          sourceUrl,
-          actualDownloadUrl,
-          type,
-        );
-      }
+
       const a = document.createElement("a");
       a.href = actualDownloadUrl;
       a.download = fileName || "CUYAX_Media";
@@ -183,16 +420,31 @@ export async function startNativeDownload(
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-    } catch (_) {}
-    return { success: true };
-  }
-
-  if (resetCancelFlag) {
-    window._moriDownloadCancelled = false;
-  }
-  // If batch already cancelled, bail immediately
-  if (window._moriDownloadCancelled) {
-    return { success: false, error: "Cancelled" };
+      downloadBubble.completeDownload(dlId, t("status-saved"));
+      downloadQueue.markCompleted(dlId);
+      return { success: true };
+    } catch (webErr) {
+      if (itemPaused || taskSignal.reason === "paused") {
+        downloadBubble.pauseDownload(dlId);
+        return { success: false, paused: true, error: "Paused" };
+      }
+      if (itemCancelled || window._moriDownloadCancelled || taskSignal.aborted) {
+        downloadBubble.cancelDownload(dlId);
+        downloadQueue.cancelTask(dlId);
+        return { success: false, error: "Cancelled" };
+      }
+      const msg = webErr?.message || t("toast-download-failed");
+      downloadQueue.markFailed(dlId, msg);
+      downloadBubble.failDownload(dlId, msg, true);
+      showToast(msg);
+      return { success: false, error: msg };
+    } finally {
+      window._moriActiveDownloadsCount = Math.max(
+        0,
+        (window._moriActiveDownloadsCount || 1) - 1,
+      );
+      window.dispatchEvent(new CustomEvent("mori_download_ended"));
+    }
   }
 
   window._moriActiveDownloadUrl = sourceUrl || url;
@@ -217,41 +469,6 @@ export async function startNativeDownload(
     }
   }
 
-  // Show floating progress toast ONLY AFTER validation and permissions pass
-  const platformLabel = (() => {
-    const src = (sourceUrl || url || "").toLowerCase();
-    if (src.includes("tiktok")) return "TikTok";
-    if (src.includes("instagram")) return "Instagram";
-    if (src.includes("youtube")) return "YouTube";
-    if (src.includes("twitter") || /(?:^|[/.])x\.com(?:[/?#:]|$)/i.test(src))
-      return "Twitter";
-    if (src.includes("facebook")) return "Facebook";
-    if (src.includes("pinterest")) return "Pinterest";
-    if (src.includes("douyin")) return "Douyin";
-    if (src.includes("bilibili") || src.includes("b23.tv")) return "Bilibili";
-    if (src.includes("spotify")) return "Spotify";
-    if (src.includes("bandcamp")) return "Bandcamp";
-    if (src.includes("pixiv") || src.includes("pximg")) return "Pixiv";
-    if (src.includes("xiaohongshu") || src.includes("rednote"))
-      return "RedNote";
-    if (src.includes("threads")) return "Threads";
-    if (src.includes("reddit") || src.includes("redd.it")) return "Reddit";
-    if (src.includes("soundcloud")) return "SoundCloud";
-    if (src.includes("weibo")) return "Weibo";
-    if (
-      src.includes("terabox") ||
-      src.includes("1024tera") ||
-      src.includes("nephobox") ||
-      src.includes("4funbox") ||
-      src.includes("mirrobox") ||
-      src.includes("momerybox") ||
-      src.includes("tibibox")
-    )
-      return "TeraBox";
-    if (src.includes("snapchat")) return "Snapchat";
-    return "Media";
-  })();
-
   if (window._moriActiveSimInterval) {
     clearInterval(window._moriActiveSimInterval);
     window._moriActiveSimInterval = null;
@@ -261,17 +478,15 @@ export async function startNativeDownload(
     (window._moriActiveDownloadsCount || 0) + 1;
 
   const hideProgress = localStorage.getItem("mori_hide_progress") === "true";
-  const isMultiDownload =
-    window._moriPlaylistDownloading || window._moriActiveDownloadsCount > 1;
 
-  let effectiveTitle = title || "CUYAX Media";
-  const dlId = `dl_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   let itemCancelled = false;
+  let itemPaused = false;
   let progressListener = null;
   let progressUrl = url;
 
   const onGlobalCancel = () => {
     itemCancelled = true;
+    downloadQueue.cancelTask(dlId);
     handleCancelCleanup(btn, originalContent, progressContainer);
   };
   window.addEventListener("mori_download_cancelled", onGlobalCancel, {
@@ -283,8 +498,17 @@ export async function startNativeDownload(
     title: effectiveTitle,
     platform: platformLabel,
     type: type,
+    onPause: () => {
+      itemPaused = true;
+      downloadQueue.pauseTask(dlId);
+      handleCancelCleanup(btn, originalContent, progressContainer);
+    },
+    onResume: () => {
+      downloadQueue.resumeTask(dlId);
+    },
     onCancel: () => {
       itemCancelled = true;
+      downloadQueue.cancelTask(dlId);
     },
   });
 
@@ -303,7 +527,8 @@ export async function startNativeDownload(
     if (
       window.MoriMainBridge?.updateDownloadProgress &&
       !window._moriDownloadCancelled &&
-      !itemCancelled
+      !itemCancelled &&
+      !itemPaused
     ) {
       const now = Date.now();
       if (currentProgressVal >= 100 || now - lastNotifUpdate >= 600) {
@@ -348,7 +573,7 @@ export async function startNativeDownload(
   try {
     if (btn) btn.disabled = true;
     if (progressContainer) progressContainer.classList.remove("hidden");
-    updateProgress(0, "Downloading...");
+    updateProgress(0, t("status-downloading"));
 
     // Acquire Wake Lock & Start Native Foreground Service
     requestWakeLock();
@@ -371,26 +596,19 @@ export async function startNativeDownload(
           translations[currentLang]?.["btn-processing"] || "Processing...";
       }
     }
-    console.log("Starting download for:", url);
 
     let downloadStartTime = Date.now();
     let lastBytes = 0;
     let lastTime = downloadStartTime;
     let currentSpeedBps = 0;
-    let realProgressReceived = false;
-
     let lastDataTime = Date.now();
 
     const onRealProgress = (progress) => {
       if (!progress) return;
-      if (window._moriDownloadCancelled || itemCancelled) return;
+      if (window._moriDownloadCancelled || itemCancelled || itemPaused) return;
       if (progress.url && progress.url !== progressUrl) return;
       const bytes = Number(progress.bytes ?? progress.bytesWritten ?? 0);
       const contentLength = Number(progress.contentLength ?? 0);
-
-      if (bytes > 0 || contentLength > 0) {
-        realProgressReceived = true;
-      }
 
       const now = Date.now();
       const timeDiff = (now - lastTime) / 1000;
@@ -406,27 +624,27 @@ export async function startNativeDownload(
       const elapsedSec = (now - downloadStartTime) / 1000 || 0.001;
       const speed = currentSpeedBps > 0 ? currentSpeedBps : bytes / elapsedSec;
 
-      let pct = 0;
-      let statusText = "Downloading...";
-      let badgeText = null;
+      const telemetry = formatProgressTelemetry(bytes, contentLength, speed);
+      let pct = telemetry.pct ?? 0;
+      let statusText = telemetry.statusText;
+      const badgeText = telemetry.badgeText;
 
-      if (contentLength > 0) {
-        pct = Math.min(99, Math.floor((bytes / contentLength) * 100));
-        statusText = `${formatBytes(bytes)} / ${formatBytes(contentLength)} (${formatBytes(speed)}/s)`;
-        badgeText = `${pct}%`;
-      } else if (bytes > 0) {
-        // Unknown total length (e.g. chunked streams)
-        // Scaled progression that doesn't freeze prematurely at 95%
+      if (contentLength <= 0 && bytes > 0) {
         const mb = bytes / (1024 * 1024);
         pct = Math.min(94, Math.round(15 + 79 * (mb / (mb + 80))));
-        statusText = `${formatBytes(bytes)} (${formatBytes(speed)}/s)`;
-        badgeText = formatBytes(bytes);
       }
 
       if (bytes > 0 && now - lastDataTime > 12000) {
         statusText = `${formatBytes(bytes)} (Stalled...)`;
       }
 
+      downloadQueue.updateTaskProgress(dlId, {
+        progress: pct,
+        bytesLoaded: bytes,
+        contentLength,
+        speedBps: speed,
+        statusText,
+      });
       updateProgress(pct, statusText, badgeText);
     };
 
@@ -487,8 +705,6 @@ export async function startNativeDownload(
       normalizePathInput(targetFolder) ||
       (isAudio ? defaultMusicFolder : defaultVideoFolder);
 
-    // Android Scoped Storage fallback:
-    // If All Files Access is not granted, automatically save into Download/CUYAX default
     if (isAndroid && !hasAllFiles) {
       if (!targetFolder.toLowerCase().startsWith("download")) {
         targetFolder = isAudio ? "Download/CUYAX/Music" : "Download/CUYAX";
@@ -497,7 +713,6 @@ export async function startNativeDownload(
 
     let fullPath = targetFolder;
 
-    // Auto-Categorize Subfolder per Platform
     if (localStorage.getItem("mori_auto_folder") !== "false") {
       const platformFolder = detectPlatformFolder(sourceUrl, url);
       fullPath = `${fullPath}/${platformFolder}`;
@@ -525,6 +740,8 @@ export async function startNativeDownload(
         btn,
       );
       if (uniqueRes.skipped) {
+        downloadBubble.completeDownload(dlId, t("status-saved"));
+        downloadQueue.markCompleted(dlId);
         return {
           success: true,
           skipped: true,
@@ -535,10 +752,20 @@ export async function startNativeDownload(
     }
 
     const checkCancelled = () =>
-      Boolean(window._moriDownloadCancelled || itemCancelled);
+      Boolean(
+        window._moriDownloadCancelled ||
+          itemCancelled ||
+          itemPaused ||
+          taskSignal.aborted,
+      );
 
     if (checkCancelled()) {
+      if (itemPaused) {
+        downloadBubble.pauseDownload(dlId);
+        return { success: false, paused: true, error: "Paused" };
+      }
       downloadBubble.cancelDownload(dlId);
+      downloadQueue.cancelTask(dlId);
       handleCancelCleanup(btn, originalContent, progressContainer);
       return { success: false, error: "Cancelled" };
     }
@@ -552,7 +779,12 @@ export async function startNativeDownload(
         checkCancelled,
       });
       if (resolveRes.cancelled || checkCancelled()) {
+        if (itemPaused) {
+          downloadBubble.pauseDownload(dlId);
+          return { success: false, paused: true, error: "Paused" };
+        }
         downloadBubble.cancelDownload(dlId);
+        downloadQueue.cancelTask(dlId);
         handleCancelCleanup(btn, originalContent, progressContainer);
         return { success: false, error: "Cancelled" };
       }
@@ -576,6 +808,7 @@ export async function startNativeDownload(
       downloadHeaders,
       directoriesToTry,
       checkCancelled,
+      abortSignal: taskSignal,
       onProgress: (pct) => updateProgress(pct),
       onSaving: () => {
         const savingText =
@@ -585,7 +818,12 @@ export async function startNativeDownload(
     });
 
     if (cancelled || checkCancelled()) {
+      if (itemPaused) {
+        downloadBubble.pauseDownload(dlId);
+        return { success: false, paused: true, error: "Paused" };
+      }
       downloadBubble.cancelDownload(dlId);
+      downloadQueue.cancelTask(dlId);
       handleCancelCleanup(btn, originalContent, progressContainer);
       return { success: false, error: "Cancelled" };
     }
@@ -597,6 +835,7 @@ export async function startNativeDownload(
 
     updateProgress(100, t("status-saved"));
     downloadBubble.completeDownload(dlId, t("status-saved"));
+    downloadQueue.markCompleted(dlId);
 
     if (btn) {
       const b = btn.querySelector(".dl-badge");
@@ -624,6 +863,11 @@ export async function startNativeDownload(
     });
     return postRes;
   } catch (err) {
+    if (itemPaused || taskSignal.reason === "paused") {
+      downloadBubble.pauseDownload(dlId);
+      return { success: false, paused: true, error: "Paused" };
+    }
+
     console.error("Download failed", err);
     if (window._moriActiveSimInterval) {
       clearInterval(window._moriActiveSimInterval);
@@ -641,9 +885,9 @@ export async function startNativeDownload(
         "Network connection error";
     }
 
-    downloadBubble.failDownload(dlId, errorMsg);
+    downloadQueue.markFailed(dlId, errorMsg);
+    downloadBubble.failDownload(dlId, errorMsg, true);
 
-    // Trigger System Tray Notification when download fails
     if (
       !window._moriPlaylistDownloading &&
       localStorage.getItem("mori_notifications") !== "false" &&

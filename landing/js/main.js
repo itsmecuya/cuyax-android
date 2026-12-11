@@ -620,14 +620,14 @@
 
   // Fetch updated count; fallback to shields.io when GitHub API hits rate limit
   function fetchStars() {
-    return fetch("https://api.github.com/repos/itsme-cuya/CUYAX")
+    return fetch("https://api.github.com/repos/itsmecuya/CUYAX")
       .then((res) => {
         if (!res.ok) throw new Error("GitHub API " + res.status);
         return res.json().then((d) => d.stargazers_count);
       })
       .catch(() => {
         return fetch(
-          "https://img.shields.io/github/stars/itsme-cuya/CUYAX.json",
+          "https://img.shields.io/github/stars/itsmecuya/CUYAX.json",
         ).then((res) => {
           if (!res.ok) throw new Error("Shields API " + res.status);
           return res.json().then((d) => parseInt(d.value, 10));
@@ -816,11 +816,11 @@
     document.querySelectorAll("[data-dl-card]").forEach((card) => {
       const platform = card.getAttribute("data-dl-card");
       if (platform === "cli") {
-        card.href = "https://github.com/itsme-cuya/CUYAX";
+        card.href = "https://github.com/itsmecuya/CUYAX";
       } else if (assets && assets[platform]) {
         card.href = assets[platform];
       } else {
-        card.href = `https://github.com/itsme-cuya/CUYAX/releases/tag/${tag}`;
+        card.href = `https://github.com/itsmecuya/CUYAX/releases/tag/${tag}`;
       }
     });
 
@@ -853,7 +853,7 @@
       const targetUrl =
         assets && assets[os]
           ? assets[os]
-          : `https://github.com/itsme-cuya/CUYAX/releases/tag/${tag}`;
+          : `https://github.com/itsmecuya/CUYAX/releases/tag/${tag}`;
 
       if (heroBtn) {
         heroBtn.textContent = osMeta[os].heroText;
@@ -912,7 +912,7 @@
       }
     } catch (_) {}
 
-    fetch("https://api.github.com/repos/itsme-cuya/CUYAX/releases/latest")
+    fetch("https://api.github.com/repos/itsmecuya/CUYAX/releases/latest")
       .then((res) => {
         if (!res.ok) throw new Error("Status " + res.status);
         return res.json();
@@ -973,7 +973,7 @@
     }
   } catch (_) {}
 
-  fetch("https://raw.githubusercontent.com/itsme-cuya/CUYAX/main/CHANGELOG.md")
+  fetch("https://raw.githubusercontent.com/itsmecuya/CUYAX/main/CHANGELOG.md")
     .then((res) => {
       if (!res.ok) throw new Error("Status " + res.status);
       return res.text();
@@ -992,7 +992,7 @@
     .catch(() => {
       container.innerHTML = `
         <div class="changelog-loading">
-          <span>Unable to load updates live. <a href="https://github.com/itsme-cuya/CUYAX/blob/main/CHANGELOG.md" target="_blank" rel="noopener">View full changelog on GitHub</a></span>
+          <span>Unable to load updates live. <a href="https://github.com/itsmecuya/CUYAX/blob/main/CHANGELOG.md" target="_blank" rel="noopener">View full changelog on GitHub</a></span>
         </div>`;
       syncDownloadRelease();
     });

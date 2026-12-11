@@ -27,12 +27,18 @@ import androidx.core.content.FileProvider;
 import android.graphics.Bitmap;
 import android.util.Base64;
 import android.Manifest;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
+import android.os.Build;
 import android.provider.Settings;
 import android.provider.DocumentsContract;
 import androidx.core.content.ContextCompat;
 import androidx.core.app.ActivityCompat;
 import android.util.Log;
+import java.security.MessageDigest;
+import java.util.Locale;
 import android.webkit.MimeTypeMap;
 import android.app.Dialog;
 import android.widget.LinearLayout;
@@ -108,6 +114,55 @@ public class MainActivity extends BridgeActivity {
     private volatile boolean httpBridgeDestroyed = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFolderCallbackId = null;
+    private static final String OFFICIAL_APP_ID = "com.cuyax.app";
+    private static final String OFFICIAL_RELEASE_CERT_SHA256 =
+            "3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856";
+    private static final long MAX_UPDATE_APK_BYTES = 200L * 1024L * 1024L;
+    private final java.util.concurrent.atomic.AtomicBoolean updateInProgress =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    private static String toHex(byte[] bytes, boolean upper) {
+        if (bytes == null) return "";
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(String.format(Locale.ROOT, upper ? "%02X" : "%02x", b & 0xff));
+        }
+        return sb.toString();
+    }
+
+    private static boolean isTrustedUpdateApkUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.trim().isEmpty()) return false;
+        HttpUrl parsed = HttpUrl.parse(rawUrl.trim());
+        if (parsed == null || !parsed.isHttps()) return false;
+        if (!parsed.username().isEmpty() || !parsed.password().isEmpty()) return false;
+        String host = parsed.host().toLowerCase(Locale.ROOT);
+        if ("github.com".equals(host)) {
+            return parsed.encodedPath().startsWith("/itsmecuya/CUYAX/");
+        }
+        return "objects.githubusercontent.com".equals(host)
+                || "release-assets.githubusercontent.com".equals(host)
+                || "github-releases.githubusercontent.com".equals(host);
+    }
+
+    private void emitUpdateProgress(String stage, int progress, String detail) {
+        mainHandler.post(() -> {
+            if (httpBridgeDestroyed || isFinishing() || isDestroyed()) return;
+            try {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null) {
+                    JSONObject payload = new JSONObject();
+                    payload.put("stage", stage != null ? stage : "");
+                    payload.put("progress", progress);
+                    payload.put("detail", detail != null ? detail : "");
+                    String js = "window.dispatchEvent(new CustomEvent('cuyax_update_progress', { detail: "
+                            + payload.toString() + " }));";
+                    webView.evaluateJavascript(js, null);
+                }
+            } catch (Exception e) {
+                Log.e("MoriMain", "emitUpdateProgress error: " + e.getMessage());
+            }
+        });
+    }
 
     private static String buildHttpErrorJson(Throwable error) {
         JSONObject payload = new JSONObject();
@@ -1073,6 +1128,225 @@ public class MainActivity extends BridgeActivity {
                 }
             } catch (Exception ignored) {}
             return false;
+        }
+
+        @JavascriptInterface
+        public boolean canRequestPackageInstalls() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                return getPackageManager().canRequestPackageInstalls();
+            }
+            return true;
+        }
+
+        @JavascriptInterface
+        public void openUnknownSourcesSettings() {
+            mainHandler.post(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                        return;
+                    }
+                } catch (Exception e) {
+                    Log.w("MoriMain", "openUnknownSourcesSettings fallback: " + e.getMessage());
+                }
+                try {
+                    Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    fallback.setData(Uri.parse("package:" + getPackageName()));
+                    fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(fallback);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public boolean installVerifiedApkUpdate(String apkUrl, String expectedSha256, String expectedCertSha256) {
+            if (!isTrustedUpdateApkUrl(apkUrl)) {
+                emitUpdateProgress("error", 0, "untrusted_update_url");
+                return false;
+            }
+            final String cleanExpectedSha = expectedSha256 != null
+                    ? expectedSha256.trim().toLowerCase(Locale.ROOT)
+                    : "";
+            if (!cleanExpectedSha.matches("^[0-9a-f]{64}$")) {
+                emitUpdateProgress("error", 0, "missing_sha256");
+                return false;
+            }
+            final String cleanCertPin = expectedCertSha256 != null
+                    ? expectedCertSha256.trim().replace(":", "").toUpperCase(Locale.ROOT)
+                    : OFFICIAL_RELEASE_CERT_SHA256;
+            if (!OFFICIAL_RELEASE_CERT_SHA256.equals(cleanCertPin)) {
+                emitUpdateProgress("error", 0, "cert_pin_mismatch");
+                return false;
+            }
+            if (!canRequestPackageInstalls()) {
+                emitUpdateProgress("permission_required", 0, "Install unknown apps permission required");
+                return false;
+            }
+            if (!updateInProgress.compareAndSet(false, true)) {
+                return false;
+            }
+
+            executor.execute(() -> {
+                File updatesDir = new File(getCacheDir(), "updates");
+                File tempApk = new File(updatesDir, "cuyax-update.apk.part");
+                File finalApk = new File(updatesDir, "cuyax-update.apk");
+                try {
+                    if (!updatesDir.exists() && !updatesDir.mkdirs() && !updatesDir.isDirectory()) {
+                        emitUpdateProgress("error", 0, "cache_dir_unavailable");
+                        return;
+                    }
+                    if (tempApk.exists()) tempApk.delete();
+                    if (finalApk.exists()) finalApk.delete();
+
+                    emitUpdateProgress("downloading", 0, "");
+                    Request req = new Request.Builder()
+                            .url(apkUrl.trim())
+                            .header("Accept", "application/vnd.android.package-archive, application/octet-stream")
+                            .header("User-Agent", "CUYAX-Updater")
+                            .get()
+                            .build();
+
+                    try (Response res = sharedClient.newCall(req).execute()) {
+                        if (!res.isSuccessful() || res.body() == null) {
+                            emitUpdateProgress("error", 0, "http_" + res.code());
+                            return;
+                        }
+                        if (!isTrustedUpdateApkUrl(res.request().url().toString())) {
+                            emitUpdateProgress("error", 0, "untrusted_redirect_target");
+                            return;
+                        }
+                        long contentLength = res.body().contentLength();
+                        if (contentLength > MAX_UPDATE_APK_BYTES) {
+                            emitUpdateProgress("error", 0, "apk_too_large");
+                            return;
+                        }
+
+                        MessageDigest shaDigest = MessageDigest.getInstance("SHA-256");
+                        long downloaded = 0L;
+                        int lastPct = -1;
+                        byte[] buf = new byte[16384];
+                        try (InputStream is = res.body().byteStream();
+                             FileOutputStream fos = new FileOutputStream(tempApk)) {
+                            int read;
+                            while ((read = is.read(buf)) != -1) {
+                                downloaded += read;
+                                if (downloaded > MAX_UPDATE_APK_BYTES) {
+                                    emitUpdateProgress("error", 0, "apk_too_large");
+                                    return;
+                                }
+                                shaDigest.update(buf, 0, read);
+                                fos.write(buf, 0, read);
+                                if (contentLength > 0) {
+                                    int pct = (int) Math.min(99L, (downloaded * 100L) / contentLength);
+                                    if (pct != lastPct && (pct % 3 == 0 || pct == 99)) {
+                                        lastPct = pct;
+                                        emitUpdateProgress("downloading", pct, "");
+                                    }
+                                }
+                            }
+                            fos.flush();
+                        }
+
+                        String actualSha = toHex(shaDigest.digest(), false);
+                        if (!MessageDigest.isEqual(
+                                actualSha.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                cleanExpectedSha.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+                            if (tempApk.exists()) tempApk.delete();
+                            emitUpdateProgress("error", 0, "sha256_mismatch");
+                            return;
+                        }
+                    }
+
+                    emitUpdateProgress("verifying", 100, "");
+                    PackageManager pm = getPackageManager();
+                    int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                            ? PackageManager.GET_SIGNING_CERTIFICATES
+                            : PackageManager.GET_SIGNATURES;
+                    PackageInfo archiveInfo = pm.getPackageArchiveInfo(tempApk.getAbsolutePath(), flags);
+                    if (archiveInfo == null || !OFFICIAL_APP_ID.equals(archiveInfo.packageName)) {
+                        if (tempApk.exists()) tempApk.delete();
+                        emitUpdateProgress("error", 0, "package_id_mismatch");
+                        return;
+                    }
+
+                    PackageInfo currentInfo = pm.getPackageInfo(getPackageName(), 0);
+                    long currentCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                            ? currentInfo.getLongVersionCode()
+                            : currentInfo.versionCode;
+                    long archiveCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                            ? archiveInfo.getLongVersionCode()
+                            : archiveInfo.versionCode;
+                    if (archiveCode < currentCode) {
+                        if (tempApk.exists()) tempApk.delete();
+                        emitUpdateProgress("error", 0, "downgrade_rejected");
+                        return;
+                    }
+
+                    Signature[] signers = null;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        SigningInfo signingInfo = archiveInfo.signingInfo;
+                        if (signingInfo != null) {
+                            signers = signingInfo.getApkContentsSigners();
+                        }
+                    } else {
+                        signers = archiveInfo.signatures;
+                    }
+
+                    boolean certMatched = false;
+                    if (signers != null) {
+                        MessageDigest certDigest = MessageDigest.getInstance("SHA-256");
+                        for (Signature sig : signers) {
+                            if (sig == null) continue;
+                            certDigest.reset();
+                            String sigSha = toHex(certDigest.digest(sig.toByteArray()), true);
+                            if (OFFICIAL_RELEASE_CERT_SHA256.equals(sigSha)) {
+                                certMatched = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!certMatched) {
+                        if (tempApk.exists()) tempApk.delete();
+                        emitUpdateProgress("error", 0, "cert_mismatch");
+                        return;
+                    }
+
+                    if (!tempApk.renameTo(finalApk)) {
+                        if (tempApk.exists()) tempApk.delete();
+                        emitUpdateProgress("error", 0, "apk_stage_failed");
+                        return;
+                    }
+
+                    File safeApk = DownloadPathPolicy.requireDirectChild(updatesDir, finalApk);
+                    Uri apkUri = FileProvider.getUriForFile(
+                            MainActivity.this,
+                            getApplicationContext().getPackageName() + ".fileprovider",
+                            safeApk
+                    );
+
+                    emitUpdateProgress("ready", 100, "");
+                    mainHandler.post(() -> {
+                        try {
+                            Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                            installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                            installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(installIntent);
+                        } catch (Exception e) {
+                            emitUpdateProgress("error", 0, "installer_launch_failed");
+                        }
+                    });
+                } catch (Throwable t) {
+                    if (tempApk.exists()) tempApk.delete();
+                    emitUpdateProgress("error", 0, t.getMessage() != null ? t.getMessage() : "update_failed");
+                } finally {
+                    updateInProgress.set(false);
+                }
+            });
+            return true;
         }
 
         @JavascriptInterface

@@ -33,7 +33,7 @@ CUYAX is a free, open-source media utility built with web technologies and nativ
 ## How to Contribute
 
 ### Reporting Bugs & Requesting Features
-- Search existing [GitHub Issues](https://github.com/itsme-cuya/CUYAX/issues) first to avoid duplicate reports.
+- Search existing [GitHub Issues](https://github.com/itsmecuya/CUYAX/issues) first to avoid duplicate reports.
 - Use the provided GitHub Issue templates (Bug Report / Feature Request) and fill in the required fields (platform, OS version, CUYAX version, target URL).
 
 ### Translating & Localization

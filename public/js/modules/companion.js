@@ -12,7 +12,7 @@ const DRAG_THRESHOLD_PX = 6;
 const PET_W = 84;
 const PET_H = 92;
 
-const CHIBI_SVG = `
+export const CUYA_MASCOT_SVG = `
 <svg class="cuyax-pet-svg" viewBox="0 0 120 124" fill="none" aria-hidden="true">
   <defs>
     <linearGradient id="cuyaHairGrad" x1="25" y1="16" x2="95" y2="96" gradientUnits="userSpaceOnUse">
@@ -434,7 +434,7 @@ class CuyaxCompanionManager {
       "aria-label",
       this.getLangDict()["pet-aria-label"] || "CUYAX Companion",
     );
-    this.actor.innerHTML = CHIBI_SVG;
+    this.actor.innerHTML = CUYA_MASCOT_SVG;
 
     this.container.append(this.speechEl, this.actor);
     document.body.appendChild(this.container);

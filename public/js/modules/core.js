@@ -2,10 +2,17 @@
 import { translations, getInitialLanguage } from "../i18n/index.js";
 import { Filesystem } from "../utils/index.js";
 
+export const APP_ID = "com.cuyax.app";
 export const APP_VERSION = "1.0.0";
-export const GITHUB_REPO = "itsme-cuya/CUYAX";
+export const APP_VERSION_CODE = 35;
+export const GITHUB_REPO = "itsmecuya/CUYAX";
+export const UPDATE_MANIFEST_REPO = "itsmecuya/cuyax";
+export const UPDATE_MANIFEST_URL = `https://raw.githubusercontent.com/${UPDATE_MANIFEST_REPO}/main/latest.json`;
 export const UPDATE_CHECK_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 export const REPO_URL = `https://github.com/${GITHUB_REPO}`;
+export const RELEASES_LATEST_URL = `${REPO_URL}/releases/latest`;
+export const OFFICIAL_SIGNING_CERT_SHA256 =
+  "3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856";
 
 
 export const urlInput = document.getElementById("urlInput");

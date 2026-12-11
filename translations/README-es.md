@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/cuyax-icon.svg" width="128" alt="CUYAX black and pink icon">
+  <img src="../assets/cuyax-mark.svg" width="128" alt="CUYAX official logo mark">
 </p>
 
 <h1 align="center">CUYAX</h1>
@@ -27,14 +27,14 @@ CUYAX es una aplicación Android para guardar videos, fotos y audio de plataform
 
 La versión pública está en preparación. Todavía no hay un paquete oficial de instalación publicado.
 
-Cuando esté disponible, los APK verificados se publicarán en [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases).
+Cuando esté disponible, los APK verificados se publicarán en [CUYAX Releases](https://github.com/itsmecuya/CUYAX/releases).
 
 ## Información del proyecto
 
 - Producto: **CUYAX**
 - Versión actual: **1.0.0**
 - ID de aplicación Android: `com.cuyax.app`
-- Página pública: [itsme-cuya/CUYAX](https://github.com/itsme-cuya/CUYAX)
+- Página pública: [itsmecuya/CUYAX](https://github.com/itsmecuya/CUYAX)
 - Noticias y actualizaciones: [Canal de WhatsApp ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d)
 - Informes de errores: [Soporte por WhatsApp](https://wa.me/628172300004)
 

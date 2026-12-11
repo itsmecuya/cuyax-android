@@ -3,8 +3,8 @@
 ## Release Identity (Verified Baseline)
 
 - **Product**: CUYAX
-- **Private source repository**: `itsme-cuya/cuyax-android` (branch `main`)
-- **Public distribution repository**: `itsme-cuya/CUYAX`
+- **Private source repository**: `Adminpapsky/cuyax-android` (branch `main`)
+- **Public distribution repository**: `itsmecuya/CUYAX`
 - **Android applicationId**: `com.cuyax.app`
 - **Native Java namespace**: `com.mori.downloader`
 - **Version**: `1.0.0` (`versionCode 35`)
@@ -12,14 +12,14 @@
   `3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856`
 - **Status before running CI & device gates**: `BELUM SIAP RILIS PUBLIK`
 
-> Never publish any binary to `itsme-cuya/CUYAX` until every gate below completes on the exact release commit SHA. Never store keystores, passwords, private Ed25519 keys, or GitHub tokens inside the repository or release artifacts.
+> Never publish any binary to `itsmecuya/CUYAX` until every gate below completes on the exact release commit SHA. Never store keystores, passwords, private Ed25519 keys, or GitHub tokens inside the repository or release artifacts.
 
 ---
 
 ## 14-Step Final Release Execution Order
 
 ### 1. Ensure `main` contains all verified changes
-Confirm all UI, localization, workflow, test, and notice updates are committed on `itsme-cuya/cuyax-android` branch `main` with clean working tree (`git status --short` empty).
+Confirm all UI, localization, workflow, test, and notice updates are committed on `Adminpapsky/cuyax-android` branch `main` with clean working tree (`git status --short` empty).
 
 ### 2. Capture the exact 40-character commit SHA
 ```bash
@@ -31,11 +31,11 @@ Record `${RELEASE_COMMIT}` and reuse this exact value across Steps 3–14. Do no
 
 ### 3. Trigger Android CI (`.github/workflows/android-ci.yml`)
 ```bash
-gh workflow run android-ci.yml --repo itsme-cuya/cuyax-android --ref main
+gh workflow run android-ci.yml --repo Adminpapsky/cuyax-android --ref main
 ```
 Optional emulator launch smoke test (API 33):
 ```bash
-gh workflow run android-ci.yml --repo itsme-cuya/cuyax-android --ref main -f run_emulator=true
+gh workflow run android-ci.yml --repo Adminpapsky/cuyax-android --ref main -f run_emulator=true
 ```
 
 ### 4. Verify every mandatory CI gate passes
@@ -54,7 +54,7 @@ Confirm the run matches `${RELEASE_COMMIT}` and passes:
 ### 5. Trigger Signed Release Build (`.github/workflows/android-release-apk.yml`)
 ```bash
 gh workflow run android-release-apk.yml \
-  --repo itsme-cuya/cuyax-android \
+  --repo Adminpapsky/cuyax-android \
   --ref main \
   -f run_reason="CUYAX v1.0.0 (35) release candidate for ${RELEASE_COMMIT}"
 ```
@@ -103,11 +103,11 @@ Confirm `${RELEASE_COMMIT}` matches both the passing `android-release-apk.yml` a
 ### 12. Generate Exact Corresponding Source Archive (`.github/workflows/cuyax-source-archive.yml`)
 ```bash
 gh workflow run cuyax-source-archive.yml \
-  --repo itsme-cuya/cuyax-android \
+  --repo Adminpapsky/cuyax-android \
   --ref main \
   -f source_commit="${RELEASE_COMMIT}"
 ```
-This workflow requires an explicit 40-char commit SHA (no legacy default), verifies the commit exists in `itsme-cuya/cuyax-android`, archives that exact commit tree via `git archive`, scans for accidental secret/keystore/build files, writes `CUYAX-source-manifest-${RELEASE_COMMIT}.txt` (with commit SHA, UTC timestamp, repository, versionName/versionCode), verifies `unzip -t` + `sha256sum -c SHA256SUMS.txt`, and uploads artifact `CUYAX-corresponding-source-${RELEASE_COMMIT:0:8}`.
+This workflow requires an explicit 40-char commit SHA (no legacy default), verifies the commit exists in `Adminpapsky/cuyax-android`, archives that exact commit tree via `git archive`, scans for accidental secret/keystore/build files, writes `CUYAX-source-manifest-${RELEASE_COMMIT}.txt` (with commit SHA, UTC timestamp, repository, versionName/versionCode), verifies `unzip -t` + `sha256sum -c SHA256SUMS.txt`, and uploads artifact `CUYAX-corresponding-source-${RELEASE_COMMIT:0:8}`.
 
 ### 13. Prepare & Verify Public Release Bundle
 Combine into a clean staging folder and generate unified `SHA256SUMS.txt`:
@@ -119,8 +119,8 @@ Combine into a clean staging folder and generate unified `SHA256SUMS.txt`:
 - `THIRD_PARTY_NOTICES.md`
 - `SHA256SUMS.txt` (generated across every uploaded release file and verified via `sha256sum -c SHA256SUMS.txt`)
 
-### 14. Publish to `itsme-cuya/CUYAX`
-Only after Steps 1–13 pass without blockers, create the public GitHub Release on `https://github.com/itsme-cuya/CUYAX/releases` using `RELEASE_NOTES_v1.0.0.md` (with verified checksums filled in). Never expose the private `itsme-cuya/cuyax-android` secret configuration or CI signing variables.
+### 14. Publish to `itsmecuya/CUYAX`
+Only after Steps 1–13 pass without blockers, create the public GitHub Release on `https://github.com/itsmecuya/CUYAX/releases` using `RELEASE_NOTES_v1.0.0.md` (with verified checksums filled in). Never expose the private `Adminpapsky/cuyax-android` secret configuration or CI signing variables.
 
 ---
 

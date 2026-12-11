@@ -5,10 +5,31 @@ import { currentLang, darkModeToggle } from "../core.js";
 import { syncSettingToNative } from "./nativeSync.js";
 import { cuyaxCompanion } from "../companion.js";
 
-// CUYAX brand accent: keep the signature pink in both appearance modes.
+// CUYAX brand accent: keep the signature pink with AA contrast in both Light & Dark modes.
 const accentColors = {
-  black: { light: "#ff4fa3", dark: "#ff4fa3" },
+  black: { light: "#e02c84", dark: "#ff4fa3" },
 };
+
+export function getThemeMode() {
+  try {
+    const raw = localStorage.getItem("mori_theme");
+    if (raw === "light" || raw === "dark" || raw === "system") return raw;
+  } catch (_) {}
+  return "system";
+}
+
+export function resolveTheme(mode = getThemeMode()) {
+  if (mode === "light" || mode === "dark") return mode;
+  if (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function"
+  ) {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+  return "light";
+}
 
 function switchInstant(fn) {
   const root = document.documentElement;
@@ -23,7 +44,7 @@ function switchInstant(fn) {
 
 export function applyColorAccent() {
   const accent = localStorage.getItem("mori_accent") || "default";
-  const theme = localStorage.getItem("mori_theme") || "dark";
+  const theme = resolveTheme(getThemeMode());
   if (accent === "default") {
     document.documentElement.removeAttribute("data-accent");
     const color = accentColors.black[theme] || "#ff4fa3";
@@ -35,6 +56,40 @@ export function applyColorAccent() {
   document.querySelectorAll(".palette-card[data-accent]").forEach((card) => {
     card.classList.toggle("active", card.dataset.accent === accent);
   });
+}
+
+export function applyThemeMode(modeInput = getThemeMode(), { persist = true } = {}) {
+  const mode =
+    modeInput === "light" || modeInput === "dark" || modeInput === "system"
+      ? modeInput
+      : "system";
+  const resolved = resolveTheme(mode);
+
+  switchInstant(() => {
+    document.documentElement.setAttribute("data-theme", resolved);
+    document.documentElement.setAttribute("data-theme-mode", mode);
+    if (persist) {
+      localStorage.setItem("mori_theme", mode);
+      syncSettingToNative("mori_theme", mode);
+    }
+    if (darkModeToggle) {
+      darkModeToggle.checked = resolved === "dark";
+    }
+    const themeModeText = document.getElementById("themeModeText");
+    if (themeModeText) {
+      const lang = translations[currentLang] || translations.en;
+      themeModeText.textContent =
+        lang[`theme-${mode}`] ||
+        (mode === "system"
+          ? "Follow System"
+          : mode === "light"
+            ? "Light"
+            : "Dark");
+    }
+    applyColorAccent();
+  });
+
+  return resolved;
 }
 
 export function applyFont() {
@@ -89,19 +144,28 @@ export function applyUiCorner() {
  * Initializes theme, typography, presets, and toggle listeners
  */
 export function initAppearance() {
-  // 1. Theme initialization
-  const savedTheme = localStorage.getItem("mori_theme") || "dark";
-  document.documentElement.setAttribute("data-theme", savedTheme);
-  if (darkModeToggle) darkModeToggle.checked = savedTheme === "dark";
+  // 1. Theme initialization (defaults to Follow System -> Light/Dark)
+  const initialMode = getThemeMode();
+  applyThemeMode(initialMode, { persist: false });
+
+  // Listen to OS system theme changes while in "system" mode
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemChange = () => {
+      if (getThemeMode() === "system") {
+        applyThemeMode("system", { persist: false });
+      }
+    };
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", onSystemChange);
+    } else if (typeof mq.addListener === "function") {
+      mq.addListener(onSystemChange);
+    }
+  }
 
   darkModeToggle?.addEventListener("change", (e) => {
     const theme = e.target.checked ? "dark" : "light";
-    switchInstant(() => {
-      document.documentElement.setAttribute("data-theme", theme);
-      localStorage.setItem("mori_theme", theme);
-      syncSettingToNative("mori_theme", theme);
-      applyColorAccent();
-    });
+    applyThemeMode(theme, { persist: true });
     const lang = translations[currentLang] || translations.en;
     showToast(
       e.target.checked

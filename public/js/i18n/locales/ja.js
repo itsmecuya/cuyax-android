@@ -106,7 +106,7 @@
   "glass-off": "オフ (単色)",
   "glass-subtle": "控えめ",
   "guide-step-1":
-    "TikTok、Instagram、YouTube、Twitter/X、Douyinなど16以上の対応サイトからリンクをコピーします。",
+    "TikTok、Instagram、YouTube、Twitter/X、Douyinなど18の対応プラットフォームからリンクをコピーします。",
   "guide-step-2":
     "「貼り付け」（またはその隣のバッチボタン）をタップしてリンクを解析し、画質またはフォーマットを選択します。",
   "guide-step-3":
@@ -458,7 +458,7 @@
   "share-err-no-links": "ダウンロードリンクが見つかりませんでした。",
   "share-err-unsupported": "サポートされていないプラットフォームのリンクです。",
   "share-msg":
-    "どこからでもメディアをダウンロードできる素晴らしいアプリ、CUYAXをチェックしてください！ https://github.com/itsme-cuya/CUYAX",
+    "どこからでもメディアをダウンロードできる素晴らしいアプリ、CUYAXをチェックしてください！ https://github.com/itsmecuya/CUYAX",
   "share-panel-sub": "メディアの設定とダウンロード",
   "share-panel-title": "CUYAX クイック保存",
   "sound-chime": "モダンチャイム",

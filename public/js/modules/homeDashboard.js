@@ -135,6 +135,7 @@ function initHomeQueueChip() {
     }
   };
 
+  window.addEventListener("cuyax_queue_updated", () => setTimeout(syncChip, 40));
   window.addEventListener("mori_download_started", () => setTimeout(syncChip, 60));
   window.addEventListener("mori_download_ended", () => setTimeout(syncChip, 60));
   window.addEventListener("mori_download_cancelled", () => setTimeout(syncChip, 60));

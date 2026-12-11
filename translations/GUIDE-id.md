@@ -4,7 +4,7 @@ CUYAX adalah aplikasi pengunduh media Android untuk menyimpan video, foto, dan a
 
 ## Status rilis
 
-Saat ini belum ada APK CUYAX resmi yang dirilis ke publik. Instal hanya build yang diterbitkan melalui halaman [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases). Jangan percaya mirror tidak resmi atau file yang mengaku sebagai build resmi CUYAX.
+Saat ini belum ada APK CUYAX resmi yang dirilis ke publik. Instal hanya build yang diterbitkan melalui halaman [CUYAX Releases](https://github.com/itsmecuya/CUYAX/releases). Jangan percaya mirror tidak resmi atau file yang mengaku sebagai build resmi CUYAX.
 
 ## Instalasi
 

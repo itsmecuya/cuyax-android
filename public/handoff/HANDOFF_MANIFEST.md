@@ -1,6 +1,6 @@
 # CUYAX — Final Workspace Handoff Manifest
 
-- **Target Repository**: `itsme-cuya/cuyax-android` (branch `main`)
+- **Target Repository**: `Adminpapsky/cuyax-android` (branch `main`)
 - **Generated at (UTC)**: `2026-12-06T18:55:11.895Z`
 - **Git Baseline Available**: **Tidak** (`.git` tidak ada di container AI Studio; status diff terhadap `origin/main` untuk file pra-ada dicatat sebagai `unknown` sesuai aturan kejujuran audit).
 - **Total File Dalam Paket**: `363` file
@@ -274,7 +274,7 @@
 | `public/js/modules/batchManager.js` | `unknown` | Modul fitur aplikasi web CUYAX (batchManager.js). | `24c2a85b05b7d4f94762f4c73e38304027dd17ddb49d4efe986b788752fee468` |
 | `public/js/modules/bgAnimation.js` | `unknown` | Modul fitur aplikasi web CUYAX (bgAnimation.js). | `63ef9e77a88f8a7e7004a823481efa9ac77f0db1210e5f37cdc2d3af48df93d2` |
 | `public/js/modules/companion.js` | `unknown` | Modul fitur aplikasi web CUYAX (companion.js). | `4c163ca2ead3ea49c3074132bb6a0f1a59082cde3a1ac228c7c8c872458060a8` |
-| `public/js/modules/core.js` | `unknown` | Konstanta inti (APP_VERSION 1.0.0, GITHUB_REPO itsme-cuya/CUYAX), referensi DOM, dan utilitas storage/mode. | `431b28d3180d3b001cfe16b49d970e54d596dcaa4846eb84213c8252eee668f6` |
+| `public/js/modules/core.js` | `unknown` | Konstanta inti (APP_VERSION 1.0.0, GITHUB_REPO itsmecuya/CUYAX), referensi DOM, dan utilitas storage/mode. | `431b28d3180d3b001cfe16b49d970e54d596dcaa4846eb84213c8252eee668f6` |
 | `public/js/modules/download.js` | `unknown` | Orkestrator analisis & unduhan media serta encoding PDF chunked tanpa konkatenasi byte-by-byte. | `c77c36c6d05df258f8ba06403ce9294547a8b9c9d4c10d251f90997e4d95ece8` |
 | `public/js/modules/gallery.js` | `unknown` | Halaman Gallery, pemutar audio/video viewer, perbaikan definisi cleanPath, dan antrean thumbnail video. | `eedfc6dd183909dc5e195800fd02386472f113abe7e8a82b02e083003d1b9370` |
 | `public/js/modules/history.js` | `unknown` | Modul fitur aplikasi web CUYAX (history.js). | `b2c45fba959c9d054993ac76b7727350a2efc7fea4dd2347c62969f777a3a8e2` |
@@ -304,7 +304,7 @@
 | `public/js/modules/tools/tiktokFinder.js` | `unknown` | Modul utilitas/alat bantu pada tab Tools (tiktokFinder.js). | `4ce7ed2f3ccee54cfd6327438b4f0515202aaad1718296ebcc3f39b6b4e0a075` |
 | `public/js/modules/tools/usernameChecker.js` | `unknown` | Modul utilitas/alat bantu pada tab Tools (usernameChecker.js). | `f65a8d0525cf048330e5fbe4bf536e25ee353a9e2ba6bc8111f26204cd8465f6` |
 | `public/js/modules/tools/videoCompressor.js` | `unknown` | Modul utilitas/alat bantu pada tab Tools (videoCompressor.js). | `b4287b0938190da1e758affcc4eef01a42f84568c331503dbfb86f1ce0be39cc` |
-| `public/js/modules/update.js` | `unknown` | Pemeriksa rilis GitHub itsme-cuya/CUYAX, validasi host APK tepercaya, serta aksi Share & Report Bug. | `1401d1db4caa7ba152cced3e11ca0c2d11b81bf0eab1c50c5d3596abfb9651e7` |
+| `public/js/modules/update.js` | `unknown` | Pemeriksa rilis GitHub itsmecuya/CUYAX, validasi host APK tepercaya, serta aksi Share & Report Bug. | `1401d1db4caa7ba152cced3e11ca0c2d11b81bf0eab1c50c5d3596abfb9651e7` |
 | `public/js/scrapers/bundle.js` | `unknown` | Bundle scraper terkompilasi deterministik dari src-scrapers/ (konsisten dan terverifikasi oleh bundle.js.sig). | `649f217d8a0bdb4458adbf893a42269cd4a83d11c78bf419b4107eb95ce50600` |
 | `public/js/scrapers/bundle.js.sig` | `unknown` | Tanda tangan Ed25519 untuk verifikasi integritas public/js/scrapers/bundle.js. | `f1750d7f770ec9863d11820fb10cf2f0602cc7caa95fc038c4d420490b05a503` |
 | `public/js/scrapers/httpHelper.js` | `unknown` | Loader & helper runtime scraper di webview (httpHelper.js). | `de7d33062a5db2f30f59c747aaa18f41ff716df3822691aca90de8bb71caeb2e` |
@@ -387,7 +387,7 @@
 
 ## Daftar File yang Belum Dapat Dipastikan Status Perubahannya (`unknown`)
 
-Karena tidak ada baseline `.git` di workspace container, seluruh `362` file pra-ada berikut berstatus `unknown` dan wajib dikonfirmasi via `git status` / `git diff` di clone resmi `itsme-cuya/cuyax-android` (`main`):
+Karena tidak ada baseline `.git` di workspace container, seluruh `362` file pra-ada berikut berstatus `unknown` dan wajib dikonfirmasi via `git status` / `git diff` di clone resmi `Adminpapsky/cuyax-android` (`main`):
 
 - `.github/workflows/android-ci.yml`
 - `.github/workflows/android-debug-apk.yml`

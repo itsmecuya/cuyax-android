@@ -79,7 +79,11 @@ function collectCleanRepoSnapshot() {
   ];
   const map = {};
   for (const rel of relFiles) {
-    map[`${PREFIX}${rel}`] = fs.readFileSync(path.join(rootDir, rel));
+    const fullPath = path.join(rootDir, rel);
+    if (rel === "package-lock.json" && !fs.existsSync(fullPath)) {
+      continue;
+    }
+    map[`${PREFIX}${rel}`] = fs.readFileSync(fullPath);
   }
   return map;
 }

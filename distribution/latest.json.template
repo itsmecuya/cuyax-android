@@ -1,0 +1,16 @@
+{
+  "appId": "com.cuyax.app",
+  "versionName": "1.0.0",
+  "versionCode": 35,
+  "tag": "v1.0.0",
+  "apkUrl": "https://github.com/itsmecuya/CUYAX/releases/download/v1.0.0/CUYAX%20v1.0.0.apk",
+  "sha256": "<REPLACE_WITH_64_CHAR_LOWERCASE_HEX_SHA256_OF_SIGNED_RELEASE_APK>",
+  "signingCertSha256": "3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856",
+  "minSdk": 24,
+  "minimumSupportedVersionCode": 35,
+  "publishedAt": "2026-12-10T00:00:00Z",
+  "releaseUrl": "https://github.com/itsmecuya/CUYAX/releases/latest",
+  "releaseNotes": [
+    "Summary of changes in this release"
+  ]
+}

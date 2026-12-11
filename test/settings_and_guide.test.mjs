@@ -22,11 +22,11 @@ assert.match(
   "mori_ui_corner default in appearance.js must be 'sharp'"
 );
 
-// CUYAX must retain its black-pink identity after appearance initialization.
+// CUYAX must retain its black-pink identity with AA contrast in light and dark modes.
 assert.match(
   appearanceContent,
-  /black:\s*\{\s*light:\s*"#ff4fa3",\s*dark:\s*"#ff4fa3"\s*\}/,
-  "CUYAX pink accent must remain consistent in light and dark appearance modes"
+  /black:\s*\{\s*light:\s*"#e02c84",\s*dark:\s*"#ff4fa3"\s*\}/,
+  "CUYAX pink accent must enforce AA contrast in light (#e02c84) and dark (#ff4fa3) appearance modes"
 );
 
 // CUYAX black-pink branding must be applied to the main visual states too.
@@ -204,12 +204,13 @@ const coreContent = fs.readFileSync(
   "utf8"
 );
 assert.ok(
-  coreContent.includes('export const GITHUB_REPO = "itsme-cuya/CUYAX";'),
-  "Update checks must use the public CUYAX release repository"
+  coreContent.includes('export const GITHUB_REPO = "itsmecuya/CUYAX";') &&
+    coreContent.includes('export const UPDATE_MANIFEST_REPO = "itsmecuya/cuyax";'),
+  "Update checks must use the official itsmecuya/CUYAX release repo and itsmecuya/cuyax manifest repo"
 );
 assert.ok(
-  !coreContent.includes("itsme-cuya/cuyax-android"),
-  "The private development repository must not be used as the public update endpoint"
+  !coreContent.includes("itsme-cuya/") && !coreContent.includes("cuyax-android"),
+  "The private development repository or forbidden itsme-cuya/* slug must not be used as the public update endpoint"
 );
 
 for (const loc of ["id", "en"]) {
@@ -224,9 +225,10 @@ for (const loc of ["id", "en"]) {
     `Locale ${loc}.js About copy must stay focused on the CUYAX product, not legal boilerplate or upstream branding`
   );
   assert.ok(
-    aboutLocale.includes("https://github.com/itsme-cuya/CUYAX") &&
-      !aboutLocale.includes("itsme-cuya/cuyax-android"),
-    `Locale ${loc}.js share text must point to the public CUYAX repository, never the private development repository`
+    aboutLocale.includes("https://github.com/itsmecuya/CUYAX") &&
+      !aboutLocale.includes("itsme-cuya/") &&
+      !aboutLocale.includes("cuyax-android"),
+    `Locale ${loc}.js share text must point to the public itsmecuya/CUYAX repository`
   );
 }
 
@@ -236,7 +238,7 @@ assert.ok(
   "The old Original Source License settings row must remain removed"
 );
 assert.ok(
-  htmlContent.includes('href="https://github.com/itsme-cuya/CUYAX"') &&
+  htmlContent.includes('href="https://github.com/itsmecuya/CUYAX"') &&
     htmlContent.includes('href="https://www.instagram.com/itsme.cuya/"'),
   "About page must link to the CUYAX repository and developer Instagram"
 );
@@ -246,26 +248,27 @@ const updateModule = fs.readFileSync(
   "utf8"
 );
 assert.ok(
-  updateModule.includes("https://github.com/itsme-cuya/CUYAX") &&
-    updateModule.includes("https://github.com/itsme-cuya/CUYAX/releases/latest") &&
-    !updateModule.includes("itsme-cuya/cuyax-android") &&
+  updateModule.includes("REPO_URL") &&
+    updateModule.includes("RELEASES_LATEST_URL") &&
+    !updateModule.includes("itsme-cuya/") &&
+    !updateModule.includes("cuyax-android") &&
     updateModule.includes("https://wa.me/628172300004"),
-  "Share and bug-report actions must use the configured public CUYAX and WhatsApp links"
+  "Update, share, and bug-report actions must use the official itsmecuya/CUYAX and WhatsApp links"
 );
 
 assert.ok(
-  !updateModule.includes("downloadAndInstallApk") &&
-    !updateModule.includes("MoriMainBridge.installApk") &&
-    updateModule.includes('openExternalUrl(releasePageUrl)'),
-  "Update prompts must open the official CUYAX release page without in-app APK installation"
+  updateModule.includes("installVerifiedApkUpdate") &&
+    updateModule.includes("OFFICIAL_SIGNING_CERT_SHA256") &&
+    updateModule.includes("openExternalUrl(releasePageUrl)"),
+  "Update prompts must support SHA-256 + cert-pinned Android updates and fallback to official CUYAX Releases"
 );
 const androidManifest = fs.readFileSync(
   path.join(rootDir, "android/app/src/main/AndroidManifest.xml"),
   "utf8"
 );
 assert.ok(
-  !androidManifest.includes("android.permission.REQUEST_INSTALL_PACKAGES"),
-  "CUYAX must not request permission to install APK packages"
+  androidManifest.includes("android.permission.REQUEST_INSTALL_PACKAGES"),
+  "CUYAX must declare REQUEST_INSTALL_PACKAGES for user-confirmed verified update installation"
 );
 
 assert.ok(

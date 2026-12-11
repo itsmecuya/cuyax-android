@@ -8,7 +8,7 @@ YouTube (including Shorts & Playlists), TikTok (slideshows & `tt.site`), Instagr
 
 ## Release status
 
-There is currently no official public CUYAX APK release. Only install builds published through the official [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases) page. Do not trust unofficial mirrors or files claiming to be official CUYAX builds.
+There is currently no official public CUYAX APK release. Only install builds published through the official [CUYAX Releases](https://github.com/itsmecuya/CUYAX/releases) page. Do not trust unofficial mirrors or files claiming to be official CUYAX builds.
 
 ## Installation
 
@@ -40,7 +40,7 @@ Downloads are processed on your device. System cloud backup is disabled (`allowB
 
 ## License
 
-CUYAX includes components distributed under GPL-3.0 and other third-party terms. See the repository's [LICENSE](https://github.com/itsme-cuya/CUYAX/blob/main/LICENSE) and applicable third-party notices.
+CUYAX includes components distributed under GPL-3.0 and other third-party terms. See the repository's [LICENSE](https://github.com/itsmecuya/CUYAX/blob/main/LICENSE) and applicable third-party notices.
 
 ## Official channel
 

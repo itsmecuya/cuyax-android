@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/cuyax-icon.svg" width="128" alt="CUYAX black and pink icon">
+  <img src="../assets/cuyax-mark.svg" width="128" alt="CUYAX official logo mark">
 </p>
 
 <h1 align="center">CUYAX</h1>
@@ -27,14 +27,14 @@ CUYAX 是一款 Android 媒体下载应用，可将受支持平台上的视频�
 
 公开版本正在准备中，目前尚未发布官方安装包。
 
-正式发布后，经过验证的 APK 将通过 [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases) 提供。
+正式发布后，经过验证的 APK 将通过 [CUYAX Releases](https://github.com/itsmecuya/CUYAX/releases) 提供。
 
 ## 项目信息
 
 - 产品：**CUYAX**
 - 当前版本：**1.0.0**
 - Android 应用 ID：`com.cuyax.app`
-- 项目主页：[itsme-cuya/CUYAX](https://github.com/itsme-cuya/CUYAX)
+- 项目主页：[itsmecuya/CUYAX](https://github.com/itsmecuya/CUYAX)
 - 公告与更新：[WhatsApp 频道 ITSME.CUYA](https://whatsapp.com/channel/0029Vb9lh6PC6Zvq7Mq3H40d)
 - 问题反馈：[WhatsApp 支持](https://wa.me/628172300004)
 

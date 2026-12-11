@@ -18,11 +18,11 @@
       "externalReferences": [
         {
           "type": "vcs",
-          "url": "https://github.com/itsme-cuya/cuyax-android"
+          "url": "https://github.com/Adminpapsky/cuyax-android"
         },
         {
           "type": "distribution",
-          "url": "https://github.com/itsme-cuya/CUYAX"
+          "url": "https://github.com/itsmecuya/CUYAX"
         }
       ]
     }

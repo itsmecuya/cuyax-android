@@ -1,6 +1,6 @@
 // intents.js — clipboard paste, share intent, app url open, app state
 import { translations, t } from "../i18n/index.js";
-import { cleanUrl } from "../utils/urlUtils.js";
+import { cleanUrl, detectSupportedPlatform } from "../utils/urlUtils.js";
 import { normalizeLooseUrl, parseShareText } from "../utils/shareLink.js";
 import {
   Clipboard,
@@ -28,10 +28,55 @@ import {
   setHistoryUnlocked,
   setSettingsUnlocked,
   updateGreeting,
+  okConfirmBtn,
+  cancelConfirmBtn,
 } from "./core.js";
-import { renderHistory } from "../ui.js";
+import { renderHistory, escapeHtml } from "../ui.js";
+import { showConfirm } from "./modals.js";
 import { safeSetHistory } from "./history.js";
 import { onHistoryItemClick, onHistoryDeleteClick } from "./history.js";
+
+let lastPromptedClipboardUrl = "";
+
+function isBlockingModalOpen() {
+  const ids = [
+    "cuyaxSplash",
+    "guideOverlay",
+    "communityWelcomeOverlay",
+    "updateModalOverlay",
+    "qrisZoomOverlay",
+    "confirmOverlay",
+    "infoOverlay",
+    "modalOverlay",
+  ];
+  return ids.some((id) => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains("hidden");
+  });
+}
+
+function promptDetectedClipboardUrl(url, platformName) {
+  if (isBlockingModalOpen()) return;
+  lastPromptedClipboardUrl = url;
+  const body =
+    `${escapeHtml(t("clipboard-confirm-body", { provider: platformName }))}` +
+    `<div style="margin-top:8px;font-size:0.76rem;color:var(--text-secondary);word-break:break-all;">${escapeHtml(url.length > 96 ? `${url.slice(0, 96)}…` : url)}</div>`;
+
+  showConfirm(
+    escapeHtml(t("clipboard-confirm-title")),
+    body,
+    () => {
+      if (!urlInput) return;
+      urlInput.value = url;
+      urlInput.dispatchEvent(new Event("input"));
+      triggerHaptic("light");
+      setTimeout(() => downloadBtn?.click(), 120);
+    },
+    () => {},
+  );
+  if (okConfirmBtn) okConfirmBtn.textContent = t("clipboard-confirm-analyze");
+  if (cancelConfirmBtn) cancelConfirmBtn.textContent = t("clipboard-confirm-ignore");
+}
 
 export async function handlePasteFromClipboard(isSilent = false) {
   try {
@@ -49,7 +94,8 @@ export async function handlePasteFromClipboard(isSilent = false) {
 
     if (text && text.trim()) {
       const trimmed = text.trim();
-      const normalized = normalizeLooseUrl(trimmed);
+      const share = parseShareText(trimmed);
+      const normalized = share?.url || normalizeLooseUrl(trimmed);
       const isUrl =
         Boolean(normalized) ||
         trimmed.startsWith("http") ||
@@ -58,6 +104,9 @@ export async function handlePasteFromClipboard(isSilent = false) {
         trimmed.includes("youtu.be");
 
       if (isUrl) {
+        const valueToSet = normalized || trimmed;
+        const platform = detectSupportedPlatform(valueToSet);
+
         if (isBatchMode) {
           // Guard: Do not execute silent auto-paste on app open/resume in Batch Mode
           if (isSilent) return;
@@ -71,28 +120,53 @@ export async function handlePasteFromClipboard(isSilent = false) {
           batchUrlInput.dispatchEvent(new Event("input"));
           triggerHaptic("light");
           return;
-        } else {
-          const valueToSet = normalized || trimmed;
-          if (urlInput.value.trim() === valueToSet) return;
+        }
+
+        if (isSilent) {
+          // On automatic clipboard detection: only prompt if supported platform & not already pasted/prompted
+          if (!platform && !share) return;
+          if (
+            urlInput?.value.trim() === valueToSet ||
+            lastPromptedClipboardUrl === valueToSet
+          ) {
+            return;
+          }
+          if (share) {
+            urlInput.value = valueToSet;
+            urlInput.dispatchEvent(new Event("input"));
+            const code = share.password
+              ? t("toast-share-code", { code: share.password })
+              : "";
+            showToast(
+              t("toast-share-kept", {
+                platform: t(`share-platform-${share.platform}`),
+                code,
+              }),
+            );
+            return;
+          }
+          const canAuto = await checkWifiOnlyGuard();
+          if (!canAuto) return;
+          promptDetectedClipboardUrl(valueToSet, platform.name);
+          return;
+        }
+
+        // Manual Paste action
+        if (urlInput.value.trim() !== valueToSet) {
           urlInput.value = valueToSet;
           urlInput.dispatchEvent(new Event("input"));
           triggerHaptic("light");
+        }
+
+        if (!platform && !share) {
+          showToast(t("clipboard-unsupported"));
+          return;
         }
 
         const autoAnalyze =
           localStorage.getItem("mori_auto_analyze") === "true";
         if (autoAnalyze) {
           setTimeout(() => downloadBtn?.click(), 300);
-        } else if (isSilent) {
-          const autoDownload =
-            localStorage.getItem("mori_auto_download") === "true";
-          if (autoDownload) {
-            // Wi-Fi check for auto-download
-            const canAuto = await checkWifiOnlyGuard();
-            if (canAuto) {
-              setTimeout(() => downloadBtn.click(), 500);
-            }
-          }
         }
       } else if (!isSilent) {
         showToast(translations[currentLang]["toast-no-link"]);

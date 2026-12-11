@@ -4,7 +4,7 @@ CUYAX es una aplicación Android para descargar videos, fotos y audio compatible
 
 ## Estado de publicación
 
-Todavía no hay un APK oficial de CUYAX publicado al público. Instala únicamente versiones publicadas en la página oficial de [CUYAX Releases](https://github.com/itsme-cuya/CUYAX/releases). No confíes en mirrors no oficiales ni en archivos que afirmen ser versiones oficiales.
+Todavía no hay un APK oficial de CUYAX publicado al público. Instala únicamente versiones publicadas en la página oficial de [CUYAX Releases](https://github.com/itsmecuya/CUYAX/releases). No confíes en mirrors no oficiales ni en archivos que afirmen ser versiones oficiales.
 
 ## Instalación
 
