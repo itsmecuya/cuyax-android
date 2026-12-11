@@ -13,6 +13,15 @@ on:
         required: false
         type: boolean
         default: false
+      recover_incomplete_draft:
+        description: 'Clean up an untagged incomplete draft release for this tag before retrying (never deletes published releases or tags)'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: cuyax-official-release
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -118,13 +127,14 @@ jobs:
           check_repo_permission "itsmecuya/CUYAX" "$PUB_TOKEN" "CUYAX_PUBLICATION_TOKEN" "push"
           check_repo_permission "itsmecuya/itsme-cuya-developer-hub" "$HUB_TOKEN" "DEVELOPER_HUB_DISPATCH_TOKEN" "dispatch"
 
+          RECOVER_DRAFT="${{ inputs.recover_incomplete_draft }}"
           TAG="v${VERSION_NAME}"
           TAG_CODE="$(curl -sS -o /dev/null -w "%{http_code}" \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${PUB_TOKEN}" \
             "https://api.github.com/repos/itsmecuya/CUYAX/releases/tags/${TAG}")"
           if [ "$TAG_CODE" = "200" ]; then
-            echo "::error::Release tag ${TAG} already exists on itsmecuya/CUYAX. Refusing to create duplicate or overwrite existing release."
+            echo "::error::Published release tag ${TAG} already exists on itsmecuya/CUYAX. Refusing to create duplicate or overwrite existing release."
             exit 1
           fi
 
@@ -133,7 +143,7 @@ jobs:
             -H "Authorization: Bearer ${PUB_TOKEN}" \
             "https://api.github.com/repos/itsmecuya/CUYAX/git/ref/tags/${TAG}")"
           if [ "$GIT_TAG_CODE" = "200" ]; then
-            echo "::error::Git tag refs/tags/${TAG} already exists on itsmecuya/CUYAX. Refusing to overwrite existing release tag."
+            echo "::error::Git tag refs/tags/${TAG} already exists on itsmecuya/CUYAX. Refusing to overwrite existing valid release tag."
             exit 1
           fi
 
@@ -147,10 +157,14 @@ jobs:
             echo "::error::Failed to inspect existing releases on itsmecuya/CUYAX (HTTP ${RELEASES_CODE})."
             exit 1
           fi
-          HAS_EXISTING_TAG="$(python3 -c 'import json,sys; tag=sys.argv[1]; data=json.load(open(sys.argv[2])); print("true" if any(r.get("tag_name")==tag for r in data) else "false")' "$TAG" "$RELEASES_TMP")"
+          EXISTING_STATE="$(python3 -c 'import json,sys; tag=sys.argv[1]; data=json.load(open(sys.argv[2])); matches=[r for r in data if r.get("tag_name")==tag]; pub=any(not r.get("draft") for r in matches); dr=any(bool(r.get("draft")) for r in matches); print("published" if pub else ("draft" if dr else "none"))' "$TAG" "$RELEASES_TMP")"
           rm -f "$RELEASES_TMP"
-          if [ "$HAS_EXISTING_TAG" = "true" ]; then
-            echo "::error::A release (published or draft) with tag_name ${TAG} already exists on itsmecuya/CUYAX. Refusing duplicate release."
+          if [ "$EXISTING_STATE" = "published" ]; then
+            echo "::error::A published release with tag_name ${TAG} already exists on itsmecuya/CUYAX. Refusing duplicate release."
+            exit 1
+          fi
+          if [ "$EXISTING_STATE" = "draft" ] && [ "$RECOVER_DRAFT" != "true" ]; then
+            echo "::error::An unpublished draft release with tag_name ${TAG} already exists on itsmecuya/CUYAX. Re-run with recover_incomplete_draft=true only after confirming no release is active."
             exit 1
           fi
 
@@ -416,7 +430,8 @@ jobs:
             --dist-dir "$RUNNER_TEMP/cuyax-public-dist" \
             --release-stage "$RUNNER_TEMP/cuyax-release-assets" \
             --latest-json "$RUNNER_TEMP/cuyax-latest.json" \
-            --release-notes "$RUNNER_TEMP/cuyax-release-notes.md" > "$RUNNER_TEMP/cuyax-release-summary.json"
+            --release-notes "$RUNNER_TEMP/cuyax-release-notes.md" \
+            --assets-manifest "$RUNNER_TEMP/cuyax-assets-manifest.json" > "$RUNNER_TEMP/cuyax-release-summary.json"
 
           (
             cd "$RUNNER_TEMP/cuyax-release-assets"
@@ -425,21 +440,53 @@ jobs:
 
           APK_SHA256="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/cuyax-release-summary.json','utf8')).apkSha256)")"
           APK_URL="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/cuyax-release-summary.json','utf8')).apkUrl)")"
+          AAB_FILE="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/cuyax-release-summary.json','utf8')).aabFileName || '')")"
           echo "apk_sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
           echo "apk_url=${APK_URL}" >> "$GITHUB_OUTPUT"
+          echo "aab_file=${AAB_FILE}" >> "$GITHUB_OUTPUT"
 
-      - name: E-G. Sync public distribution repo, create GitHub Release & update latest.json
+      - name: F. Draft Release — Create draft, upload assets (with retry), verify checksums & cert, and publish
+        id: release
+        env:
+          CUYAX_PUBLICATION_TOKEN: ${{ secrets.CUYAX_PUBLICATION_TOKEN }}
+          RECOVER_DRAFT: ${{ inputs.recover_incomplete_draft }}
+        run: |
+          set +x
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/cuyax-verify-draft-assets"
+          node scripts/prepare-public-release.mjs publish-draft-release \
+            --repo "itsmecuya/CUYAX" \
+            --assets-manifest "$RUNNER_TEMP/cuyax-assets-manifest.json" \
+            --release-stage "$RUNNER_TEMP/cuyax-release-assets" \
+            --release-notes "$RUNNER_TEMP/cuyax-release-notes.md" \
+            --verify-dir "$RUNNER_TEMP/cuyax-verify-draft-assets" \
+            --recover-draft "$RECOVER_DRAFT" > "$RUNNER_TEMP/cuyax-published-release.json"
+
+          rm -rf "$RUNNER_TEMP/cuyax-verify-draft-assets"
+          IS_DRAFT="$(node -e "console.log(String(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/cuyax-published-release.json','utf8')).draft))")"
+          if [ "$IS_DRAFT" != "false" ]; then
+            echo "::error::Published release verification failed: release remained in draft=${IS_DRAFT}."
+            exit 1
+          fi
+          echo "release_published=true" >> "$GITHUB_OUTPUT"
+
+      - name: G. Sync public distribution & publish latest.json to itsmecuya/CUYAX (post-release only)
+        id: feed
+        if: steps.release.outputs.release_published == 'true'
         env:
           PUB_TOKEN: ${{ secrets.CUYAX_PUBLICATION_TOKEN }}
           TAG: ${{ steps.preflight.outputs.tag }}
-          VERSION_NAME: ${{ steps.preflight.outputs.version_name }}
           VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
+          APK_SHA256: ${{ steps.stage.outputs.apk_sha256 }}
+          APK_URL: ${{ steps.stage.outputs.apk_url }}
           SOURCE_COMMIT: ${{ steps.preflight.outputs.source_commit }}
         run: |
           set +x
           set -euo pipefail
+
+          # Ensure public release exists and is non-draft BEFORE updating README.md or latest.json
+          REL_CHECK="$(mktemp)"
           ASKPASS_SCRIPT="$(mktemp)"
-          RELEASE_RESP="$(mktemp)"
           cat > "$ASKPASS_SCRIPT" <<'EOF'
           #!/usr/bin/env sh
           case "$1" in
@@ -448,22 +495,36 @@ jobs:
           esac
           EOF
           chmod 700 "$ASKPASS_SCRIPT"
-          trap 'rm -f "$ASKPASS_SCRIPT" "$RELEASE_RESP"' EXIT
+          trap 'rm -f "$ASKPASS_SCRIPT" "$REL_CHECK"' EXIT
+
+          REL_CODE="$(curl -sS -o "$REL_CHECK" -w "%{http_code}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${PUB_TOKEN}" \
+            "https://api.github.com/repos/itsmecuya/CUYAX/releases/tags/${TAG}")"
+          if [ "$REL_CODE" != "200" ]; then
+            echo "::error::Refusing feed publication: public release ${TAG} is not live (HTTP ${REL_CODE})."
+            exit 1
+          fi
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("draft") is False and d.get("prerelease") is False' "$REL_CHECK"
 
           export GIT_ASKPASS="$ASKPASS_SCRIPT"
           export GIT_TERMINAL_PROMPT=0
 
-          # Double-check duplicate release guard immediately before any remote write
-          PRE_TAG_CODE="$(curl -sS -o /dev/null -w "%{http_code}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${PUB_TOKEN}" \
-            "https://api.github.com/repos/itsmecuya/CUYAX/releases/tags/${TAG}")"
-          if [ "$PRE_TAG_CODE" = "200" ]; then
-            echo "::error::Release tag ${TAG} appeared concurrently on itsmecuya/CUYAX. Aborting without changes."
-            exit 1
-          fi
+          push_with_retry() {
+            local attempt
+            for attempt in 1 2 3; do
+              if git push origin main; then
+                return 0
+              fi
+              echo "::warning::git push origin main failed (attempt ${attempt}/3); rebasing cleanly..."
+              sleep 3
+              git pull --rebase --autostash origin main
+            done
+            echo "::error::Failed pushing changes to itsmecuya/CUYAX main after 3 attempts."
+            return 1
+          }
 
-          # 1. Cleanly sync root of itsmecuya/CUYAX while preserving .git
+          # 1. Sync public distribution docs/assets/screenshots to itsmecuya/CUYAX while preserving .git, .github & latest.json
           PUBLIC_CLONE="$RUNNER_TEMP/repo-public"
           rm -rf "$PUBLIC_CLONE"
           git clone --branch main "https://github.com/itsmecuya/CUYAX.git" "$PUBLIC_CLONE"
@@ -474,65 +535,41 @@ jobs:
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "release: publish CUYAX ${TAG} (Build ${VERSION_CODE}) from ${SOURCE_COMMIT:0:8}"
-            git push origin main
+            push_with_retry
           fi
 
-          # 2. Create official GitHub Release on itsmecuya/CUYAX and upload all staged assets
-          RELEASE_PAYLOAD="$(jq -n \
-            --arg tag "$TAG" \
-            --arg name "CUYAX ${TAG} (Build ${VERSION_CODE})" \
-            --rawfile body "$RUNNER_TEMP/cuyax-release-notes.md" \
-            '{tag_name: $tag, target_commitish: "main", name: $name, body: $body, draft: false, prerelease: false}')"
-
-          HTTP_CODE="$(curl -sS -o "$RELEASE_RESP" -w "%{http_code}" \
-            -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${PUB_TOKEN}" \
-            -H "Content-Type: application/json" \
-            "https://api.github.com/repos/itsmecuya/CUYAX/releases" \
-            -d "$RELEASE_PAYLOAD")"
-          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
-            SAFE_ERR="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("message","unknown error"))' "$RELEASE_RESP" 2>/dev/null || echo "HTTP $HTTP_CODE")"
-            echo "::error::Failed to create GitHub Release on itsmecuya/CUYAX (HTTP $HTTP_CODE: $SAFE_ERR)."
-            exit 1
-          fi
-
-          UPLOAD_URL="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upload_url"].split("{")[0])' "$RELEASE_RESP")"
-          if [ -z "$UPLOAD_URL" ]; then
-            echo "::error::GitHub Release created without a valid upload_url."
-            exit 1
-          fi
-
-          EXPECTED_ASSET_COUNT=0
-          for ASSET_FILE in "$RUNNER_TEMP/cuyax-release-assets/"*; do
-            EXPECTED_ASSET_COUNT=$((EXPECTED_ASSET_COUNT + 1))
-            ASSET_NAME="$(basename "$ASSET_FILE")"
-            UP_CODE="$(curl -sS -o /dev/null -w "%{http_code}" \
-              -X POST \
-              -H "Authorization: Bearer ${PUB_TOKEN}" \
-              -H "Content-Type: application/octet-stream" \
-              --data-binary @"$ASSET_FILE" \
-              "${UPLOAD_URL}?name=${ASSET_NAME}")"
-            if [ "$UP_CODE" -lt 200 ] || [ "$UP_CODE" -ge 300 ]; then
-              echo "::error::Failed uploading asset ${ASSET_NAME} (HTTP ${UP_CODE})."
-              exit 1
-            fi
-          done
-          echo "Uploaded ${EXPECTED_ASSET_COUNT} release asset(s) to ${TAG}."
-
-          # 3. Publish real latest.json to the root of itsmecuya/CUYAX only after APK release & assets succeed
-          cd "$PUBLIC_CLONE"
-          git pull --ff-only origin main
+          # 2. Publish real latest.json to the root of itsmecuya/CUYAX after public release & distribution sync succeed
           cp "$RUNNER_TEMP/cuyax-latest.json" "$PUBLIC_CLONE/latest.json"
           git add latest.json
           if ! git diff --cached --quiet; then
             git commit -m "feed: update latest.json to ${TAG} (Build ${VERSION_CODE})"
-            git push origin main
+            push_with_retry
           fi
 
-      - name: H. Developer Hub — Dispatch release notification
+          # 3. Verify live latest.json & README propagation before allowing Developer Hub dispatch
+          FEED_VERIFIED="false"
+          for ATTEMPT in 1 2 3 4 5 6; do
+            sleep 5
+            LIVE_README="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/README.md?cb=${ATTEMPT}_$(date +%s)" || true)"
+            LIVE_FEED="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json?cb=${ATTEMPT}_$(date +%s)" || true)"
+            if printf '%s' "$LIVE_README" | grep -Fq "CUYAX ${TAG}" && \
+               printf '%s' "$LIVE_FEED" | python3 -c 'import json,os,sys; d=json.load(sys.stdin); assert d.get("appId")=="com.cuyax.app" and d.get("sha256")==os.environ["APK_SHA256"] and d.get("apkUrl")==os.environ["APK_URL"] and d.get("signingCertSha256")=="3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856" and int(d.get("versionCode",0))==int(os.environ["VERSION_CODE"])'; then
+              FEED_VERIFIED="true"
+              break
+            fi
+            echo "Waiting for live README.md and latest.json CDN propagation (attempt ${ATTEMPT}/6)..."
+          done
+
+          if [ "$FEED_VERIFIED" != "true" ]; then
+            echo "::error::Live latest.json verification failed on https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json; blocking Developer Hub dispatch."
+            exit 1
+          fi
+          echo "feed_verified=true" >> "$GITHUB_OUTPUT"
+
+      - name: H. Developer Hub — Dispatch release notification (post-release & post-feed only)
+        if: steps.release.outputs.release_published == 'true' && steps.feed.outputs.feed_verified == 'true'
         env:
-          HUB_TOKEN: ${{ secrets.DEVELOPER_HUB_DISPATCH_TOKEN }}
+          DEVELOPER_HUB_DISPATCH_TOKEN: ${{ secrets.DEVELOPER_HUB_DISPATCH_TOKEN }}
           TAG: ${{ steps.preflight.outputs.tag }}
           VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
           APK_SHA256: ${{ steps.stage.outputs.apk_sha256 }}
@@ -540,44 +577,25 @@ jobs:
         run: |
           set +x
           set -euo pipefail
-          PAYLOAD="$(jq -n \
-            --arg tag "$TAG" \
-            --arg version_code "$VERSION_CODE" \
-            --arg apk_sha256 "$APK_SHA256" \
-            --arg apk_url "$APK_URL" \
-            --arg release_url "https://github.com/itsmecuya/CUYAX/releases/tag/${TAG}" \
-            '{
-              event_type: "product-release-published",
-              client_payload: {
-                product: "CUYAX",
-                repository: "itsmecuya/CUYAX",
-                tag: $tag,
-                version_code: ($version_code | tonumber),
-                apk_url: $apk_url,
-                apk_sha256: $apk_sha256,
-                release_url: $release_url
-              }
-            }')"
-          CODE="$(curl -sS -o /dev/null -w "%{http_code}" \
-            -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${HUB_TOKEN}" \
-            -H "Content-Type: application/json" \
-            "https://api.github.com/repos/itsmecuya/itsme-cuya-developer-hub/dispatches" \
-            -d "$PAYLOAD")"
-          if [ "$CODE" -lt 200 ] || [ "$CODE" -ge 300 ]; then
-            echo "::error::Developer Hub dispatch failed (HTTP ${CODE})."
-            exit 1
-          fi
-          echo "Dispatched Developer Hub update for CUYAX ${TAG} (HTTP ${CODE})."
+          node scripts/prepare-public-release.mjs dispatch-hub \
+            --hub-repo "itsmecuya/itsme-cuya-developer-hub" \
+            --tag "$TAG" \
+            --version-code "$VERSION_CODE" \
+            --apk-sha256 "$APK_SHA256" \
+            --apk-url "$APK_URL" \
+            --release-url "https://github.com/itsmecuya/CUYAX/releases/tag/${TAG}" \
+            --release-published "true" \
+            --feed-verified "true"
 
-      - name: I. Final Verification — Verify public README, APK download, assets & live latest.json
+      - name: I. Final Verification — Verify public release, all assets, APK download, README & live latest.json
+        if: steps.release.outputs.release_published == 'true' && steps.feed.outputs.feed_verified == 'true'
         env:
           PUB_TOKEN: ${{ secrets.CUYAX_PUBLICATION_TOKEN }}
           TAG: ${{ steps.preflight.outputs.tag }}
           VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
           APK_SHA256: ${{ steps.stage.outputs.apk_sha256 }}
           APK_URL: ${{ steps.stage.outputs.apk_url }}
+          AAB_FILE: ${{ steps.stage.outputs.aab_file }}
           SOURCE_COMMIT: ${{ steps.preflight.outputs.source_commit }}
         run: |
           set +x
@@ -585,7 +603,7 @@ jobs:
           REL_META="$(mktemp)"
           trap 'rm -f "$REL_META"' EXIT
 
-          # Retry for up to 30s to allow GitHub raw/release CDN propagation while failing strictly if broken
+          # Retry for up to 30s to verify live release downloads & asset parity
           VERIFIED="false"
           for ATTEMPT in 1 2 3 4 5 6; do
             sleep 5
@@ -596,7 +614,11 @@ jobs:
             if [ "$REL_CODE" = "200" ] && \
                curl -fsSLI "$APK_URL" >/dev/null 2>&1 && \
                curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/SHA256SUMS.txt" >/dev/null 2>&1 && \
-               curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/CUYAX-corresponding-source-${SOURCE_COMMIT}.zip" >/dev/null 2>&1; then
+               curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/CUYAX-corresponding-source-${SOURCE_COMMIT}.zip" >/dev/null 2>&1 && \
+               curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/CUYAX-source-manifest-${SOURCE_COMMIT}.txt" >/dev/null 2>&1 && \
+               curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/LICENSE" >/dev/null 2>&1 && \
+               curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/THIRD_PARTY_NOTICES.md" >/dev/null 2>&1 && \
+               ([ -z "$AAB_FILE" ] || curl -fsSLI "https://github.com/itsmecuya/CUYAX/releases/download/${TAG}/${AAB_FILE}" >/dev/null 2>&1); then
               LIVE_README="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/README.md?cb=${ATTEMPT}_$(date +%s)" || true)"
               LIVE_FEED="$(curl -fsSL "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json?cb=${ATTEMPT}_$(date +%s)" || true)"
               if printf '%s' "$LIVE_README" | grep -Fq "CUYAX ${TAG}" && \
@@ -613,21 +635,31 @@ jobs:
             exit 1
           fi
 
-          python3 - "$REL_META" <<'PYEOF'
+          python3 - "$REL_META" "$RUNNER_TEMP/cuyax-assets-manifest.json" <<'PYEOF'
           import json, os, sys
           d = json.load(open(sys.argv[1]))
+          manifest = json.load(open(sys.argv[2]))
           assert d.get("draft") is False and d.get("prerelease") is False, "Release must be public non-draft/non-prerelease"
-          names = {a["name"] for a in d.get("assets", [])}
+          remote_sizes = {a["name"]: a["size"] for a in d.get("assets", [])}
           tag = os.environ["TAG"]
           src_commit = os.environ["SOURCE_COMMIT"]
+          aab_file = os.environ.get("AAB_FILE", "").strip()
           required = {
               f"CUYAX-{tag}.apk",
               "SHA256SUMS.txt",
               "LICENSE",
               "THIRD_PARTY_NOTICES.md",
               f"CUYAX-corresponding-source-{src_commit}.zip",
+              f"CUYAX-source-manifest-{src_commit}.txt",
           }
-          missing = required - names
+          if aab_file:
+              required.add(aab_file)
+          missing = required - set(remote_sizes.keys())
           assert not missing, f"Missing release assets: {missing}"
-          print("Verified public release assets, live APK URL, public README, and latest.json feed cleanly.")
+          for expected in manifest.get("expectedAssets", []):
+              name = expected["name"]
+              assert remote_sizes.get(name) == expected["sizeBytes"], (
+                  f"Size mismatch for {name}: remote={remote_sizes.get(name)} expected={expected['sizeBytes']}"
+              )
+          print(f"Verified all {len(required)} public release assets, byte sizes, live APK URL, public README, and latest.json feed cleanly.")
           PYEOF
